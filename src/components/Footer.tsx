@@ -1,0 +1,18 @@
+"use client";
+
+export default function Footer() {
+  return (
+    <footer className="sitefooter">
+      <span>© 2026 SM WARISUL A. RAFIN</span>
+      <nav className="sitefooter__links" aria-label="Links">
+        <a href="mailto:contact@warisul.com">Email</a>
+        <a href="https://github.com/wari-sul" target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+        <a href="https://www.linkedin.com/in/warisul-rafin" target="_blank" rel="noreferrer">
+          LinkedIn
+        </a>
+      </nav>
+    </footer>
+  );
+}
