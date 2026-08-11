@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import NoiseLayer from "@/components/NoiseLayer";
 
 /* The three-font system is the core of the aesthetic:
    Instrument Serif (display) · Inter (body) · JetBrains Mono (code) */
@@ -42,7 +43,10 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <NoiseLayer />
+        </Providers>
         {/* Cloudflare Turnstile (Formgrid bot protection) */}
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js"

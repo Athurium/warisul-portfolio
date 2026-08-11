@@ -287,7 +287,10 @@ export default function Websites() {
       caret.classList.add("is-hidden");
 
       /* ================= master timeline: pinned, scrubbed ================= */
-      const END = () => "+=" + Math.round(window.innerHeight * 10);
+      // mobile pins shrink to a third of the scrub distance — 100+ swipes
+      // through the acts is way too much on a phone
+      const END = () =>
+        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 10 / 3 : 10));
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section.querySelector(".akt1__pin"),

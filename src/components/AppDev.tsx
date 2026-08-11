@@ -41,7 +41,10 @@ export default function AppDev() {
 
       if (prefersReduced()) return; // the CSS resolves the static datasheet
 
-      const END = () => "+=" + Math.round(window.innerHeight * 5.2);
+      // mobile pins shrink to a third of the scrub distance — 100+ swipes
+      // through the acts is way too much on a phone
+      const END = () =>
+        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 5.2 / 3 : 5.2));
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section.querySelector(".akt5__pin"),
