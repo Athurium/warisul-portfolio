@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
     // build-time optimizer attempt on the static export.
     unoptimized: true,
   },
+  // Explicit (this is also the default for output: "export"): the JS
+  // bundles emitted into out/ reference a .map file that isn't shipped,
+  // so the browser's dev tools will fail to fetch it. Setting this
+  // explicitly silences the cosmetic `ERR_CONNECTION_REFUSED` on the
+  // .map request in production.
+  productionBrowserSourceMaps: false,
   trailingSlash: true,
 };
 
