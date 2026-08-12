@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
  * at 5% opacity — texture, not a filter.
  */
 const TILE = 128;
-const FRAME_MS = 50; // ~20 fps
+const FRAME_MS = 80; // ~12.5 fps — softer grain crawl
 
 export default function NoiseLayer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -88,7 +88,7 @@ export default function NoiseLayer() {
         width: "100%",
         height: "100%",
         pointerEvents: "none",
-        opacity: 0.05,
+        opacity: 0.025,
         mixBlendMode: "multiply",
         zIndex: 9999,
       }}
