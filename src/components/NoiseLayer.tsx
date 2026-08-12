@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 
 /**
  * Film grain over the whole page: a 128×128 monochrome noise tile is
- * regenerated ~20 times per second and pattern-filled across a fixed
+ * regenerated ~12.5 times per second and pattern-filled across a fixed
  * canvas (offset randomly each frame so the grain crawls). Multiplied
- * at 5% opacity — texture, not a filter.
+ * at 2.5% opacity — texture, not a filter.
  */
 const TILE = 128;
 const FRAME_MS = 80; // ~12.5 fps — softer grain crawl

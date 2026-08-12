@@ -665,8 +665,8 @@ export default function AiSolutions() {
 
       /* ================= timeline ================= */
       const st = { a: 0, b: 0 };
-      // mobile pins shrink to a third of the scrub distance — 100+ swipes
-      // through the acts is way too much on a phone
+      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
+      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
       const END = () =>
         "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 8 / 2 : 8));
       const tl = gsap.timeline({
