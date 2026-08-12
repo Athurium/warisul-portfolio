@@ -6,7 +6,7 @@ import { splitChars, typeInto, prefersReduced, scrollToTarget } from "@/lib/moti
 
 const HEADLINE = "Your idea. Your language. Your rules.";
 const TYPED_LINE = " Translated into systems that scale.";
-const SUBLINE = "Enterprise-grade software and AI, built exclusively around your business — never the other way around.";
+const SUBLINE = "Your business logic, engineered into enterprise systems. Owned by you. Controlled by you. No compromises. No platform dependencies.";
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
