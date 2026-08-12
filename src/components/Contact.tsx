@@ -76,11 +76,19 @@ export default function Contact() {
     // Submit to Formgrid (with Cloudflare Turnstile bot protection).
     setSubmitting(true);
     try {
+      // redirect: "manual" — Formgrid 302s to /app/success.html after a
+      // successful POST. That success page doesn't include CORS headers,
+      // so the default redirect-follow fails the CORS check and our
+      // fetch() throws even though the lead was actually accepted.
+      // With "manual" the response comes back as an opaque-redirect
+      // (response.type === "opaqueredirect"), which we treat as the
+      // success signal — the server responded, the POST was accepted.
       const response = await fetch("https://formgrid.dev/api/f/warisul-contact", {
         method: "POST",
         body: data,
+        redirect: "manual",
       });
-      if (response.ok) {
+      if (response.type === "opaqueredirect" || response.ok) {
         setStage("done");
         form.reset();
         // reset the Turnstile widget so a fresh token is generated next time
