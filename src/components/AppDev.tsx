@@ -41,7 +41,10 @@ export default function AppDev() {
 
       if (prefersReduced()) return; // the CSS resolves the static datasheet
 
-      const END = () => "+=" + Math.round(window.innerHeight * 5.2);
+      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
+      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
+      const END = () =>
+        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 5.2 / 2 : 5.2));
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section.querySelector(".akt5__pin"),

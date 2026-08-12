@@ -665,7 +665,10 @@ export default function AiSolutions() {
 
       /* ================= timeline ================= */
       const st = { a: 0, b: 0 };
-      const END = () => "+=" + Math.round(window.innerHeight * 8);
+      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
+      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
+      const END = () =>
+        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 8 / 2 : 8));
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section.querySelector(".akt3__pin"),

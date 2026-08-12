@@ -37,7 +37,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       }
     };
     if (!reduced) {
-      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true, syncTouch: false });
+      // syncTouch: Lenis takes over touch too; lerp 0.1 keeps it smooth,
+      // touchMultiplier 1.3 dials back the mobile swipe overshoot
+      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true, syncTouch: true, touchMultiplier: 1.3 });
       (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(tick);
