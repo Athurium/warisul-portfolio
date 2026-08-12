@@ -56,7 +56,7 @@ export default function SoftwareSolutions() {
       // mobile pins shrink to a third of the scrub distance — 100+ swipes
       // through the acts is way too much on a phone
       const END = () =>
-        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 5.9 / 3 : 5.9));
+        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 5.9 / 2 : 5.9));
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section.querySelector(".akt4__pin"),
