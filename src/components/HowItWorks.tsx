@@ -17,7 +17,7 @@ const PANELS = [
   {
     num: "02",
     h: "I shape it into something solid.",
-    p: "Planned carefully, built cleanly — visible step by step.",
+    p: "Your world, your words, your way of thinking. I just speak the machine's language.",
     variant: 2,
   },
   {

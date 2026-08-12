@@ -12,6 +12,9 @@ export default function Footer() {
         <a href="https://www.linkedin.com/in/warisul-rafin" target="_blank" rel="noreferrer">
           LinkedIn
         </a>
+        <a href="https://blog.warisul.com" target="_blank" rel="noreferrer">
+          Blog
+        </a>
       </nav>
     </footer>
   );

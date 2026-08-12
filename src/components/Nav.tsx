@@ -106,7 +106,9 @@ export default function Nav() {
     /* ---- scroll spy: breadcrumb in the middle + active menu entry ---- */
     const crumb = document.getElementById("navcrumb");
     const spots: { el: Element; link: Element | null; name: string }[] = [];
-    menu.querySelectorAll(".navmenu__child, .navmenu__item").forEach((a) => {
+    // Only anchor links (href="#…") participate in the scroll-spy; external
+    // links (e.g. Blog) would throw on querySelector with a URL.
+    menu.querySelectorAll(".navmenu__child[href^='#'], .navmenu__item[href^='#']").forEach((a) => {
       const href = a.getAttribute("href") || "";
       const el = document.querySelector(href);
       if (!el) return;
@@ -213,6 +215,14 @@ export default function Nav() {
               {p.name}
             </a>
           ))}
+          <a
+            className="navmenu__item navmenu__item--external"
+            href="https://blog.warisul.com"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Blog <span aria-hidden="true">↗</span>
+          </a>
           <a className="navmenu__cta" href="#kontakt">
             Start a project <span aria-hidden="true">→</span>
           </a>
