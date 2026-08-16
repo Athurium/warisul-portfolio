@@ -292,9 +292,8 @@ body.menu-open { overflow: hidden; }
   line-height: 1.04;
   letter-spacing: -.01em;
   color: var(--fg);
-  white-space: nowrap;
+  text-wrap: balance;
 }
-@media (max-width: 600px) { .hero__plain { white-space: normal; } }
 .hero__plain .char { display: inline-block; will-change: transform, opacity; }
 .hero__plain .word { display: inline-block; white-space: nowrap; }
 .hero__code {
@@ -315,6 +314,24 @@ body.menu-open { overflow: hidden; }
   opacity: 0;
 }
 body.reduced .hero__sub { opacity: 1; }
+
+/* hero work link — the counterpoint to the pitch: proof, one click away */
+.hero__work {
+  display: inline-block;
+  margin: clamp(18px, 3.4vh, 28px) auto 0;
+  font-family: var(--font-plain); font-style: italic;
+  font-size: clamp(1.02rem, 1.9vw, 1.28rem);
+  letter-spacing: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--muted) 35%, transparent);
+  text-underline-offset: .3em;
+  transition: color .25s ease, text-decoration-color .25s ease;
+  opacity: 0;
+}
+.hero__work:hover { color: var(--fg); text-decoration-color: var(--fg); }
+body.reduced .hero__work { opacity: 1; }
 
 /* scroll cue — thematic, pulsing */
 .scrollcue {

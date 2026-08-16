@@ -18,6 +18,7 @@ export default function Hero() {
     const code = section.querySelector<HTMLElement>(".hero__code");
     const typed = section.querySelector<HTMLElement>(".hero__typed");
     const sub = section.querySelector<HTMLElement>(".hero__sub");
+    const work = section.querySelector<HTMLElement>(".hero__work");
     const cue = document.querySelector<HTMLElement>(".scrollcue");
     if (!plain || !code || !typed) return;
 
@@ -59,7 +60,8 @@ export default function Hero() {
             // the machine answers
             typeInto(typed, TYPED_LINE, 55).then(() => {
               if (killed) return;
-              if (sub) gsap.to(sub, { opacity: 1, duration: 0.9, ease: "power2.out" });
+              const fade = [sub, work].filter(Boolean) as HTMLElement[];
+              if (fade.length) gsap.to(fade, { opacity: 1, duration: 0.9, ease: "power2.out" });
               gsap.to(cue, { opacity: 1, duration: 0.8, ease: "power2.out" });
             });
           }, "-=0.1");
@@ -89,6 +91,14 @@ export default function Hero() {
           <span className="caret" aria-hidden="true"></span>
         </p>
         <p className="hero__sub">{SUBLINE}</p>
+        <a
+          className="hero__work"
+          href="https://projects.warisul.com/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Browse the projects — past &amp; ongoing <span aria-hidden="true">↗</span>
+        </a>
       </div>
 
       <button

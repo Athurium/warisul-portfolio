@@ -15,6 +15,9 @@ export default function Footer() {
         <a href="https://blog.warisul.com" target="_blank" rel="noreferrer">
           Blog
         </a>
+        <a href="https://status.athr.app/" target="_blank" rel="noreferrer">
+          Service Status
+        </a>
       </nav>
     </footer>
   );
