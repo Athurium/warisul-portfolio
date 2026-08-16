@@ -97,7 +97,7 @@ export default function Hero() {
           target="_blank"
           rel="noreferrer"
         >
-          Browse the projects — past &amp; ongoing <span aria-hidden="true">↗</span>
+          Enter the workshop <span aria-hidden="true">↗</span>
         </a>
       </div>
 
