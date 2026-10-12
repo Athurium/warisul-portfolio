@@ -40,6 +40,7 @@ export default function SoftwareSolutions() {
           grid.appendChild(c);
         }
         hotCell = grid.children[13]; // the pulse fills this cell
+        hotCell.className = "hot";
       }
 
       gsap.set(plates, { xPercent: -50, yPercent: -50, rotationX: 56, y: (i) => COMPACT[i] });
@@ -104,13 +105,15 @@ export default function SoftwareSolutions() {
         "pulse"
       );
       tl.to(pulse, { y: OPEN[1], duration: 0.3, ease: "power1.inOut" }, "pulse+=0.2");
-      tl.to(rule, { color: "#b5470b", duration: 0.2 }, "pulse+=0.5");
+      // accent flashes tween --flash (0–1); the CSS mixes the theme colors
+      // from it, so a theme switch restyles every state, reversed ones too
+      tl.fromTo(rule, { "--flash": 0 }, { "--flash": 1, duration: 0.2, immediateRender: false }, "pulse+=0.5");
       tl.to(pulse, { y: OPEN[2], duration: 0.3, ease: "power1.inOut" }, "pulse+=0.75");
-      if (hotCell) tl.to(hotCell, { backgroundColor: "rgba(181,71,11,.5)", duration: 0.25 }, "pulse+=1.05");
+      if (hotCell)
+        tl.fromTo(hotCell, { "--flash": 0 }, { "--flash": 1, duration: 0.25, immediateRender: false }, "pulse+=1.05");
       tl.to(pulse, { y: OPEN[3], duration: 0.3, ease: "power1.inOut" }, "pulse+=1.3");
-      tl.to(mailIf, { color: "#b5470b", duration: 0.2 }, "pulse+=1.6");
-      const mailDot = mailIf.querySelector("i");
-      if (mailDot) tl.to(mailDot, { borderColor: "#b5470b", duration: 0.2 }, "pulse+=1.6");
+      // --flash inherits: the Email label and its dot light up together
+      tl.fromTo(mailIf, { "--flash": 0 }, { "--flash": 1, duration: 0.2, immediateRender: false }, "pulse+=1.6");
       tl.to(pulse, { x: 72, opacity: 0, duration: 0.35, ease: "power1.in" }, "pulse+=1.75");
 
       // D · collapse: the layers slide back together

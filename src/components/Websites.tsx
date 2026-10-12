@@ -205,7 +205,7 @@ export default function Websites() {
       });
 
       /* ---- measure: flight vector per letter (source → target in code) ---- */
-      type Fly = { dx: number; dy: number; scale: number; color: string };
+      type Fly = { dx: number; dy: number; scale: number };
       const flyMap = new Map<HTMLElement, Fly>();
       const measure = () => {
         targetOf.forEach((span, char) => {
@@ -224,13 +224,12 @@ export default function Websites() {
             dx: tr.left + tr.width / 2 - cx,
             dy: tr.top + tr.height / 2 - cy,
             scale,
-            color: prev ? prev.color : getComputedStyle(span).color,
           });
         });
       };
       ScrollTrigger.addEventListener("refreshInit", measure);
 
-      const f = (c: HTMLElement): Fly => flyMap.get(c) || { dx: 0, dy: 0, scale: 0.3, color: "" };
+      const f = (c: HTMLElement): Fly => flyMap.get(c) || { dx: 0, dy: 0, scale: 0.3 };
 
       /* ---- helpers that follow the inner site's own scroll ---- */
       const updateActiveLink = () => {
@@ -367,12 +366,15 @@ export default function Websites() {
             y: () => f(c).dy * j.my - j.lift,
             rotation: j.rot,
             scale: () => 1 - (1 - f(c).scale) * 0.55,
-            color: "#b5470b",
             duration: 0.85,
             ease: "power1.in",
           },
           t0
         );
+        // … turning accent on the way. Flashes tween --flash (0–1); the CSS
+        // mixes the theme colors from it, so a theme switch restyles every
+        // state, reversed ones too
+        tl.fromTo(c, { "--flash": 0 }, { "--flash": 1, duration: 0.85, ease: "power1.in", immediateRender: false }, t0);
         // … nosedive onto the exact target position …
         tl.to(
           c,
@@ -389,15 +391,12 @@ export default function Websites() {
         // … impact: the flying letter becomes a code character (flash)
         const span = targetOf.get(c)!;
         tl.set(c, { autoAlpha: 0 }, t0 + 1.35);
-        tl.set(span, { opacity: 1, color: "#b5470b", textShadow: "0 0 12px rgba(181,71,11,.5)" }, t0 + 1.35);
-        tl.to(
+        tl.set(span, { opacity: 1 }, t0 + 1.35);
+        tl.fromTo(span, { "--flash": 0 }, { "--flash": 1, duration: 0, immediateRender: false }, t0 + 1.35);
+        tl.fromTo(
           span,
-          {
-            color: () => f(c).color,
-            textShadow: "0 0 0 rgba(181,71,11,0)",
-            duration: 0.5,
-            ease: "power2.out",
-          },
+          { "--flash": 1 },
+          { "--flash": 0, duration: 0.5, ease: "power2.out", immediateRender: false },
           t0 + 1.38
         );
       });
@@ -441,22 +440,8 @@ export default function Websites() {
       tl.addLabel("compile", S0 + 3.3);
       tl.to(stA, { opacity: 0, duration: 0.25 }, "compile");
       tl.to(stB, { opacity: 1, duration: 0.25 }, "compile+=0.05");
-      const edCompact = () => window.matchMedia("(max-width: 720px)").matches;
-      const edBase = () =>
-        edCompact() ? "0 10px 26px -18px rgba(22,21,19,.26)" : "0 30px 80px -36px rgba(22,21,19,.28)";
-      tl.fromTo(
-        editor,
-        { boxShadow: () => edBase() + ", 0 0 0 0 rgba(181,71,11,0)" },
-        {
-          boxShadow: () =>
-            edBase() +
-            (edCompact() ? ", 0 0 22px -6px rgba(181,71,11,.45)" : ", 0 0 44px -8px rgba(181,71,11,.45)"),
-          duration: 0.25,
-          yoyo: true,
-          repeat: 1,
-        },
-        "compile"
-      );
+      // --glow (0–1) drives the accent halo in CSS (both breakpoints)
+      tl.fromTo(editor, { "--glow": 0 }, { "--glow": 1, duration: 0.25, yoyo: true, repeat: 1 }, "compile");
 
       // PHASE D · the code becomes a website
       tl.to(

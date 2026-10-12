@@ -81,6 +81,7 @@ export default function NoiseLayer() {
   return (
     <canvas
       ref={canvasRef}
+      className="grain"
       aria-hidden="true"
       style={{
         position: "fixed",
