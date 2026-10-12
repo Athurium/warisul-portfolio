@@ -196,6 +196,29 @@ kbd {
   animation: cue-run 2.4s ease-in-out infinite;
 }
 
+/* back to top — appears once the hero is out of view. Hidden means
+   visibility: hidden too, so it can't be tabbed to or clicked unseen */
+.totop {
+  position: fixed; z-index: 70;
+  right: clamp(16px, 3vw, 32px);
+  bottom: max(clamp(16px, 3vw, 32px), env(safe-area-inset-bottom));
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--fg-dim);
+  background: rgba(var(--panel-rgb), .82);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px -14px rgba(var(--shadow-rgb), .35);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; visibility: hidden; transform: translateY(10px);
+  transition: opacity .35s var(--ease-out), transform .35s var(--ease-out), visibility .35s,
+              color .25s ease, border-color .25s ease;
+}
+.totop.is-shown { opacity: 1; visibility: visible; transform: none; }
+.totop:hover { color: var(--fg); border-color: var(--fg); }
+.totop:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.totop svg { width: 18px; height: 18px; }
+body.menu-open .totop { opacity: 0; visibility: hidden; }
+
 /* ===================== Navigation: free floating =====================
    No container, no pill: wordmark left, [Menu] right, between them a
    breadcrumb naming the current section. The fullscreen menu
@@ -385,6 +408,9 @@ body.menu-open { overflow: hidden; }
   color: var(--fg-code); font-style: italic;
   display: inline-flex; align-items: baseline; gap: .1ch;
 }
+/* phones: the line is one row (~24em wide) — scale it with the viewport
+   so the whole sentence fits inside the hero's padding */
+@media (max-width: 480px) { .hero__code { font-size: min(1rem, 3.6vw); } }
 .hero__code .tok-comment { margin-right: .4ch; color: inherit; }
 .hero__typed { white-space: pre; }
 .hero__sub {
@@ -1568,6 +1594,11 @@ body.booted .scrollcue { opacity: 1; }
   transition: color .25s ease, border-color .25s ease;
 }
 .sitefooter a:hover { color: var(--fg); border-color: currentColor; }
+/* phones: keep the links clear of the back-to-top button's corner */
+@media (max-width: 600px) {
+  .sitefooter { padding: 0 64px; gap: 6px 16px; }
+  .sitefooter__links { flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+}
 
 /* ===================== Responsive ===================== */
 @media (max-width: 720px) {
@@ -1610,6 +1641,7 @@ body.booted .scrollcue { opacity: 1; }
   .prompt__tap::before, .prompt__tap::after { animation: none !important; opacity: .35; transform: scale(.7); }
   .scrollhint__label, .scrollhint__line { animation: none; }
   .scrollhint { transition: opacity .25s ease, visibility .25s; }
+  .totop { transition: opacity .25s ease, visibility .25s; transform: none; }
   .oracle__tip, .draw__tool, .draw__hint, .draw__guess-word { transition: none; }
   .mainnav__theme svg { transition: none; }
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import Nav from "@/components/Nav";
+import BackToTop from "@/components/BackToTop";
 
 /**
  * App-wide motion provider:
@@ -99,6 +100,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       </div>
       <Nav />
       {children}
+      <BackToTop />
     </>
   );
 }
