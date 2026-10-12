@@ -61,7 +61,7 @@ export default function Hero() {
             typeInto(typed, TYPED_LINE, 55).then(() => {
               if (killed) return;
               const fade = [sub, work].filter(Boolean) as HTMLElement[];
-              if (fade.length) gsap.to(fade, { opacity: 1, duration: 0.9, ease: "power2.out" });
+              if (fade.length) gsap.to(fade, { autoAlpha: 1, duration: 0.9, ease: "power2.out" });
               gsap.to(cue, { opacity: 1, duration: 0.8, ease: "power2.out" });
             });
           }, "-=0.1");

@@ -311,9 +311,10 @@ body.menu-open { overflow: hidden; }
   max-width: 36em;
   font-family: var(--font-sans); font-size: clamp(13.5px, 1.5vw, 15px);
   line-height: 1.65; color: var(--muted);
-  opacity: 0;
+  /* hidden, not just transparent: no focus, clicks or SR until the fade */
+  opacity: 0; visibility: hidden;
 }
-body.reduced .hero__sub { opacity: 1; }
+body.reduced .hero__sub { opacity: 1; visibility: visible; }
 
 /* hero work link — the counterpoint to the pitch: proof, one click away */
 .hero__work {
@@ -328,10 +329,10 @@ body.reduced .hero__sub { opacity: 1; }
   text-decoration-color: color-mix(in srgb, var(--muted) 35%, transparent);
   text-underline-offset: .3em;
   transition: color .25s ease, text-decoration-color .25s ease;
-  opacity: 0;
+  opacity: 0; visibility: hidden;
 }
 .hero__work:hover { color: var(--fg); text-decoration-color: var(--fg); }
-body.reduced .hero__work { opacity: 1; }
+body.reduced .hero__work { opacity: 1; visibility: visible; }
 
 /* scroll cue — thematic, pulsing */
 .scrollcue {
