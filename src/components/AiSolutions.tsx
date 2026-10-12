@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { prefersReduced } from "@/lib/motion";
+import { palette, THEME_EVENT } from "@/lib/theme";
 
 const HEADLINE = "Systems that learn as you work.";
 
@@ -33,7 +34,9 @@ const ARCS = [
   { a: 6, b: 7, h: 2 },
   { a: 4, b: 7, h: 2 },
 ] as const;
-const HEADS = ["#161513", "#b5470b", "#a3780a"];
+/* attention-head colors: CSS tokens for DOM cells; the canvas resolves
+   the same three per frame (palette() follows the theme) */
+const HEAD_VARS = ["var(--ink)", "var(--accent)", "var(--ochre)"];
 
 /* feed-forward block: three node layers, edges between neighbours */
 const FLC = [4, 6, 5];
@@ -135,7 +138,7 @@ export default function AiSolutions() {
           for (let k = 0; k < EMB_CELLS; k++) {
             const c = document.createElement("i");
             c.className = "c";
-            c.style.backgroundColor = HEADS[(tok.id + k) % 3];
+            c.style.backgroundColor = HEAD_VARS[(tok.id + k) % 3];
             c.style.opacity = (0.12 + ((i * 7 + k * 11) % 5) * 0.125).toFixed(2);
             r.appendChild(c);
           }
@@ -409,6 +412,8 @@ export default function AiSolutions() {
       let lastLayer = -1;
       const render = () => {
         const t = performance.now();
+        const P = palette();
+        const HC = [P.ink, P.accent, P.ochre];
         ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx2d.clearRect(0, 0, W, H);
         if (!G.vec.length) return;
@@ -420,7 +425,7 @@ export default function AiSolutions() {
         if (S.seq > 0) {
           const done = Math.min(cards.length, Math.floor(S.gen + 1e-6));
           const endX = vp[N - 1].x + done * 13;
-          ctx2d.strokeStyle = "rgba(22,21,19," + (0.12 * S.seq).toFixed(3) + ")";
+          ctx2d.strokeStyle = "rgba(" + P.inkRgb + "," + (0.12 * S.seq).toFixed(3) + ")";
           ctx2d.lineWidth = 1;
           ctx2d.beginPath();
           ctx2d.moveTo(vp[0].x, vp[0].y);
@@ -429,8 +434,8 @@ export default function AiSolutions() {
           for (let k = 0; k < done; k++) {
             const gx = vp[N - 1].x + (k + 1) * 13;
             ctx2d.globalAlpha = 0.55;
-            ctx2d.fillStyle = "rgba(181,71,11,.28)";
-            ctx2d.strokeStyle = "rgba(181,71,11,.55)";
+            ctx2d.fillStyle = "rgba(" + P.accentRgb + ",.28)";
+            ctx2d.strokeStyle = "rgba(" + P.accentRgb + ",.55)";
             roundRect(gx - 3.5, vp[0].y - 14, 7, 28, 2);
             ctx2d.fill();
             ctx2d.stroke();
@@ -448,7 +453,7 @@ export default function AiSolutions() {
             const B = seqTop(b);
             const lift = 30 + Math.abs(B.x - A.x) * 0.18 + h * 18;
             const c = { x: (A.x + B.x) / 2, y: Math.max(NO.y + 8, Math.min(A.y, B.y) - lift) };
-            const col = HEADS[h];
+            const col = HC[h];
             ctx2d.strokeStyle = col;
             ctx2d.lineWidth = 1.3;
             ctx2d.globalAlpha = (p < 1 ? 0.75 : 0.4) * m;
@@ -479,15 +484,15 @@ export default function AiSolutions() {
             const ea = A * 0.3 * clamp01(S.lay * 3 - k * 0.9);
             if (ea <= 0) continue;
             ctx2d.globalAlpha = ea;
-            ctx2d.strokeStyle = "rgba(22,21,19,.4)";
+            ctx2d.strokeStyle = "rgba(" + P.inkRgb + ",.4)";
             ctx2d.lineWidth = 1;
             roundRect(fx - Fq.w / 2 + k * 8, fy - Fq.h / 2 - k * 8, Fq.w, Fq.h, 12);
             ctx2d.stroke();
             ctx2d.globalAlpha = 1;
           }
           ctx2d.globalAlpha = A;
-          ctx2d.fillStyle = "rgba(255,255,255,.94)";
-          ctx2d.strokeStyle = "rgba(22,21,19,.16)";
+          ctx2d.fillStyle = "rgba(" + P.panelRgb + ",.94)";
+          ctx2d.strokeStyle = "rgba(" + P.inkRgb + ",.16)";
           ctx2d.lineWidth = 1;
           roundRect(fx - Fq.w / 2, fy - Fq.h / 2, Fq.w, Fq.h, 12);
           ctx2d.fill();
@@ -495,7 +500,7 @@ export default function AiSolutions() {
 
           // feeding: each column hands its numbers UP to the block's
           // bottom edge (the block sits above the vec row)
-          const col = HEADS[1];
+          const col = HC[1];
           for (let i = 0; i < N; i++) {
             const p = clamp01(S.fin * 1.35 - i * 0.04);
             if (p <= 0 || p >= 1) continue;
@@ -521,14 +526,14 @@ export default function AiSolutions() {
             const ea = X({ x: e.a.x, y: e.a.y });
             const eb = X({ x: e.b.x, y: e.b.y });
             ctx2d.lineWidth = 1;
-            ctx2d.strokeStyle = "rgba(22,21,19," + ((0.05 + 0.08 * prog) * A).toFixed(3) + ")";
+            ctx2d.strokeStyle = "rgba(" + P.inkRgb + "," + ((0.05 + 0.08 * prog) * A).toFixed(3) + ")";
             ctx2d.beginPath();
             ctx2d.moveTo(ea.x, ea.y);
             ctx2d.lineTo(eb.x, eb.y);
             ctx2d.stroke();
             if (prog > 0.02 && prog < 0.98) {
               const pp = clamp01(prog + (e.ph - 0.5) * 0.12);
-              const c = HEADS[Math.min(2, e.l + 1)];
+              const c = HC[Math.min(2, e.l + 1)];
               const lx = ea.x + (eb.x - ea.x) * pp;
               const ly = ea.y + (eb.y - ea.y) * pp;
               const tx = ea.x + (eb.x - ea.x) * Math.max(0, pp - 0.18);
@@ -548,7 +553,7 @@ export default function AiSolutions() {
           ffnNodes.forEach((n) => {
             const act = n.l === 0 ? clamp01(S.fin * 1.35) : clamp01((dw - n.l + 0.3) / 0.3);
             const np = X({ x: n.x, y: n.y });
-            const c = HEADS[Math.min(2, n.l)];
+            const c = HC[Math.min(2, n.l)];
             ctx2d.globalAlpha = (0.14 + 0.86 * act * shimmer(n.ph)) * A;
             ctx2d.fillStyle = c;
             if (act > 0.35) {
@@ -588,28 +593,28 @@ export default function AiSolutions() {
           const c2 = { x: to.x - 46, y: to.y };
           const pu = clamp01(u / 0.22);
           if (pu > 0 && pu < 1) {
-            ctx2d.strokeStyle = HEADS[2];
+            ctx2d.strokeStyle = HC[2];
             ctx2d.lineWidth = 1.3;
             ctx2d.globalAlpha = 0.35;
             strokeCurve((tt) => cBez(from, c1, c2, to, tt), Math.max(0, pu - 0.18), pu, 12);
             ctx2d.globalAlpha = 0.95;
-            glowDot(cBez(from, c1, c2, to, pu), 2.6, HEADS[2]);
+            glowDot(cBez(from, c1, c2, to, pu), 2.6, HC[2]);
             ctx2d.globalAlpha = 1;
           }
           // loop: card → sequence end (dashed — "feed it back")
           const seqEnd = { x: vp[N - 1].x + (j + 1) * 13, y: vp[0].y };
           const lc = { x: (to.x + seqEnd.x) / 2, y: Math.max(to.y, seqEnd.y) + 56 };
           ctx2d.setLineDash([3, 5]);
-          ctx2d.strokeStyle = "rgba(181,71,11,.35)";
+          ctx2d.strokeStyle = "rgba(" + P.accentRgb + ",.35)";
           ctx2d.lineWidth = 1;
           strokeCurve((tt) => qBez(to, lc, seqEnd, tt), 0, 1);
           ctx2d.setLineDash([]);
           const lu = clamp01((u - 0.55) / 0.4);
           if (lu > 0 && lu < 1) {
-            glowDot(qBez(to, lc, seqEnd, lu), 2.6, HEADS[2]);
+            glowDot(qBez(to, lc, seqEnd, lu), 2.6, HC[2]);
             if (lu > 0.9) {
               ctx2d.globalAlpha = ((lu - 0.9) / 0.1) * 0.6;
-              ctx2d.strokeStyle = HEADS[2];
+              ctx2d.strokeStyle = HC[2];
               ctx2d.beginPath();
               ctx2d.arc(seqEnd.x, seqEnd.y, 12, 0, Math.PI * 2);
               ctx2d.stroke();
@@ -638,7 +643,11 @@ export default function AiSolutions() {
         };
         requestAnimationFrame(draw);
         window.addEventListener("resize", draw);
-        return () => window.removeEventListener("resize", draw);
+        window.addEventListener(THEME_EVENT, draw);
+        return () => {
+          window.removeEventListener("resize", draw);
+          window.removeEventListener(THEME_EVENT, draw);
+        };
       }
 
       /* ================= prep ============================================= */
@@ -662,6 +671,8 @@ export default function AiSolutions() {
       measure();
       const onRefresh = () => measure();
       ScrollTrigger.addEventListener("refreshInit", onRefresh);
+      // the rAF loop only runs while pinned — repaint the still frame on a theme switch
+      window.addEventListener(THEME_EVENT, render);
 
       /* ================= timeline ================= */
       const st = { a: 0, b: 0 };
@@ -732,7 +743,9 @@ export default function AiSolutions() {
         T0 + 1.35
       );
       tl.addLabel("accept", T0 + 2.65);
-      tl.to(ghost, { color: "#b5470b", duration: 0.3 }, "accept");
+      // accent flashes tween --flash (0–1); the CSS mixes the theme colors
+      // from it, so a theme switch restyles every state, reversed ones too
+      tl.fromTo(ghost, { "--flash": 0 }, { "--flash": 1, duration: 0.3, immediateRender: false }, "accept");
       tl.to(hint, { opacity: 0, duration: 0.3 }, "accept");
       tl.set(caretAi, { display: "none" }, "accept+=0.15");
       tl.to(editor, { y: -8, scale: 0.985, duration: 0.4, ease: "power2.inOut" }, "accept+=0.25");
@@ -875,8 +888,8 @@ export default function AiSolutions() {
         tl.to(chips[i], { x: () => G.matIn.x, y: () => G.matIn.y, scale: 0.45, opacity: 0, duration: 0.3, ease: "power1.in" }, t0);
         tl.fromTo(
           matRows[i],
-          { backgroundColor: "rgba(181,71,11,.2)" },
-          { backgroundColor: "rgba(181,71,11,0)", duration: 0.35, immediateRender: false },
+          { "--flash": 1 },
+          { "--flash": 0, duration: 0.35, immediateRender: false },
           t0 + 0.2
         );
         tl.fromTo(
@@ -955,8 +968,8 @@ export default function AiSolutions() {
         tl.to(card, { opacity: 1, duration: 0.15 }, g + 0.78);
         tl.fromTo(
           card,
-          { borderColor: "rgba(181,71,11,.6)" },
-          { borderColor: "rgba(22,21,19,.16)", duration: 0.3, immediateRender: false },
+          { "--flash": 1 },
+          { "--flash": 0, duration: 0.3, immediateRender: false },
           g + 0.78
         );
         tl.to(metas[j], { opacity: 1, y: 0, duration: 0.2 }, g + 0.8);
@@ -966,6 +979,7 @@ export default function AiSolutions() {
 
       return () => {
         ScrollTrigger.removeEventListener("refreshInit", onRefresh);
+        window.removeEventListener(THEME_EVENT, render);
         visible = false;
         if (raf) cancelAnimationFrame(raf);
       };

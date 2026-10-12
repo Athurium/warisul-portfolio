@@ -113,9 +113,10 @@ export default function AppDev() {
       tl.fromTo(pin, { scale: 0, y: -26 }, { scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)", immediateRender: false }, P4 + 0.35);
       tl.fromTo(
         pin,
-        { boxShadow: "0 0 0 2em rgba(22,21,19,.15), 0 0 0 0em rgba(181,71,11,.35)" },
+        // --pulse (0–1) drives the ring in CSS, in the current theme's colors
+        { "--pulse": 0 },
         {
-          boxShadow: "0 0 0 2em rgba(22,21,19,.15), 0 0 0 16em rgba(181,71,11,0)",
+          "--pulse": 1,
           duration: 0.5,
           immediateRender: false,
         },

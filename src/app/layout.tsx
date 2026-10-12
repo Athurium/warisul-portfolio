@@ -4,6 +4,7 @@ import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import NoiseLayer from "@/components/NoiseLayer";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 /* The three-font system is the core of the aesthetic:
    Instrument Serif (display) · Inter (body) · JetBrains Mono (code) */
@@ -140,7 +141,13 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      // THEME_SCRIPT sets data-theme before hydration
+      suppressHydrationWarning
     >
+      <head>
+        {/* resolve light/dark before first paint — no flash of the wrong theme */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <Providers>
           {children}

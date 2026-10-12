@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { QDForward, QDLoadedModel } from "@/lib/qd";
+import { palette, THEME_EVENT } from "@/lib/theme";
 
 /* =============================================================
    Draw with the AI — a real convolutional net (qd_model.js +
@@ -100,7 +101,7 @@ export default function DrawingGame() {
 
         function redraw() {
           ctx.clearRect(0, 0, W, H);
-          ctx.strokeStyle = "#161513";
+          ctx.strokeStyle = palette().ink;
           ctx.lineWidth = Math.max(3.5, W * 0.012);
           ctx.lineJoin = "round";
           ctx.lineCap = "round";
@@ -242,30 +243,36 @@ export default function DrawingGame() {
           fmCanvas.width = w;
           fmCanvas.height = h;
           const id = fmctx.createImageData(w, h);
+          // activation ramp: panel (silent) → accent (firing)
+          const P = palette();
+          const [r0, g0, b0] = P.panel2Rgb.split(",").map(Number);
+          const [r1, g1, b1] = P.accentRgb.split(",").map(Number);
           for (let i = 0; i < area; i++) {
             const t = mx > 0 ? act.data[i * C + ch] / mx : 0;
-            id.data[i * 4] = 246 + (((181 - 246) * t) | 0);
-            id.data[i * 4 + 1] = 244 + (((71 - 244) * t) | 0);
-            id.data[i * 4 + 2] = 240 + (((11 - 240) * t) | 0);
+            id.data[i * 4] = r0 + (((r1 - r0) * t) | 0);
+            id.data[i * 4 + 1] = g0 + (((g1 - g0) * t) | 0);
+            id.data[i * 4 + 2] = b0 + (((b1 - b0) * t) | 0);
             id.data[i * 4 + 3] = 255;
           }
           fmctx.putImageData(id, 0, 0);
           vctx.imageSmoothingEnabled = true;
           vctx.drawImage(fmCanvas, dx, dy, size, size);
-          vctx.strokeStyle = "rgba(22,21,19,0.10)";
+          vctx.strokeStyle = "rgba(" + P.inkRgb + ",0.10)";
           vctx.lineWidth = 1;
           vctx.strokeRect(dx + 0.5, dy + 0.5, size - 1, size - 1);
         }
         function vnode(x: number, y: number, r: number, v: number) {
+          const P = palette();
           vctx.beginPath();
           vctx.arc(x, y, r, 0, 6.2832);
-          vctx.fillStyle = v > 0.05 ? "rgba(181,71,11," + (0.2 + v * 0.8) + ")" : "rgba(246,244,240,1)";
+          vctx.fillStyle = v > 0.05 ? "rgba(" + P.accentRgb + "," + (0.2 + v * 0.8) + ")" : "rgb(" + P.panel2Rgb + ")";
           vctx.fill();
           vctx.lineWidth = 1;
-          vctx.strokeStyle = "rgba(22,21,19,0.28)";
+          vctx.strokeStyle = "rgba(" + P.inkRgb + ",0.28)";
           vctx.stroke();
         }
         function renderViz(acts: QDForward | null) {
+          const P = palette();
           vctx.clearRect(0, 0, VW, VH);
           const padTop = 4,
             labelH = 14,
@@ -295,14 +302,14 @@ export default function DrawingGame() {
             if (k < 3 && c1) drawFeatureMap(c1, t1[k], dx, dy, mSize);
             else if (k >= 3 && c2) drawFeatureMap(c2, t2[k - 3], dx, dy, mSize);
             else {
-              vctx.fillStyle = "rgba(22,21,19,0.05)";
+              vctx.fillStyle = "rgba(" + P.inkRgb + ",0.05)";
               vctx.fillRect(dx, dy, mSize, mSize);
             }
           }
 
           // arrow
           const ay = gTop + gH / 2;
-          vctx.strokeStyle = "rgba(22,21,19,0.3)";
+          vctx.strokeStyle = "rgba(" + P.inkRgb + ",0.3)";
           vctx.lineWidth = 1.2;
           vctx.beginPath();
           vctx.moveTo(Lw + 2, ay);
@@ -334,7 +341,7 @@ export default function DrawingGame() {
           const nr = Math.max(2.5, Math.min(Rw / 13, gH / 18));
           const colX = [Rx + Rw * 0.14, Rx + Rw * 0.5, Rx + Rw * 0.86];
           const yOf = (i: number, count: number) => gTop + nr + (gH - 2 * nr) * (count > 1 ? i / (count - 1) : 0.5);
-          vctx.strokeStyle = "rgba(22,21,19,0.10)";
+          vctx.strokeStyle = "rgba(" + P.inkRgb + ",0.10)";
           vctx.lineWidth = 1;
           for (let s = 0; s < 2; s++)
             for (let i = 0; i < counts[s]; i++)
@@ -347,7 +354,7 @@ export default function DrawingGame() {
           for (let s = 0; s < 3; s++) for (let i = 0; i < counts[s]; i++) vnode(colX[s], yOf(i, counts[s]), nr, vals[s][i]);
 
           // labels
-          vctx.fillStyle = "rgba(111,106,98,0.9)";
+          vctx.fillStyle = "rgba(" + P.mutedRgb + ",0.9)";
           vctx.font = "600 9px Inter, system-ui, sans-serif";
           vctx.textAlign = "center";
           vctx.textBaseline = "alphabetic";
@@ -490,7 +497,7 @@ export default function DrawingGame() {
           const p = pos(e);
           cur = [p];
           strokes.push(cur);
-          ctx.strokeStyle = "#161513";
+          ctx.strokeStyle = palette().ink;
           ctx.lineWidth = Math.max(3.5, W * 0.012);
           ctx.lineJoin = "round";
           ctx.lineCap = "round";
@@ -576,8 +583,15 @@ export default function DrawingGame() {
           rt = window.setTimeout(fit, 150);
         };
         window.addEventListener("resize", onResize);
+        // strokes and the net diagram are painted in theme colors — repaint
+        const onTheme = () => {
+          redraw();
+          renderViz(lastActs);
+        };
+        window.addEventListener(THEME_EVENT, onTheme);
         cleanups.push(() => {
           window.removeEventListener("resize", onResize);
+          window.removeEventListener(THEME_EVENT, onTheme);
           window.clearTimeout(rt);
         });
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ScrollTrigger } from "@/lib/gsap";
 import { getLenis } from "@/lib/motion";
+import ThemeToggle from "@/components/ThemeToggle";
 
 /** Brand wordmark — swap your name here (and in the README list). */
 const BRAND = "SM WARISUL A. RAFIN";
@@ -183,6 +184,7 @@ export default function Nav() {
           <span className="mainnav__crumb" id="navcrumb" aria-hidden="true"></span>
 
           <div className="mainnav__right">
+            <ThemeToggle />
             <button
               className="mainnav__menu"
               id="navToggle"
