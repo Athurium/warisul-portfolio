@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { deferSetup } from "@/lib/setup";
 import type { QDForward, QDLoadedModel } from "@/lib/qd";
 import { palette, THEME_EVENT } from "@/lib/theme";
 
@@ -41,7 +42,7 @@ export default function DrawingGame() {
   const clearRef = useRef<HTMLButtonElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  useEffect(() => deferSetup(() => {
     const stage = stageRef.current!;
     const canvas = canvasRef.current!;
     const vizCanvas = vizRef.current!;
@@ -445,11 +446,11 @@ export default function DrawingGame() {
           best = order[0];
           const topIdx = order[0][1];
           guessEl.dataset.state = topIdx === targetIdx ? "hot" : "on";
-          guessWordEl.textContent = label(cats[topIdx]) + " · " + Math.round(order[0][0] * 100) + " %";
+          guessWordEl.textContent = label(cats[topIdx]) + " · " + Math.round(order[0][0] * 100) + "\u00a0%";
           guessListEl.innerHTML = "";
           for (let k = 1; k < 4; k++) {
             const li = document.createElement("li");
-            li.textContent = label(cats[order[k][1]]) + " " + Math.round(order[k][0] * 100) + " %";
+            li.textContent = label(cats[order[k][1]]) + " " + Math.round(order[k][0] * 100) + "\u00a0%";
             guessListEl.appendChild(li);
           }
           renderViz(fr);
@@ -470,7 +471,7 @@ export default function DrawingGame() {
           const secs = Math.max(1, Math.round((performance.now() - startT) / 1000));
           guessEl.dataset.state = "hot";
           resultHead.innerHTML =
-            "Guessed: <strong>" + label(cats[targetIdx]) + "</strong><span>in " + secs + " s</span>";
+            "Guessed: <strong>" + label(cats[targetIdx]) + "</strong><span>in " + secs + "\u00a0s</span>";
           resultEl.hidden = false;
         }
 
@@ -651,10 +652,10 @@ export default function DrawingGame() {
       destroyed = true;
       cleanups.forEach((fn) => fn());
     };
-  }, []);
+  }), []);
 
   return (
-    <section id="spiel" className="game draw" aria-label="Game – drawing with AI" ref={sectionRef}>
+    <section id="game" className="game draw" aria-label="Game – drawing with AI" ref={sectionRef}>
       <header className="game__head">
         <h2 className="game__title">Can the AI guess your drawing?</h2>
         <p className="game__desc">
@@ -664,7 +665,7 @@ export default function DrawingGame() {
             <span className="oracle__tip" role="tooltip">
               A real neural network, right here in your browser, trained on thousands of doodles. It
               guesses along as your strokes appear. Can you get it to recognise your word before time
-              runs out? Trained on Google&apos;s Quick, Draw! dataset (CC BY 4.0).
+              runs out? Trained on the &ldquo;Quick, Draw!&rdquo; dataset by Google (CC BY 4.0).
             </span>
           </button>
         </p>

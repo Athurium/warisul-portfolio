@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "lint": "next lint"
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "check:horizon": "node scripts/ground/gen-horizon.mjs --check"
   },
   "dependencies": {
     "gsap": "^3.12.7",

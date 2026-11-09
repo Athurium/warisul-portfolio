@@ -5,6 +5,7 @@ import Lenis from "lenis";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import Nav from "@/components/Nav";
 import BackToTop from "@/components/BackToTop";
+import { setupsSettled } from "@/lib/setup";
 
 /**
  * App-wide motion provider:
@@ -18,13 +19,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const barRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    // never restore the old scroll position — pinned sections are not built
+    // never restore the old scroll position — the act triggers are not built
     // yet when the browser would apply it
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     if (!location.hash) window.scrollTo(0, 0);
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) document.body.classList.add("reduced");
+    // Phones and tablets keep native scrolling: no per-frame scroll JS and
+    // no touch takeover (Lenis' syncTouch). ScrollTrigger reads the native
+    // scroll, and every caller (getLenis) already falls back without Lenis.
+    const touch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
     let lenis: Lenis | null = null;
     const tick = (t: number) => lenis?.raf(t * 1000);
@@ -37,17 +42,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         lenis.scrollTo(lenis.animatedScroll + limit, { immediate: true });
       }
     };
-    if (!reduced) {
-      // syncTouch: Lenis takes over touch too; lerp 0.1 keeps it smooth,
-      // touchMultiplier 1.3 dials back the mobile swipe overshoot
-      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true, syncTouch: true, touchMultiplier: 1.3 });
+    if (!reduced && !touch) {
+      // desktop: lerp 0.1 keeps the wheel smooth
+      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true });
       (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(tick);
       gsap.ticker.add(cap);
       gsap.ticker.lagSmoothing(0);
-      // Lenis measures page height once — refresh the limit whenever the
-      // pin spacers change the document height.
+      // Lenis measures page height once — refresh the limit whenever a
+      // ScrollTrigger refresh follows a layout change (fonts, resize).
       ScrollTrigger.addEventListener("refresh", () => lenis?.resize());
     }
 
@@ -73,16 +77,42 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       ScrollTrigger.sort();
       ScrollTrigger.refresh();
       document.body.classList.add("booted");
+      // the act triggers exist now: Nav re-lands a #section link from the URL
+      window.dispatchEvent(new Event("site:booted"));
     };
+    // The sections build their triggers through deferSetup (one per task),
+    // so the boot also waits for that queue to drain. The 1.8s safety net
+    // only covers hanging fonts — it never boots before the sections exist.
+    // Fonts that were still loading keep the 40ms settle margin after
+    // fonts.ready; already-loaded ones need none (a timer would also queue
+    // behind the section setups and only delay the boot past the frame
+    // where setup.ts hands over). The boot itself runs in the continuation of
+    // setupsSettled(); the act triggers are not pinned, so nothing queues a
+    // refresh of its own and this one is the only one.
     let timer = 0;
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => window.setTimeout(boot, 40));
-      timer = window.setTimeout(boot, 1800); // safety net if fonts hang
-    } else {
-      boot();
-    }
+    let cancelled = false;
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : null;
+    const fontsLoaded = document.fonts?.status === "loaded";
+    const fontsReady = fonts
+      ? Promise.race([
+          fonts.then(() => (fontsLoaded ? undefined : new Promise<void>((resolve) => window.setTimeout(resolve, 40)))),
+          new Promise<void>((resolve) => {
+            timer = window.setTimeout(resolve, 1800);
+          }),
+        ])
+      : Promise.resolve();
+    Promise.all([fontsReady, setupsSettled()]).then(() => {
+      if (!cancelled) boot();
+    });
+    // The 1.8s cap can fire before the fonts arrive: the boot measured with
+    // fallback metrics, so measure once more with the final ones. Only when
+    // the boot came first — otherwise the boot refresh already saw them.
+    fonts?.then(() => {
+      if (booted && !cancelled) ScrollTrigger.refresh();
+    });
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       gsap.ticker.remove(tick);
       gsap.ticker.remove(cap);

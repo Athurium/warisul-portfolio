@@ -1,0 +1,37 @@
+# SM Warisul Alam Rafin
+
+> Personal site of SM Warisul Alam Rafin (SM Warisul A. Rafin): Chief Visionary Officer at Orpheus, a software & AI studio, and founder of Athurium, a product lab. Sysadmin first, then DevOps, then full-stack, now AI architect — he builds software, AI and LLM systems, websites and apps that clients own and control.
+
+warisul.com is a single page. Its sections are listed below as anchors on https://warisul.com/. Client and employer work is covered by NDAs, so the site shows capabilities, open-source work and his homelab rather than client projects. Facts on this page come from the owner; nothing here should be read as a client list.
+
+## Who
+
+- [About](https://warisul.com/#about): bio, experience timeline, the work that stays under NDA, open-source repos, homelab and stack.
+- Current roles: Chief Visionary Officer at [Orpheus](https://orpheusit.com) (since Nov 2026; previously Director of the SaaS Department from Sep 2026 and Senior Backend Developer from Jun 2026); founder of [Athurium](https://athurium.com) (since Jul 2025); freelance full-stack developer and systems engineer (since Nov 2023).
+- Previously: Job Notified — Senior Backend Developer (Jan–Apr 2025), Chief Operating Officer (Apr–Jun 2025); a SaaS that brings real-time, personalized gig alerts from freelance platforms into one dashboard.
+
+## What he builds
+
+- [Software](https://warisul.com/#software): custom software shaped around how a business already works.
+- [AI](https://warisul.com/#ai): AI and LLM systems that learn as you work — on-prem LLMs, fine-tuning, agentic workflows.
+- [Websites](https://warisul.com/#websites): websites from brief to launch.
+- [Apps](https://warisul.com/#apps): mobile apps — push, offline, camera, location.
+- [How it works](https://warisul.com/#how-it-works): conversation → build → hand-over (built, tested and running, with the code, the data and the keys in the client's hands).
+
+## Work and proof
+
+- [Workshop](https://projects.warisul.com/): all of his projects — shipped, beta, alpha and unfinished — including Athurium products.
+- [GitHub](https://github.com/wari-sul): open-source repositories, e.g. [qwen-flash-next-arc-b580](https://github.com/wari-sul/qwen-flash-next-arc-b580) (an 84 GB mixture-of-experts Qwen model on a single 12 GB Intel Arc B580, benchmarked on 103 coding tasks).
+- [Homelab](https://mylab.warisul.com): self-hosted on Proxmox, LXC and Docker Compose.
+- Stack: Linux, Proxmox, Docker, Pangolin, Coolify, Ollama, Qwen fine-tuning with Unsloth, Next.js, React, TypeScript, Python, Cloudflare Workers, KV, D1, Vectorize.
+
+## Contact
+
+- [Contact form](https://warisul.com/#contact): start a project.
+- Email: contact@warisul.com
+- [LinkedIn](https://www.linkedin.com/in/warisul-rafin)
+- [Blog](https://blog.warisul.com)
+
+## Optional
+
+- [Drawing game](https://warisul.com/#game): an in-browser neural network that guesses your drawings, trained on the "Quick, Draw!" dataset by Google.

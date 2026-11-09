@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { deferSetup, primeTimeline } from "@/lib/setup";
 import { gsap } from "@/lib/gsap";
 import { prefersReduced } from "@/lib/motion";
 
@@ -9,13 +10,13 @@ const HEADLINE = "It fits in your pocket, too.";
 export default function AppDev() {
   const sectionRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => deferSetup(() => {
     const section = sectionRef.current;
     if (!section) return;
 
     const ctx = gsap.context(() => {
       const q = <T extends HTMLElement>(sel: string) => section.querySelector<T>(sel);
-      const stich = q<HTMLElement>(".stichwort");
+      const actTitle = q<HTMLElement>(".act-title");
       const phone = q<HTMLElement>(".phone");
       const push = q<HTMLElement>(".push");
       const poff = q<HTMLElement>(".poff");
@@ -41,30 +42,29 @@ export default function AppDev() {
 
       if (prefersReduced()) return; // the CSS resolves the static datasheet
 
-      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
-      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
-      const END = () =>
-        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 5.2 / 2 : 5.2));
+      // No pin: the stage is `position: sticky` and the section is stage +
+      // scrub distance tall (--act-k in globals.css), so the scrub range is
+      // the section height minus the stage height.
+      const pinEl = section.querySelector<HTMLElement>(".act__pin--apps");
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: section.querySelector(".akt5__pin"),
+          trigger: section,
           start: "top top",
-          end: END,
-          pin: true,
+          end: () => "+=" + Math.max(1, section.offsetHeight - (pinEl?.offsetHeight ?? 0)),
           scrub: 1,
-          anticipatePin: 1,
           invalidateOnRefresh: true,
+          onRefresh: primeTimeline,
         },
       });
 
       // opening headline (the only text in this act)
       tl.fromTo(
-        stich,
+        actTitle,
         { opacity: 0, y: 54, scale: 1.09 },
         { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: "power3.out" },
         0
       );
-      tl.to(stich, { opacity: 0, y: -44, scale: 0.97, filter: "blur(6px)", duration: 0.6, ease: "power2.in" }, 1.5);
+      tl.to(actTitle, { opacity: 0, y: -44, scale: 0.97, filter: "blur(6px)", duration: 0.6, ease: "power2.in" }, 1.5);
 
       // A · the phone floats in and turns front-facing
       const T0 = 2.1;
@@ -134,14 +134,14 @@ export default function AppDev() {
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
-    <section id="akt5" className="akt" aria-label="App development" ref={sectionRef}>
-      <div className="akt__pin akt5__pin">
+    <section id="apps" className="act act--apps" aria-label="App development" ref={sectionRef}>
+      <div className="act__pin act__pin--apps">
         <div className="stage">
-          <div className="stichwort" aria-hidden="true">
-            <span className="stichwort__big">{HEADLINE}</span>
+          <div className="act-title">
+            <h2 className="act-title__big">{HEADLINE}</h2>
           </div>
 
           {/* the datasheet of an app: product shot with measure-line

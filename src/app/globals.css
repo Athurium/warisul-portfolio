@@ -15,6 +15,13 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
 ::selection { background: rgba(var(--accent-rgb),.22); }
+/* one focus ring for every control (keyboard only: :focus-visible, so a mouse
+   click shows nothing). currentColor follows the control; ink-filled buttons
+   override the colour below, their text colour is the paper. */
+:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+/* no orphans: balanced headings and the contact prompt prefix; calmer rag in prose */
+h1, h2, .prompt__prefix { text-wrap: balance; }
+.hero__sub, .game__desc, .stack__p, .about__lede, .about__text, .about__repo-text, .cdone__sub, .cform__note { text-wrap: pretty; }
 
 /* ---------- Design tokens ---------- */
 :root {
@@ -26,7 +33,6 @@ a { color: inherit; text-decoration: none; }
 
   /* surfaces (warm paper white) */
   --bg:        #ebeae8;
-  --bg-2:      #dedddb;
   --panel:     #ffffff;
   --panel-2:   #f6f4f0;
   --line:      rgba(22, 21, 19, .16);
@@ -35,7 +41,7 @@ a { color: inherit; text-decoration: none; }
   /* text */
   --fg:        #161513;
   --fg-dim:    #44413c;
-  --muted:     #6f6a62;
+  --muted:     #66615a;
   --muted-2:   #9b958c;
 
   /* code syntax — restrained, like a printed specification */
@@ -43,7 +49,7 @@ a { color: inherit; text-decoration: none; }
   --tok-kw:      #b5470b;
   --tok-fn:      #161513;
   --tok-str:     #5f7036;
-  --tok-num:     #6d5a8e;
+  --tok-num:     #8a6508;  /* ochre, darkened: 5.3:1 on --panel */
   --tok-var:     #2e2c28;
   --tok-punc:    #8d867c;
   --tok-op:      #b5470b;
@@ -56,16 +62,22 @@ a { color: inherit; text-decoration: none; }
   --bg-rgb:      235, 234, 232;
   --panel-rgb:   255, 255, 255;
   --panel-2-rgb: 246, 244, 240;
-  --muted-rgb:   111, 106, 98;
+  --muted-rgb:   102, 97, 90;
   --on-ink:      #faf9f7;
   --ink-hover:   #000;
-  --fg-code:     #746e63;
+  /* fixed on-dark values: type on the always-dark fills (How-it-works panels
+     2–3, the nav above them). They do not flip with the theme. */
+  --on-dark:     #faf9f7;
+  --on-accent:   #fdf3ea;  /* on --accent-earth (panel 3): 5.5:1 light / 6.3:1 dark */
+  --accent-on-dark: #e28a4f; /* the accent, lightened for the ink panel */
+  --placeholder: var(--muted); /* hints inside fields: same floor as small text */
+  --fg-code:     #6b665d;
   --ok:          #188038;
   --danger:      #c0392b;
   --screen:      #f7f5f1;  /* phone screens */
   --map:         #efece6;
   --stack-2:     #161513;  /* "how it works" panels */
-  --accent-deep: #b5470b;
+  --accent-earth: #a04a28; /* panel 3: the accent calmed toward earth — redder, a touch deeper and less saturated than --accent */
   color-scheme: light;
 
   /* type (variables injected by next/font on <html>) */
@@ -79,7 +91,6 @@ a { color: inherit; text-decoration: none; }
   /* navigation */
   --nav-h: 58px;
   --nav-top: 14px;
-  --nav-w: 1080px;
 }
 
 /* dark — the same studio after hours: ink paper, warm light type,
@@ -91,7 +102,6 @@ a { color: inherit; text-decoration: none; }
   --ochre:    #d6a43c;
 
   --bg:        #161513;
-  --bg-2:      #1e1c1a;
   --panel:     #201e1b;
   --panel-2:   #1b1a17;
   --line:      rgba(236, 233, 227, .14);
@@ -106,7 +116,7 @@ a { color: inherit; text-decoration: none; }
   --tok-kw:      #e07a3f;
   --tok-fn:      #ece9e3;
   --tok-str:     #a9bb78;
-  --tok-num:     #b4a0d6;
+  --tok-num:     #d6a43c;  /* = --ochre: 7.3:1 on --panel */
   --tok-var:     #d9d4cb;
   --tok-punc:    #948d83;
   --tok-op:      #e07a3f;
@@ -126,6 +136,7 @@ a { color: inherit; text-decoration: none; }
   --screen:      #1b1a17;
   --map:         #24221e;
   --stack-2:     #27241f;
+  --accent-earth: #8f4524; /* slightly deeper on ink paper: alive, not glowing */
   color-scheme: dark;
 }
 
@@ -146,9 +157,186 @@ main { position: relative; z-index: 1; }
 /* film grain (NoiseLayer): multiply vanishes on ink — lighten instead */
 [data-theme="dark"] .grain { mix-blend-mode: screen !important; }
 
-/* First paint keeps nav + hero hidden until the intro boots */
-.mainnav, .hero__inner, .scrollcue { opacity: 0; }
-body.booted .mainnav, body.booted .hero__inner, body.booted .scrollcue { opacity: 1; }
+/* =============================================================
+   HORIZON GROUND (GroundLayer.tsx) — a huge off-centre arc, fixed behind
+   everything, drawn as a static dither: printed halftone on paper, embers
+   on ink. Never animated.
+   Two layers, same look: .hz--css (this file, pure CSS, painted with the
+   first frame and the whole ground without JS) and .hz--cv (a canvas the
+   component paints once after load and cross-fades over it).
+   ONE source of truth: the --h-* tokens below. Colours are color-mix() of
+   existing tokens (no hand-picked tints); the canvas reads the resolved
+   values back from the computed style. Geometry is the circle through the
+   bottom-right corner offsets --h-cx/--h-cy and radius --h-r (all vw).
+   The ring distances in the .gN rules are generated from the same falloff
+   curves GroundLayer.tsx uses (k = body intensity, kd = dust intensity).
+   ============================================================= */
+:root {
+  /* paper: ink-line rim, terracotta pressed lighter and lighter into the sheet */
+  --h-rim:  color-mix(in oklab, var(--accent) 78%, var(--bg));
+  --h-hi:   color-mix(in oklab, var(--accent) 40%, var(--bg));
+  --h-mid:  color-mix(in oklab, var(--accent) 31%, var(--bg));
+  --h-lo:   color-mix(in oklab, var(--accent) 22%, var(--bg));
+  --h-dust: color-mix(in oklab, var(--fg) 25%, var(--bg));
+}
+:root[data-theme="dark"] {
+  /* ink: a dim ochre rim, terracotta embers sunk into the dark */
+  --h-rim:  color-mix(in oklab, var(--ochre) 34%, var(--bg));
+  --h-hi:   color-mix(in oklab, var(--ochre) 18%, var(--bg));
+  --h-mid:  color-mix(in oklab, var(--accent) 19%, var(--bg));
+  --h-lo:   color-mix(in oklab, var(--accent) 13%, var(--bg));
+  --h-dust: color-mix(in oklab, var(--ochre) 20%, var(--bg));
+}
+.hz {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100lvh;
+  z-index: 0; pointer-events: none;
+}
+.hz--css, .hz--rim {
+  --hz-x: calc(100% + var(--h-cx) * 1vw);
+  --hz-y: calc(100% + var(--h-cy) * 1vw);
+  --hz-r: calc(var(--h-r) * 1vw);
+}
+.hz--css { overflow: hidden; transition: opacity .6s ease, visibility 0s .6s; }
+.hz--css.is-off { opacity: 0; visibility: hidden; }
+.hz--css i {
+  position: absolute; inset: 0;
+  background: var(--c);
+  mask-image: var(--t), radial-gradient(circle at var(--hz-x) var(--hz-y),
+    transparent calc(var(--hz-r) + var(--lo)), #000 calc(var(--hz-r) + var(--lo)),
+    #000 calc(var(--hz-r) + var(--hi) - var(--ft, 0px)), transparent calc(var(--hz-r) + var(--hi)));
+  mask-size: 8px 8px, 100% 100%; mask-repeat: repeat, no-repeat;
+  mask-composite: intersect;
+}
+.hz--rim {
+  /* the crest: ~1px core with ~1.2px soft edges, so it is anti-aliased
+     instead of stair-stepping like the cells of the dither */
+  /* drawn as a gradient, not a solid fill + mask: same pixels, but contrast
+     checkers (axe/Lighthouse ignore mask-image) no longer read the whole
+     viewport as one terracotta block behind the hero text */
+  background: radial-gradient(circle at var(--hz-x) var(--hz-y),
+    transparent calc(var(--hz-r) - 2.6px), var(--h-rim) calc(var(--hz-r) - 1.4px),
+    var(--h-rim) calc(var(--hz-r) - .4px), transparent calc(var(--hz-r) + .8px));
+}
+.hz--cv { opacity: 0; image-rendering: pixelated; transition: opacity .6s ease; }
+.hz--cv.is-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hz--css, .hz--cv { transition: none; } }
+@media print { .hz { display: none; } }
+/* hz:generated:start */
+/* ---- generated: geometry, intensity (--h-k body, --h-kd dust) and ring distances — scripts/ground/gen-horizon.mjs --write ---- */
+:root{--h-cx:29.5;--h-cy:96.5;--h-r:125;--h-k:0.2;--h-kd:0.55}
+:root[data-theme="dark"]{--h-cx:-1.2;--h-cy:302.5;--h-r:320;--h-k:1.2;--h-kd:0.7}
+@media (max-width:700px){:root{--h-cx:75.7;--h-cy:81.9;--h-r:150;}:root[data-theme="dark"]{--h-cx:103.1;--h-cy:204;--h-r:260;}}
+.hz--css .g0{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM2 0h2v2h-2zM4 0h2v2h-2zM6 0h2v2h-2zM0 2h2v2h-2zM2 2h2v2h-2zM4 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM2 4h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM4 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g0{--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+.hz--css .g1{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM2 0h2v2h-2zM4 0h2v2h-2zM6 0h2v2h-2zM2 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM2 4h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g1{--lo:-8px;--hi:-2px;--c:var(--h-hi)}
+.hz--css .g2{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM2 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g2{--lo:-27px;--hi:-8px;--c:var(--h-hi)}
+.hz--css .g3{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g3{--lo:-76px;--hi:-27px;--c:var(--h-mid)}
+.hz--css .g4{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g4{--lo:-148px;--hi:-76px;--c:var(--h-mid)}
+.hz--css .g5{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g5{--lo:-216px;--hi:-148px;--c:var(--h-mid)}
+.hz--css .g6{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");--lo:-2px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g6{--lo:-316px;--hi:-216px;--c:var(--h-lo)}
+.hz--css .g7{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");--lo:-14px;--hi:-2px;--c:var(--h-hi)}
+[data-theme="dark"] .hz--css .g7{--lo:-482px;--hi:-316px;--c:var(--h-lo)}
+.hz--css .g8{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");--lo:-71px;--hi:-14px;--c:var(--h-mid)}
+[data-theme="dark"] .hz--css .g8{--lo:-782px;--hi:-482px;--c:var(--h-lo)}
+.hz--css .g9{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2z'/%3E%3C/svg%3E");--lo:-1800px;--hi:-71px;--c:var(--h-lo)}
+[data-theme="dark"] .hz--css .g9{--lo:-1800px;--hi:-782px;--c:var(--h-lo)}
+.hz--css .g10{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");--lo:0px;--hi:0px;--c:var(--h-dust)}
+[data-theme="dark"] .hz--css .g10{--lo:0px;--hi:4px;--c:var(--h-dust)}
+.hz--css .g11{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");--lo:0px;--hi:17px;--c:var(--h-dust)}
+[data-theme="dark"] .hz--css .g11{--lo:4px;--hi:23px;--c:var(--h-dust)}
+.hz--css .g12{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2z'/%3E%3C/svg%3E");--lo:17px;--hi:41px;--c:var(--h-dust)}
+[data-theme="dark"] .hz--css .g12{--lo:23px;--hi:51px;--c:var(--h-dust)}
+.hz--css .g13{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M38 116h2v2h-2zM38 136h2v2h-2zM114 56h2v2h-2zM78 34h2v2h-2zM8 138h2v2h-2zM10 24h2v2h-2zM78 102h2v2h-2zM22 134h2v2h-2zM74 62h2v2h-2zM140 12h2v2h-2zM156 56h2v2h-2zM120 96h2v2h-2zM94 74h2v2h-2zM156 70h2v2h-2zM80 34h2v2h-2zM44 126h2v2h-2zM28 64h2v2h-2zM156 38h2v2h-2zM142 44h2v2h-2zM74 46h2v2h-2zM142 84h2v2h-2zM62 94h2v2h-2zM16 24h2v2h-2zM12 22h2v2h-2zM124 46h2v2h-2zM14 72h2v2h-2zM24 56h2v2h-2zM0 106h2v2h-2zM38 48h2v2h-2zM90 112h2v2h-2zM62 102h2v2h-2zM22 36h2v2h-2zM14 90h2v2h-2zM146 150h2v2h-2zM14 76h2v2h-2zM24 72h2v2h-2zM12 100h2v2h-2zM126 120h2v2h-2zM44 90h2v2h-2zM148 8h2v2h-2zM108 142h2v2h-2zM6 90h2v2h-2zM156 52h2v2h-2zM158 44h2v2h-2zM32 156h2v2h-2zM32 18h2v2h-2zM114 98h2v2h-2zM90 128h2v2h-2zM28 14h2v2h-2zM132 62h2v2h-2zM54 56h2v2h-2zM102 44h2v2h-2zM20 86h2v2h-2zM92 30h2v2h-2zM22 48h2v2h-2zM104 66h2v2h-2zM90 36h2v2h-2zM30 42h2v2h-2zM44 144h2v2h-2zM22 98h2v2h-2zM62 42h2v2h-2zM30 148h2v2h-2zM102 12h2v2h-2zM16 26h2v2h-2zM80 104h2v2h-2zM68 58h2v2h-2zM122 42h2v2h-2zM36 4h2v2h-2zM136 150h2v2h-2zM86 62h2v2h-2zM60 54h2v2h-2zM146 30h2v2h-2zM104 12h2v2h-2zM2 126h2v2h-2zM154 116h2v2h-2zM20 76h2v2h-2zM4 36h2v2h-2zM42 48h2v2h-2zM138 82h2v2h-2zM2 14h2v2h-2zM152 104h2v2h-2zM64 12h2v2h-2zM88 102h2v2h-2zM66 94h2v2h-2zM64 120h2v2h-2zM140 108h2v2h-2zM44 22h2v2h-2zM10 74h2v2h-2zM156 0h2v2h-2zM142 126h2v2h-2zM2 76h2v2h-2zM124 50h2v2h-2zM114 24h2v2h-2zM100 48h2v2h-2zM116 144h2v2h-2zM42 80h2v2h-2zM58 14h2v2h-2zM154 144h2v2h-2zM140 74h2v2h-2zM44 24h2v2h-2zM44 52h2v2h-2zM106 112h2v2h-2zM26 80h2v2h-2zM70 52h2v2h-2zM28 46h2v2h-2zM74 132h2v2h-2zM22 38h2v2h-2zM50 100h2v2h-2zM150 134h2v2h-2zM18 118h2v2h-2zM80 76h2v2h-2zM142 86h2v2h-2zM144 64h2v2h-2zM54 78h2v2h-2zM88 132h2v2h-2zM42 100h2v2h-2zM140 72h2v2h-2zM0 84h2v2h-2zM156 110h2v2h-2zM116 20h2v2h-2zM28 114h2v2h-2zM76 78h2v2h-2zM76 154h2v2h-2zM12 78h2v2h-2zM50 124h2v2h-2zM78 4h2v2h-2zM16 36h2v2h-2zM46 12h2v2h-2z'/%3E%3C/svg%3E");--lo:41px;--hi:127px;--c:var(--h-dust)}
+[data-theme="dark"] .hz--css .g13{--lo:51px;--hi:155px;--c:var(--h-dust)}
+.hz--css .g14{--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M38 14h2v2h-2zM156 0h2v2h-2zM60 56h2v2h-2zM34 140h2v2h-2zM12 14h2v2h-2zM140 144h2v2h-2zM64 72h2v2h-2zM8 112h2v2h-2zM12 70h2v2h-2zM10 100h2v2h-2zM118 96h2v2h-2zM68 142h2v2h-2zM10 38h2v2h-2zM60 82h2v2h-2zM118 110h2v2h-2zM100 66h2v2h-2zM6 132h2v2h-2zM90 148h2v2h-2zM50 90h2v2h-2zM10 140h2v2h-2zM130 14h2v2h-2zM100 130h2v2h-2zM82 24h2v2h-2zM106 16h2v2h-2zM156 112h2v2h-2zM138 142h2v2h-2zM56 76h2v2h-2zM26 50h2v2h-2zM16 90h2v2h-2zM126 46h2v2h-2zM156 140h2v2h-2zM22 136h2v2h-2zM62 30h2v2h-2zM130 138h2v2h-2zM28 26h2v2h-2zM136 80h2v2h-2zM78 46h2v2h-2zM136 2h2v2h-2z'/%3E%3C/svg%3E");--lo:127px;--hi:760px;--c:var(--h-dust)}
+[data-theme="dark"] .hz--css .g14{--lo:155px;--hi:760px;--c:var(--h-dust)}
+.hz--css .g13{mask-size:160px 160px,100% 100%}
+.hz--css .g14{mask-size:160px 160px,100% 100%;--ft:480px}
+/* hz:generated:end */
+
+
+/* First paint keeps nav + hero hidden until the intro boots — but only
+   inside the 700ms safety mark set in layout.tsx. A slow device (the
+   intro JS lands later than the mark) gets the hero by CSS alone, faded
+   in once; Hero.tsx then skips its entrance instead of hiding it again. */
+html.hero-wait:not(.hero-late, .hero-go) :is(.mainnav, .hero__plain, .hero__code, .scrollcue) { opacity: 0; }
+html.hero-late:not(.hero-go) :is(.mainnav, .hero__plain, .hero__code, .scrollcue) { animation: hero-late-in .4s ease both; }
+@keyframes hero-late-in { from { opacity: 0; } to { opacity: 1; } }
+body.booted .mainnav, body.booted .scrollcue { opacity: 1; }
+/* the scroll cue only makes sense in the glide layout */
+.hero .scrollcue { display: none; }
+
+/* ---- glide layout: JS on (html.hero-wait) and motion allowed ---- */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --hero-ease: cubic-bezier(.22, 1, .36, 1); }
+  html.hero-wait .hero { height: 160svh; }
+  html.hero-wait .hero__stage {
+    position: sticky; top: 0; height: 100svh;
+    display: block; padding: 0;
+  }
+  html.hero-wait .hero__intro, html.hero-wait .hero__pitch {
+    position: absolute; inset: 0; justify-content: center; padding: 0 6vw;
+  }
+  html.hero-wait .hero__intro { padding-bottom: 10vh; }
+  html.hero-wait .hero__pitch { opacity: 0; pointer-events: none; } /* the Orpheus link under it stays clickable */
+  /* the workshop link inside the pitch: hidden (so not tabbable) and inert until
+     Hero.tsx marks the pitch .is-live (glide progress >= .6) */
+  html.hero-wait .hero__pitch:not(.is-live) .hero__work { visibility: hidden; }
+  html.hero-wait .hero__pitch.is-live .hero__work { pointer-events: auto; }
+  /* Alam → A.: scrubbed by Hero.tsx (widths on these two inline spans only) */
+  html.hero-wait .hero__lam, html.hero-wait .hero__dot {
+    display: inline-block; white-space: nowrap; clip-path: inset(-.3em 0 -.3em 0);
+  }
+  html.hero-wait .hero__dot { width: 0; opacity: 0; }
+  /* the nav brand is the big name's destination: hidden until it lands
+     (Hero.tsx owns it from here); the rest of the nav stays live */
+  html.hero-wait .brand { opacity: 0; visibility: hidden; }
+  html.hero-wait .hero .scrollcue { display: inline-flex; }
+
+  /* entrance (~1 s, transform only: the name and position are painted and
+     readable from the very first frame, never held back) */
+  html.hero-wait .hero__intro { animation: hero-rise 1.05s var(--hero-ease) backwards; }
+  html.hero-wait .hero__position { animation: hero-rise-sm .52s var(--hero-ease) .3s backwards; }
+  html.hero-wait .hero .scrollcue { animation: hero-cue .8s ease .9s backwards; }
+}
+@keyframes hero-rise { from { transform: translateY(28px); } }
+@keyframes hero-rise-sm { from { transform: translateY(12px); } }
+@keyframes hero-cue { from { opacity: 0; } }
+
+/* Without the glide (reduced motion, or no JS) the h1 name and the nav brand
+   would sit one above the other on the first screen. The brand stays hidden
+   (visibility: out of the tab order too) while the name is in view and
+   appears the moment the name has scrolled out, with no motion.
+   - reduced motion + JS: Hero.tsx toggles .is-brand on the nav (observer)
+   - no JS: CSS scroll-driven animation, where the browser supports it
+     (otherwise the duplicate simply stays) */
+@media (prefers-reduced-motion: reduce) {
+  html.hero-wait .mainnav:not(.is-brand) .brand { visibility: hidden; }
+}
+@supports (animation-timeline: scroll()) {
+  html:not(.hero-wait) .brand {
+    /* name bottom (stage padding + name height) minus the nav row */
+    --name-out: calc(clamp(120px, 22vh, 200px) + clamp(2.2rem, 11vw, 6rem) - 72px);
+    animation: brand-after-name linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0px var(--name-out);
+  }
+}
+@keyframes brand-after-name {
+  0%, 99.9% { visibility: hidden; }
+  100% { visibility: visible; }
+}
+
+/* the nav's soft veil would dim the name on its last stretch to the brand spot */
+.mainnav::before { transition: opacity .3s ease; }
+.mainnav.is-hero::before { opacity: 0; }
+
 
 /* ---------- Code token colors ---------- */
 .tok-comment { color: var(--tok-comment); font-style: italic; }
@@ -183,7 +371,7 @@ kbd {
   position: fixed; left: 50%; bottom: clamp(24px, 5.5vh, 52px);
   transform: translateX(-50%) translateY(12px); z-index: 95; pointer-events: none;
   display: inline-flex; flex-direction: column; align-items: center; gap: 13px;
-  font-family: var(--font-sans); font-size: 11px; font-weight: 500;
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 500;
   letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
   opacity: 0; visibility: hidden;
   transition: opacity .6s var(--ease-out), transform .6s var(--ease-out), visibility .6s;
@@ -218,13 +406,17 @@ kbd {
 .totop:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
 .totop svg { width: 18px; height: 18px; }
 body.menu-open .totop { opacity: 0; visibility: hidden; }
+/* back to top from deep in the page: the content dips out for the skip
+   past the pinned acts and back in for the glide (BackToTop.tsx) */
+html.totop-run main { transition: opacity .18s ease; }
+html.totop-out main { opacity: 0; }
 
 /* ===================== Navigation: free floating =====================
    No container, no pill: wordmark left, [Menu] right, between them a
    breadcrumb naming the current section. The fullscreen menu
    (a file tree) is the actual navigation. */
 .brand { display: inline-flex; align-items: center; gap: 10px; }
-.brand__text { font-family: var(--font-plain); font-size: 22px; letter-spacing: .01em; line-height: 1; color: var(--fg); }
+.brand__text { font-family: var(--font-plain); font-size: 26px; letter-spacing: .01em; line-height: 1; color: var(--fg); }
 
 .mainnav {
   position: fixed; inset: var(--nav-top) 0 auto 0; z-index: 80;
@@ -235,7 +427,11 @@ body.menu-open .totop { opacity: 0; visibility: hidden; }
 .mainnav::before {
   content: ''; position: absolute; left: 0; right: 0;
   top: calc(-1 * var(--nav-top)); height: calc(var(--nav-top) + var(--nav-h) + 42px);
-  background: linear-gradient(to bottom, rgba(var(--bg-rgb),.92) 0%, rgba(var(--bg-rgb),.5) 55%, transparent 100%);
+  /* ~90 % through the whole row (brand, crumb, Menu), then the fade below it,
+     so body text never shows through the nav */
+  background: linear-gradient(to bottom,
+    rgba(var(--bg-rgb),.9) 0, rgba(var(--bg-rgb),.9) calc(var(--nav-top) + var(--nav-h)),
+    rgba(var(--bg-rgb),.4) calc(var(--nav-top) + var(--nav-h) + 18px), transparent 100%);
   pointer-events: none;
 }
 .mainnav__inner {
@@ -248,7 +444,9 @@ body.menu-open .totop { opacity: 0; visibility: hidden; }
   pointer-events: none;
 }
 .mainnav__inner a, .mainnav__inner button { pointer-events: auto; }
-.akt, .game, #kontakt { scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 20px); }
+/* always the last column, so it stays right-aligned when the crumb is hidden */
+.mainnav__right { grid-column: 3; justify-self: end; }
+.act, .game, #contact { scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 20px); }
 
 /* section indicator in the middle — small caps row */
 .mainnav__crumb {
@@ -260,8 +458,16 @@ body.menu-open .totop { opacity: 0; visibility: hidden; }
   opacity: 0; transition: opacity .35s ease;
 }
 .mainnav__crumb.has { opacity: 1; }
+/* the crumb holds a full and a short label (Nav.tsx); phones and small tablets
+   get the short one so it never truncates */
+.crumb__short { display: none; }
+@media (max-width: 680px) {
+  .crumb__full { display: none; }
+  .crumb__short { display: inline; }
+}
 
-.mainnav__right { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 30px); }
+/* the 44px tap areas of the theme switch and Menu (::after, below) sit side by side: 20px between the boxes keeps them apart */
+.mainnav__right { display: flex; align-items: center; gap: clamp(20px, 2.4vw, 30px); }
 .mainnav__cta {
   font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; letter-spacing: .01em;
   color: var(--fg);
@@ -270,6 +476,11 @@ body.menu-open .totop { opacity: 0; visibility: hidden; }
   transition: border-color .25s ease, color .25s ease;
 }
 .mainnav__cta:hover { border-color: var(--fg); }
+/* touch targets: the visible control stays as drawn, an invisible ::after pads it to 44px */
+.mainnav__cta, .mainnav__menu, .mainnav__theme { position: relative; }
+.mainnav__cta::after  { content: ''; position: absolute; inset: -11px -6px; }
+.mainnav__menu::after { content: ''; position: absolute; inset: -6px -4px; }
+.mainnav__theme::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
 .mainnav__menu {
   font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; letter-spacing: .01em;
   color: var(--muted); padding: 6px 0;
@@ -285,15 +496,17 @@ body.menu-open .totop { opacity: 0; visibility: hidden; }
   transition: color .25s ease;
 }
 .mainnav__theme:hover { color: var(--fg); }
-.mainnav__theme:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 .mainnav__theme svg { width: 17px; height: 17px; transition: transform .6s var(--ease-out); }
 [data-theme="dark"] .mainnav__theme svg { transform: rotate(180deg); }
 
 /* ---- fullscreen menu: the table of contents of the page ---- */
 .navmenu {
   position: fixed; inset: 0; z-index: 75;
-  display: grid; align-content: center; justify-content: center;
+  display: grid; align-content: center; align-content: safe center; justify-content: center;
   padding: calc(var(--nav-top) + var(--nav-h) + 24px) 24px 40px;
+  /* short phones (landscape): the list can be taller than the screen, so the
+     menu scrolls itself and keeps that scroll from chaining to the page */
+  overflow-y: auto; overscroll-behavior: contain;
   background: rgba(var(--bg-rgb),.94);
   backdrop-filter: blur(22px) saturate(1.05); -webkit-backdrop-filter: blur(22px) saturate(1.05);
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -337,7 +550,7 @@ body.menu-open { overflow: hidden; }
 .navmenu.is-open .navmenu__tree > *:nth-child(9) { transition-delay: .24s; }
 
 @media (max-width: 900px) {
-  .mainnav__crumb { font-size: 11px; letter-spacing: .16em; }
+  .mainnav__crumb { font-size: 11.5px; letter-spacing: .16em; }
 }
 @media (max-width: 600px) {
   :root { --nav-h: 52px; --nav-top: 10px; }
@@ -355,8 +568,8 @@ body.menu-open { overflow: hidden; }
     position: static;
     transform: none;
     left: auto;
-    font-size: 10px;
-    letter-spacing: .12em;
+    font-size: 11.5px;
+    letter-spacing: .08em;
     max-width: 100%;
     min-width: 0;
     text-align: center;
@@ -364,8 +577,14 @@ body.menu-open { overflow: hidden; }
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .brand__text { font-size: 16px; }
+  .brand__text { font-size: 19.5px; }
   .mainnav__cta { display: none; }
+}
+/* phones up to 400px (320–390): brand + crumb + theme + Menu is a crowded
+   four-item row (and at 360 the crumb has ~84px, less than the shortest label
+   needs). The breadcrumb is dropped there; the menu still names every section. */
+@media (max-width: 400px) {
+  .mainnav__crumb { display: none; }
 }
 
 /* ===================== Shared: caret ===================== */
@@ -379,16 +598,77 @@ body.menu-open { overflow: hidden; }
 }
 @keyframes blink { 0%,50% { opacity: 1; } 50.01%,100% { opacity: 0; } }
 
-/* ===================== HERO ===================== */
-.hero {
-  position: relative;
-  min-height: 100svh;
-  overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 12vh 6vw;
-  text-align: center;
+/* ===================== HERO =====================
+   ONE hero: the name, then the pitch, on a sticky stage ~1.6 screens tall
+   (Hero.tsx scrubs the name into the nav brand while the pitch comes in).
+   The default below is the plain stack — what no-JS and reduced motion get:
+   name + position, then the pitch, everything readable at rest. The sticky
+   glide layout only applies when JS is on (html.hero-wait) and motion is
+   allowed. */
+.hero { position: relative; text-align: center; }
+.hero__stage {
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(64px, 12vh, 120px);
+  padding: clamp(120px, 22vh, 200px) 6vw clamp(90px, 15vh, 160px);
 }
-.hero__inner { max-width: min(92vw, 46rem); }
+.hero__intro, .hero__pitch { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.hero__pitch > * { max-width: min(92vw, 46rem); }
+
+/* the name — the h1. Same face and metrics as .brand__text (line-height 1,
+   letter-spacing .01em), so scaling it down lands on the nav logo. It spells
+   "SM Warisul Alam Rafin" and, scrubbed with the glide, collapses to the
+   brand's "SM Warisul A. Rafin" (.hero__lam shrinks, .hero__dot grows). */
+.hero__name { font: inherit; letter-spacing: 0; }
+.hero__namebig {
+  display: inline-block; white-space: nowrap; transform-origin: 0 0;
+  font-family: var(--font-plain); font-weight: 400;
+  font-size: clamp(2.2rem, 10.4vw, 6rem);
+  line-height: 1; letter-spacing: .01em;
+  color: var(--fg);
+}
+/* the dot is generated (not in the text), so the h1 reads "Alam" and only
+   the glide's end state spells "A." */
+.hero__dot { display: none; }
+.hero__dot::before { content: "."; }
+
+/* position: a status line, sentence case. The dot is a still marker, never
+   animated. */
+.hero__position {
+  margin-top: clamp(20px, 3.4vh, 30px); max-width: 44em;
+  font-family: var(--font-sans); font-size: clamp(14.5px, 1.4vw, 16px); font-weight: 400;
+  line-height: 1.55; color: var(--fg-dim); text-wrap: balance;
+}
+.hero__status {
+  /* hangs to the left of the text: width + margins add up to zero, so on a
+     wrapped line the centred measure is the text alone (both lines optically
+     centred) */
+  display: inline-block; width: .5em; height: .5em; margin: 0 .75em 0 -1.25em;
+  border-radius: 50%; background: var(--accent); vertical-align: .1em;
+}
+.hero__currently {
+  font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--muted);
+}
+.hero__role { color: var(--fg); font-weight: 500; }
+.hero__at { white-space: nowrap; } /* "at Orpheus," never splits across lines */
+.hero__link {
+  position: relative; color: var(--fg);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  transition: text-decoration-color .25s ease;
+}
+.hero__link::after { content: ""; position: absolute; inset: -14px -6px; } /* >= 44px hit area */
+.hero__link:hover, .hero__link:focus-visible { text-decoration-color: currentColor; }
+.hero__arrow { margin-left: .12em; font-size: .7em; vertical-align: .35em; }
+/* narrow screens: "Currently" stays for screen readers, the line keeps its width */
+@media (max-width: 700px) {
+  .hero__currently {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
+
+/* the pitch */
 .hero__plain {
   font-family: var(--font-plain);
   font-weight: 400;
@@ -398,7 +678,7 @@ body.menu-open { overflow: hidden; }
   color: var(--fg);
   text-wrap: balance;
 }
-.hero__plain .char { display: inline-block; will-change: transform, opacity; }
+.hero__plain .char { display: inline-block; }
 .hero__plain .word { display: inline-block; white-space: nowrap; }
 .hero__code {
   margin-top: clamp(18px, 3vw, 30px);
@@ -418,36 +698,44 @@ body.menu-open { overflow: hidden; }
   max-width: 36em;
   font-family: var(--font-sans); font-size: clamp(13.5px, 1.5vw, 15px);
   line-height: 1.65; color: var(--muted);
-  /* hidden, not just transparent: no focus, clicks or SR until the fade */
-  opacity: 0; visibility: hidden;
+  position: relative; isolation: isolate;
 }
-body.reduced .hero__sub { opacity: 1; visibility: visible; }
+/* the static stacks (no JS, reduced motion) leave this paragraph where the
+   ground's arc passes: a soft paper scrim keeps the text clean without
+   touching the ground's geometry. The glide layout never needs it. */
+.hero__sub::before {
+  content: ""; position: absolute; inset: -34px -4vw; z-index: -1; pointer-events: none; display: none;
+  background: radial-gradient(closest-side, rgba(var(--bg-rgb), .94) 62%, rgba(var(--bg-rgb), 0) 100%);
+}
+html:not(.hero-wait) .hero__sub::before { display: block; }
+@media (prefers-reduced-motion: reduce) { .hero__sub::before { display: block; } }
 
-/* hero work link — the counterpoint to the pitch: proof, one click away */
+/* hero work link — the counterpoint to the pitch: proof, one click away
+   ("Browse the workshop ↗"). --fg-dim ranks it above the muted subline; it
+   has no animation of its own (it rides the pitch's fade). */
 .hero__work {
-  display: inline-block;
+  position: relative; display: inline-block;
   margin: clamp(18px, 3.4vh, 28px) auto 0;
   font-family: var(--font-plain); font-style: italic;
   font-size: clamp(1.02rem, 1.9vw, 1.28rem);
   letter-spacing: 0;
-  color: var(--muted);
+  color: var(--fg-dim);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, var(--muted) 35%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--fg-dim) 35%, transparent);
   text-underline-offset: .3em;
   transition: color .25s ease, text-decoration-color .25s ease;
-  opacity: 0; visibility: hidden;
 }
-.hero__work:hover { color: var(--fg); text-decoration-color: var(--fg); }
-body.reduced .hero__work { opacity: 1; visibility: visible; }
+.hero__work::after { content: ""; position: absolute; inset: -12px -6px; } /* >= 44px hit area */
+.hero__work:hover, .hero__work:focus-visible { color: var(--fg); text-decoration-color: var(--fg); }
 
 /* scroll cue — thematic, pulsing */
 .scrollcue {
   position: absolute; left: 50%; bottom: clamp(26px, 5vh, 54px); transform: translateX(-50%);
   display: inline-flex; flex-direction: column; align-items: center; gap: 12px;
-  font-family: var(--font-sans); font-size: 11px; font-weight: 500;
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 500;
   letter-spacing: .18em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--muted) 70%, transparent);
+  color: var(--fg-dim);
 }
 body.booted .scrollcue { opacity: 1; }
 .scrollcue__glyph { text-indent: .18em; animation: cue-breathe 2.6s ease-in-out infinite; white-space: nowrap; }
@@ -458,8 +746,8 @@ body.booted .scrollcue { opacity: 1; }
   transform-origin: top;
 }
 @keyframes cue-breathe {
-  0%,100% { opacity: .55; transform: translateY(0); }
-  50%     { opacity: 1;   transform: translateY(3px); }
+  0%,100% { transform: translateY(0); }
+  50%     { transform: translateY(3px); }
 }
 @keyframes cue-run {
   0%   { transform: scaleY(0); opacity: 0; }
@@ -467,11 +755,32 @@ body.booted .scrollcue { opacity: 1; }
   100% { transform: scaleY(1) translateY(10px); opacity: 0; }
 }
 
-/* ===================== AKT (shared) ===================== */
-.akt { position: relative; }
+/* ===================== ACTS (shared) ===================== */
+.act { position: relative; }
 
-/* ---- shared pinned stage (all acts) ---- */
-.akt__pin { height: 100svh; overflow: hidden; }
+/* ---- shared sticky stage (all acts) ----
+   No GSAP pin: toggling `position: fixed` at pin start/end is what logged a
+   ~1.0 layout shift per act. The section is stage + scrub distance tall and the
+   stage is `position: sticky` (as in the hero); the act's ScrollTrigger is
+   un-pinned and scrubs over (section height − stage height).
+   --act-k is that scrub distance in viewport heights (tuned in 918bdf1 after
+   1/3 overshot); phones get half of it — ~55-60 swipes total across the four
+   acts. `vh` first as the fallback for browsers without `svh`. */
+.act--software { --act-k: 5.9; }
+.act--ai       { --act-k: 8; }
+.act--websites { --act-k: 10; }
+.act--apps     { --act-k: 5.2; }
+@media (max-width: 720px) {
+  .act--software { --act-k: 2.95; }
+  .act--ai       { --act-k: 4; }
+  .act--websites { --act-k: 5; }
+  .act--apps     { --act-k: 2.6; }
+}
+.act__pin { height: 100svh; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  html.hero-wait .act { height: calc(100vh * (1 + var(--act-k))); height: calc(100svh * (1 + var(--act-k))); }
+  html.hero-wait .act__pin { position: sticky; top: 0; }
+}
 .stage {
   position: relative; height: 100%; width: 100%;
   display: grid; place-items: center;
@@ -487,6 +796,7 @@ body.booted .scrollcue { opacity: 1; }
 
 /* ---- chat message (act: websites) ---- */
 .request__text {
+  margin: 0;
   font-family: var(--font-plain); font-weight: 400;
   font-size: clamp(2rem, 6.2vw, 4.4rem);
   line-height: 1.05; letter-spacing: -.01em;
@@ -560,11 +870,11 @@ body.booted .scrollcue { opacity: 1; }
 }
 
 /* ===================== ACT 03 · WEBSITES ===================== */
-.akt1__pin .chatmsg   { z-index: 5; pointer-events: none; }
-.akt1__pin .chatmsg   { align-self: start; margin-top: calc(var(--nav-top) + var(--nav-h) + 4svh); }
-.akt1__pin .editor    { z-index: 2; align-self: end; margin-bottom: 5svh; pointer-events: none; }
-.akt1__pin .browser-wrap { z-index: 3; }
-.akt1__pin .browser   { pointer-events: none; }
+.act__pin--websites .chatmsg   { z-index: 5; pointer-events: none; }
+.act__pin--websites .chatmsg   { align-self: start; margin-top: calc(var(--nav-top) + var(--nav-h) + 4svh); }
+.act__pin--websites .editor    { z-index: 2; align-self: end; margin-bottom: 5svh; pointer-events: none; }
+.act__pin--websites .browser-wrap { z-index: 3; }
+.act__pin--websites .browser   { pointer-events: none; }
 .browser-wrap {
   position: relative;
   width: calc(1020px * var(--bs, 1));
@@ -578,7 +888,7 @@ body.booted .scrollcue { opacity: 1; }
   transform-origin: top left;
 }
 .browser { margin: 0 auto; }
-.akt1__pin .stichwort { z-index: 6; }
+.act__pin--websites .act-title { z-index: 6; }
 
 .chatmsg {
   max-width: 640px !important;
@@ -596,7 +906,7 @@ body.booted .scrollcue { opacity: 1; }
 }
 .chatmsg__who { font-size: 13.5px; font-weight: 600; color: var(--fg-dim); }
 .chatmsg__who em { font-style: normal; font-weight: 400; color: var(--muted); }
-.chatmsg__time { margin-left: auto; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted-2); }
+.chatmsg__time { margin-left: auto; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
 .chatmsg__bubble {
   position: relative;
   padding: clamp(20px, 3vw, 30px) clamp(22px, 3.4vw, 34px);
@@ -914,12 +1224,13 @@ body.booted .scrollcue { opacity: 1; }
 }
 .site__hero .site__xtag { left: auto; right: 12px; top: 64px; }
 
-/* ---- stichwort (opening title of each act) ---- */
-.stichwort {
+/* ---- act-title (opening title of each act) ---- */
+.act-title {
   display: flex; flex-direction: column; align-items: center; gap: 14px;
   text-align: center; opacity: 0; pointer-events: none;
 }
-.stichwort__big {
+.act-title__big {
+  margin: 0;
   font-family: var(--font-plain); font-weight: 400;
   font-size: clamp(2.6rem, 9vw, 6.4rem); line-height: 1; letter-spacing: -.015em;
   color: var(--fg);
@@ -1074,7 +1385,7 @@ body.booted .scrollcue { opacity: 1; }
   background: var(--panel); border: 1px solid var(--line);
   border-radius: 7px; padding: 3px 8px; white-space: nowrap;
 }
-.tf__tok i { font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--muted-2); }
+.tf__tok i { font-style: normal; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted-2); }
 .tf__tok--sub b { border-color: rgba(var(--accent-rgb),.5); }
 .tf__tag {
   position: absolute; left: 0; top: 0;
@@ -1288,7 +1599,7 @@ body.booted .scrollcue { opacity: 1; }
 .pscan__line { position: absolute; left: 8em; right: 8em; top: 12em; height: 2em; border-radius: 1em; background: var(--accent); }
 .pscan__tag {
   position: absolute; left: 50%; bottom: calc(22 * var(--u)); transform: translateX(-50%);
-  font-family: var(--font-mono); font-size: 10em; color: #faf9f7;
+  font-family: var(--font-mono); font-size: 10em; color: var(--on-dark);
   background: rgba(255,255,255,.14); border-radius: calc(20 * var(--u)); padding: calc(5 * var(--u)) calc(12 * var(--u));
   white-space: nowrap; opacity: 0;
 }
@@ -1331,17 +1642,25 @@ body.booted .scrollcue { opacity: 1; }
 /* ===================== GAME · draw with the AI ===================== */
 .game { padding: clamp(70px, 12vh, 150px) 6vw clamp(90px, 15vh, 170px); max-width: 760px; margin: 0 auto; text-align: center; }
 .game__head { margin-bottom: 8px; }
-.game__title { font-family: var(--font-plain); font-size: clamp(2.1rem, 5.4vw, 3.6rem); color: var(--fg); margin-top: 10px; letter-spacing: -.01em; }
+.game__title {
+  font-family: var(--font-plain); font-weight: 400;
+  font-size: clamp(2.1rem, 5.4vw, 3.6rem); line-height: 1.04; letter-spacing: -.01em;
+  color: var(--fg);
+}
 .game__desc { color: var(--muted); max-width: 44ch; margin: 14px auto 0; font-size: 15px; line-height: 1.6; }
 
 .oracle__info {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
-  width: 22px; height: 22px; margin-left: 8px; vertical-align: middle;
-  border: 1px solid var(--line); border-radius: 50%; cursor: help;
+  /* a 22px ring drawn inside a 44px target: the transparent border is the extra
+     hit area, the negative margin gives the layout back (net: 22px + 8px gap) */
+  width: 44px; height: 44px; margin: -11px -11px -11px -3px; vertical-align: middle;
+  border: 11px solid transparent; border-radius: 50%; background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px var(--line); cursor: help;
   font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--muted);
-  transition: color .18s ease, border-color .18s ease;
+  transition: color .18s ease, box-shadow .18s ease;
 }
-.oracle__info:hover, .oracle__info:focus-visible { color: var(--fg); border-color: var(--fg); }
+.oracle__info:hover, .oracle__info:focus-visible { color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.oracle__info:focus-visible { outline-offset: -8px; } /* 3px outside the drawn ring */
 .oracle__tip {
   position: absolute; left: 50%; top: calc(100% + 10px);
   transform: translateX(-50%) translateY(4px);
@@ -1360,7 +1679,9 @@ body.booted .scrollcue { opacity: 1; }
 .oracle__info:hover .oracle__tip, .oracle__info:focus-visible .oracle__tip {
   opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
 }
-@media (max-width: 480px) {
+/* the tip hangs off the whole heading (not the icon) up to 600px: centred on the
+   icon it ran past the viewport edge between 481 and 520px */
+@media (max-width: 600px) {
   .game__head { position: relative; }
   .oracle__info { position: static; }
   .oracle__tip {
@@ -1408,7 +1729,7 @@ body.booted .scrollcue { opacity: 1; }
 .draw__viz { width: 100%; height: 150px; display: block; }
 .draw__hint {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-sans); font-size: 14px; color: var(--muted-2);
+  font-family: var(--font-sans); font-size: 14px; color: var(--muted);
   pointer-events: none; transition: opacity .3s ease;
 }
 .draw__hint.is-gone { opacity: 0; }
@@ -1452,29 +1773,33 @@ body.booted .scrollcue { opacity: 1; }
   display: flex; align-items: center; justify-content: center;
   padding: 12vh 6vw; overflow: hidden;
 }
-.stack__panel--1 { background: var(--bg); color: var(--fg); }
+.stack__panel--1 { background: transparent; color: var(--fg); } /* the fixed horizon ground (GroundLayer) shows through; panels 2–3 keep their solid colours */
 .stack__panel--2 {
-  background: var(--stack-2); color: #faf9f7;
-  border-radius: 30px 30px 0 0; box-shadow: 0 -24px 60px -26px rgba(var(--shadow-rgb),.55);
+  background: var(--stack-2); color: var(--on-dark);
+  border-radius: 30px 30px 0 0;
+  box-shadow: 0 -24px 60px -26px rgba(var(--shadow-rgb),.55), 0 -56px 90px -56px rgba(var(--shadow-rgb),.2);
 }
 .stack__panel--3 {
-  background: var(--accent-deep); color: #fdf3ea;
-  border-radius: 30px 30px 0 0; box-shadow: 0 -24px 60px -26px rgba(var(--shadow-rgb),.45);
+  background: var(--accent-earth); color: var(--on-accent);
+  border-radius: 30px 30px 0 0;
+  box-shadow: 0 -24px 60px -26px rgba(var(--shadow-rgb),.45), 0 -56px 90px -56px rgba(var(--shadow-rgb),.18);
 }
 /* nav above the dark panels switches to light */
 .brand__text, .mainnav__crumb, .mainnav__menu, .mainnav__theme, .mainnav__cta { transition: color .35s ease, border-color .35s ease; }
 .mainnav.is-ondark .brand__text,
 .mainnav.is-ondark .mainnav__crumb,
 .mainnav.is-ondark .mainnav__menu,
-.mainnav.is-ondark .mainnav__theme { color: #faf9f7; }
-.mainnav.is-ondark .mainnav__cta { color: #faf9f7; border-color: rgba(250,249,247,.45); }
+.mainnav.is-ondark .mainnav__theme { color: var(--on-dark); }
+.mainnav.is-ondark .mainnav__cta { color: var(--on-dark); border-color: color-mix(in srgb, var(--on-dark) 45%, transparent); }
 .mainnav.is-ondark::before {
-  background: linear-gradient(to bottom, rgba(22,21,19,.6) 0%, rgba(22,21,19,.3) 55%, transparent 100%);
+  background: linear-gradient(to bottom,
+    rgba(22,21,19,.9) 0, rgba(22,21,19,.9) calc(var(--nav-top) + var(--nav-h)),
+    rgba(22,21,19,.4) calc(var(--nav-top) + var(--nav-h) + 18px), transparent 100%);
 }
 .stack__inner { max-width: 900px; text-align: center; will-change: transform, opacity; }
 .stack__num { display: block; margin-bottom: 16px; font-family: var(--font-mono); font-size: 15px; letter-spacing: .12em; color: var(--accent); }
-.stack__panel--2 .stack__num { color: #e28a4f; }
-.stack__panel--3 .stack__num { color: #fdf3ea; }
+.stack__panel--2 .stack__num { color: var(--accent-on-dark); }
+.stack__panel--3 .stack__num { color: var(--on-accent); }
 .stack__h {
   font-family: var(--font-plain); font-weight: 400;
   font-size: clamp(2.6rem, 8vw, 6rem); line-height: 1.03; letter-spacing: -.02em;
@@ -1483,10 +1808,332 @@ body.booted .scrollcue { opacity: 1; }
   margin: 26px auto 0; max-width: 30ch;
   font-family: var(--font-sans); font-size: clamp(1rem, 2.3vw, 1.35rem); line-height: 1.5; opacity: .82;
 }
-.stack__panel--3 .stack__p { opacity: .9; }
+.stack__panel--3 .stack__p { opacity: 1; }
+
+/* ===================== ABOUT =====================
+   Static content, no reveals. Same container as the nav (1080px) with the
+   page's 6vw gutters. Two rails share one grid: a left rail (portrait, then
+   the `// label` of each block) and a content column that starts under the
+   H2; on phones the rail collapses (small portrait beside the H2, labels
+   above their content). Everything is under .about. */
+.about {
+  position: relative;
+  padding: clamp(80px, 13vh, 150px) 6vw clamp(64px, 10vh, 120px);
+  /* stays opaque: long-form reading copy — the horizon ground is hidden here
+     on purpose (the arc crossed the bio paragraphs on phones) */
+  background: var(--bg);
+  /* no scroll-margin-top: Nav's linkTo() already parks sections under the
+     nav, and the top padding (>= 80px) clears the nav on a plain #about jump */
+  --about-rail: 260px;
+  --about-gap: clamp(40px, 7vw, 96px);
+  /* vertical rhythm between blocks: hairline → content padding, block → next hairline */
+  --block-gap: clamp(44px, 6.5vh, 64px);
+  --block-pad: 20px;
+  /* portrait plate: a warm paper tone in light, a warm mid-tone in dark so
+     the cut-out does not glow against the ink page */
+  --plate-a: #e4ded2;
+  --plate-b: #cdc6b8;
+}
+:root[data-theme="dark"] .about { --plate-a: #8c8373; --plate-b: #6c6458; }
+.about__inner { max-width: 1080px; margin: 0 auto; }
+
+/* top: portrait | title + bio + profile links */
+.about__top {
+  display: grid;
+  grid-template-columns: var(--about-rail) minmax(0, 1fr);
+  /* desktop: the text group (H2, bio, links) is centred against the portrait */
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas: "photo ." "photo head" "photo bio" "photo .";
+  column-gap: var(--about-gap);
+}
+.about__head { grid-area: head; }
+.about__title {
+  font-family: var(--font-plain); font-weight: 400;
+  font-size: var(--title-fs); line-height: 1.04; letter-spacing: -.012em;
+  color: var(--fg); text-wrap: balance; max-width: 12em;
+}
+/* The title is two nowrap halves ("From sysadmin" 5.072em, "to AI architect."
+   4.685em, measured; the whole line is 9.915em). --tw is the title's rendered
+   line extent in em, so the links row can be exactly that wide and centred on
+   it. The thresholds are where the one-line title just fits its column
+   (≥ 952px on desktop, ≥ 618px beside the small portrait); below them the two
+   halves stack. */
+.about__top { --title-fs: clamp(2.3rem, 5.4vw, 4rem); --tw: 5.072; }
+.about__title .about__t { display: block; white-space: nowrap; }
+@media (min-width: 952px) { .about__top { --tw: 9.915; } .about__title .about__t { display: inline; } }
+@media (min-width: 618px) and (max-width: 860px) { .about__top { --tw: 9.915; } .about__title .about__t { display: inline; } }
+.about__photo {
+  grid-area: photo; align-self: center;
+  width: 100%; aspect-ratio: 5 / 6;
+  border-radius: var(--radius); overflow: hidden;
+  background: linear-gradient(165deg, var(--plate-a), var(--plate-b));
+  border: 1px solid var(--line);
+}
+.about__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.about__bio { grid-area: bio; padding-top: clamp(20px, 3vh, 28px); }
+.about__lede {
+  max-width: 35em;
+  font-family: var(--font-sans); font-size: clamp(1.02rem, 1.5vw, 1.14rem); line-height: 1.72;
+  color: var(--fg-dim);
+}
+/* the links row is as wide as the title's text and centres its three links on it
+   (items overflow equally on both sides when the title is narrower) */
+.about__links {
+  list-style: none; display: flex; flex-wrap: nowrap; justify-content: center; gap: 0 28px;
+  width: calc(var(--title-fs) * var(--tw));
+  margin-top: 8px; margin-bottom: -10px; /* the links' own 10px padding must not count as text height */
+}
+.about__links li { flex: none; }
+.about__links a { display: inline-block; padding: 10px 0; font-family: var(--font-sans); font-size: 1rem; font-weight: 500; line-height: 1.5; color: var(--fg); }
+
+/* the one site link style: faint underline at rest, solid on hover/focus;
+   external links carry a ↗ (aria-hidden in the markup). The ::after pads the
+   hit area to >= 44px tall without changing the look. */
+.about__ul {
+  position: relative;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  transition: text-decoration-color .25s ease;
+}
+.about__ul:hover, .about__ul:focus-visible { text-decoration-color: currentColor; }
+.about__ul::after { content: ''; position: absolute; inset: -12px -6px; }
+.about__links a.about__ul::after { inset: 0 -6px; }
+
+/* blocks: hairline on top, `// label` in the left rail, content right */
+.about__block {
+  display: grid; grid-template-columns: var(--about-rail) minmax(0, 1fr); column-gap: var(--about-gap);
+  margin-top: var(--block-gap); padding-top: var(--block-pad); border-top: 1px solid var(--line);
+}
+.about__label {
+  font-family: var(--font-mono); font-size: 14px; font-weight: 500; line-height: 1.5; letter-spacing: 0;
+  color: var(--fg);
+}
+.about__label span { color: var(--muted); }
+.about__text { font-family: var(--font-sans); font-size: 15.5px; line-height: 1.68; color: var(--fg-dim); max-width: 34em; }
+
+/* the one subhead style: serif, below the page's headline scale (org names,
+   Homelab, the NDA headline) */
+.about__sub { font-family: var(--font-plain); font-weight: 400; font-size: 1.55rem; line-height: 1.2; letter-spacing: -.005em; color: var(--fg); }
+.about__sub .about__ul::after { inset: -12px -6px; }
+.about__sub a span { font-size: .5em; vertical-align: .45em; }
+.about__kind { margin-left: .75em; font-family: var(--font-sans); font-size: 14px; letter-spacing: 0; color: var(--muted); }
+
+/* experience: one rail with a dot per organisation. Current = filled
+   terracotta; past = a legible ring. Current role lines read in --fg/500,
+   earlier ones in --fg-dim/400 (same size). Phones drop the rail and dots
+   (the role tone carries current vs past). */
+.about__jobs {
+  --rail-pad: clamp(22px, 3vw, 32px);
+  list-style: none; display: grid; gap: 34px;
+  border-left: 1px solid var(--line); padding-left: var(--rail-pad);
+}
+.about__job { position: relative; }
+.about__job::before {
+  content: ''; position: absolute; left: calc(-1 * var(--rail-pad) - 6px); top: 10px;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--fg-dim);
+}
+.about__job.is-now::before { background: var(--accent); border-color: var(--accent); }
+.about__roles { list-style: none; margin-top: 8px; }
+.about__roles li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 18px;
+  padding: 3px 0; font-family: var(--font-sans); line-height: 1.5;
+}
+.about__role { font-size: 15.5px; font-weight: 400; color: var(--fg-dim); }
+.about__roles .is-now .about__role { font-weight: 500; color: var(--fg); }
+.about__dates { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.about__job .about__text { margin-top: 8px; }
+
+/* under NDA (#about-nda): text and the contact link sit in the left rail; on
+   the right ONE drawing plate: an empty drawing area filled with the
+   horizon's terracotta Bayer dither, under a terracotta dimension line with
+   end ticks and the caption. Decorative (aria-hidden + data-nosnippet), static:
+   nothing reveals or moves. */
+.about__ndaside .about__sub { margin-top: 14px; }
+.about__ndaside .about__text { margin-top: 10px; }
+.about__ndaside .about__links { margin-top: 4px; }
+.about__plate {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+}
+/* desktop: a larger plate (208–240px), centred between the block's two
+   hairlines. The block's grid row is centred first; the translate then moves
+   its centre to the midpoint of [top hairline … next block's hairline], which
+   is (gap − pad) / 2 below the content centre. Never add margin-bottom to the
+   NDA block: it would break this. */
+@media (min-width: 861px) {
+  .about__plate {
+    align-self: center; height: clamp(208px, 17vw, 240px);
+    translate: 0 calc((var(--block-gap) - var(--block-pad)) / 2);
+  }
+  .about__plate .about__draw { min-height: 0; }
+}
+.about__draw {
+  --t: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");
+  display: block; flex: 1; min-height: 150px;
+  background: color-mix(in oklab, var(--accent) 55%, var(--bg));
+  /* gentle fade: full strength to 40 %, still 40 % at the right edge */
+  mask-image: var(--t), linear-gradient(90deg, #000 40%, rgba(0, 0, 0, var(--fade, .4)));
+  mask-size: 8px 8px, 100% 100%; mask-composite: intersect;
+}
+/* dark: the same dither, lifted so it reads terracotta instead of brown */
+:root[data-theme="dark"] .about__draw { --fade: .6; background: color-mix(in oklab, var(--accent) 82%, var(--bg)); }
+.about__dim {
+  display: flex; align-items: center; gap: 16px;
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: .16em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 86%, var(--fg)); /* ≥ 5:1 on --bg in both themes */
+}
+.about__dim::before, .about__dim::after { content: ''; flex: 1; height: 11px; background: linear-gradient(currentColor, currentColor) 0 50% / 100% 1px no-repeat; }
+.about__dim::before { border-left: 1px solid; }
+.about__dim::after { border-right: 1px solid; }
+.about__dim span { white-space: nowrap; }
+
+/* built & running: one grouped list of repositories (the featured one first,
+   a quiet --panel-2 row; every name in mono), then the homelab */
+.about__built { display: grid; gap: 30px; }
+.about__repos { list-style: none; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.about__repos li + li { border-top: 1px solid var(--line-2); }
+.about__repo {
+  display: grid; grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr); gap: 4px 24px;
+  padding: 14px 18px; transition: background-color .25s ease;
+}
+.about__repo:hover, .about__repo:focus-visible { background: rgba(var(--ink-rgb), .035); }
+.about__repo--feature { padding-block: 18px; background: var(--panel-2); }
+.about__repo--feature:hover, .about__repo--feature:focus-visible { background: rgba(var(--ink-rgb), .05); }
+.about__repo-name {
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; color: var(--fg);
+  overflow-wrap: anywhere; align-self: start;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  transition: text-decoration-color .25s ease;
+}
+.about__repo--feature .about__repo-name { font-size: 14.5px; font-weight: 500; }
+.about__repo-text { font-family: var(--font-sans); font-size: 14.5px; line-height: 1.6; color: var(--fg-dim); }
+.about__repo--feature .about__repo-text { font-size: 15.5px; line-height: 1.65; }
+.about__repo-body { display: grid; gap: 6px; align-content: start; }
+.about__legend { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.about__repo:hover .about__repo-name, .about__repo:focus-visible .about__repo-name { text-decoration-color: currentColor; }
+
+.about__lab .about__text { margin-top: 6px; }
+.about__chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.about__chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 9px;
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.4; color: var(--fg-dim);
+  border: 1px solid var(--line-2); border-radius: 8px;
+}
+.about__chip svg { flex: none; width: 18px; height: 18px; }
+.about__chiplink { display: inline-flex; align-items: center; min-height: 32px; margin-left: 6px; font-family: var(--font-sans); font-size: 15px; }
+.about__chiplink a { color: var(--fg); }
+.about__chiplink a.about__ul::after { inset: -12px -8px; }
+
+/* stack: two compact mono lines */
+.about__stack { list-style: none; display: grid; gap: 6px; }
+.about__stack li { overflow: hidden; max-width: 52em; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.75; color: var(--fg-dim); }
+/* separator = a leading dot on every item; the row is pulled left by one
+   separator width inside a clipped box, so the dot of an item that starts a
+   line (including the first) falls outside and is cut */
+.about__stackrow { display: flex; flex-wrap: wrap; margin-left: -3ch; }
+.about__stackrow .about__nb { position: relative; padding-left: 3ch; }
+.about__stackrow .about__nb::before { content: '·' / ''; position: absolute; left: 1.1ch; color: var(--muted); }
+.about__nb { white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .about { --about-ph: clamp(96px, 15vw, 132px); --block-gap: 40px; --block-pad: 16px; padding-top: 80px; padding-bottom: 24px; }
+  .about__top {
+    grid-template-columns: var(--about-ph) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "photo head" "bio bio";
+    column-gap: 16px; align-items: center;
+  }
+  .about__top { --title-fs: clamp(2rem, 7.2vw, 2.7rem); }
+  .about__photo { border-radius: 12px; }
+  .about__bio { padding-top: 12px; }
+  .about__lede { font-size: 1rem; line-height: 1.66; }
+  /* the row starts at the title's left edge (beside the portrait) */
+  .about__links { margin-top: 8px; margin-bottom: 0; gap: 0 24px; margin-left: calc(var(--about-ph) + 16px); }
+  .about__links a { padding: 0; }
+  .about__links a.about__ul::after { inset: -10px -6px; }
+  .about__block { grid-template-columns: minmax(0, 1fr); }
+  .about__label { margin-bottom: 12px; }
+  .about__text { font-size: 15px; line-height: 1.5; }
+  .about__jobs { gap: 32px; }
+  .about__roles { margin-top: 12px; }
+  .about__plate { margin-top: 16px; }
+  .about__built { gap: 24px; }
+}
+@media (max-width: 720px) {
+  .about__plate { min-height: 0; padding: 8px; gap: 12px; }
+  .about__draw { flex: none; min-height: 0; height: 56px; }
+}
+/* phones: one left edge (the gutter) except the title beside the portrait;
+   five sizes only: 32 serif title · 22 serif subheads · 16 bio + links ·
+   15 body · 13 labels, dates, taglines, chips, repo names, stack (+ the
+   11.5px decorative plate caption). Spacing from 4/8/12/16/24/32/40. */
+@media (max-width: 600px) {
+  .about__top { --title-fs: 2rem; }
+  /* phones: the title stays beside the portrait; the 2-line title (≤ 496px)
+     is the "From sysadmin" half, the one-line title (497–600px) the full line */
+  .about__top { --tw: 5.072; }
+  .about__links { gap: 0 16px; }
+  .about__photo { aspect-ratio: 1; } /* a 96px square keeps the title row short */
+  .about__sub { font-size: 22px; line-height: 1.15; }
+  .about__sub a span { font-size: 13px; }
+  .about__label { font-size: 13px; }
+  .about__lede { font-size: 16px; line-height: 1.5; }
+  .about__links a { font-size: 16px; line-height: 1.5; }
+  /* the three links are wider than the space right of the portrait at 320–340px:
+     start the row at the gutter instead of centring it on the title */
+  @media (max-width: 340px) {
+    .about__links { margin-left: 0; width: auto; justify-content: flex-start; }
+  }
+
+  /* experience: a plain list, no rail */
+  .about__jobs { border-left: 0; padding-left: 0; }
+  .about__job::before { display: none; }
+  .about__kind { display: block; margin: 0; font-size: 13px; line-height: 1.4; }
+  .about__roles li { display: block; padding: 0; line-height: 1.4; }
+  .about__roles li + li { margin-top: 8px; }
+  .about__roles .about__role, .about__roles .about__dates { display: block; }
+  .about__role { font-size: 15px; line-height: 1.4; }
+  .about__dates { font-size: 13px; line-height: 1.35; }
+  .about__job .about__text { margin-top: 8px; }
+
+  /* under NDA: text, link, then a short plate band */
+  .about__ndaside .about__sub { margin-top: 0; }
+  .about__ndaside .about__text { margin-top: 8px; }
+  .about__ndaside .about__links { margin-top: 4px; }
+
+  /* built & running: flat rows on the gutter, hairlines only */
+  .about__repos { border: 0; border-radius: 0; border-bottom: 1px solid var(--line-2); overflow: visible; }
+  .about__repos li { border-top: 1px solid var(--line-2); }
+  .about__repo { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 0; }
+  .about__repo--feature { padding-block: 12px; background: none; }
+  .about__repo:hover, .about__repo:focus-visible, .about__repo--feature:hover, .about__repo--feature:focus-visible { background: none; }
+  .about__repo-name, .about__repo--feature .about__repo-name { font-size: 13px; }
+  .about__repo-text, .about__repo--feature .about__repo-text { font-size: 15px; line-height: 1.5; }
+  .about__repo-body { gap: 4px; }
+  .about__legend { font-size: 13px; } /* phones keep to the five-size scale */
+  .about__lab .about__text { margin-top: 8px; }
+  .about__chips { gap: 6px; margin-top: 8px; }
+  .about__chip { padding: 4px 8px; gap: 6px; font-size: 13px; line-height: 1.2; }
+  .about__chip svg { width: 16px; height: 16px; }
+  .about__chiplink { flex-basis: 100%; margin: 4px 0 0; min-height: 0; font-size: 15px; line-height: 1.5; }
+
+  .about__stack { gap: 4px; }
+  .about__stack li { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about__ul, .about__repo, .about__repo-name { transition: none; }
+}
 
 /* ===================== FINALE / CONTACT ===================== */
-.finale { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16vh 6vw; }
+.finale { position: relative; min-height: 100vh; min-height: 100dvh; /* transparent: the horizon ground shows through */ display: flex; align-items: center; justify-content: center; padding: 16vh 6vw; }
+/* the ground returns gently after the opaque About: a feather from --bg down into the transparent finale */
+.finale::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: -1;
+  height: clamp(90px, 16vh, 160px); pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg), rgba(var(--bg-rgb), 0));
+}
 .finale__inner { width: 100%; max-width: 760px; text-align: center; }
 .finale__pre {
   font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
@@ -1508,11 +2155,22 @@ body.booted .scrollcue { opacity: 1; }
   font: inherit; padding: 0; margin: 0; border: 0; outline: 0; resize: none; overflow: hidden;
   background: transparent; color: var(--accent);
   caret-color: var(--accent);
-  text-align: left;
+  text-align: center; min-height: 44px;
 }
-.prompt__input::placeholder { color: var(--muted-2); }
-#promptInput:placeholder-shown:not(:focus)::placeholder { animation: prompt-breathe 2.6s ease-in-out infinite; }
-@keyframes prompt-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+/* the line is centred under its label: the field is as wide as what is typed
+   (browsers without field-sizing keep the old full-width field) */
+@supports (field-sizing: content) {
+  .prompt__field { flex: 0 1 auto; }
+  .prompt__input { field-sizing: content; width: auto; min-width: 8ch; max-width: 100%; }
+}
+/* focus: the caret is the invitation, a hairline under the field is the ring */
+.prompt__field::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px;
+  background: var(--accent); opacity: 0; pointer-events: none;
+  transition: opacity .25s ease;
+}
+.prompt__field:focus-within::after { opacity: 1; }
+.prompt__input::placeholder { color: var(--placeholder); opacity: 1; } /* no breathing: it dropped the contrast under the floor */
 .prompt__tap {
   position: absolute; left: 4.5ch; top: 50%;
   width: 58px; height: 58px; margin: -29px 0 0 -29px;
@@ -1536,7 +2194,7 @@ body.booted .scrollcue { opacity: 1; }
   display: block; margin-top: 18px;
   font-family: var(--font-sans); font-size: 11.5px; font-weight: 600;
   letter-spacing: .2em; text-transform: uppercase; color: var(--muted);
-  opacity: .65; transition: opacity .35s ease;
+  opacity: 1; transition: opacity .35s ease;
 }
 .prompt:focus-within .prompt__cue,
 .prompt:has(#promptInput:not(:placeholder-shown)) .prompt__cue { opacity: 0; }
@@ -1545,9 +2203,12 @@ body.booted .scrollcue { opacity: 1; }
   font-weight: 600; color: var(--on-ink); padding: 13px 28px; border-radius: 12px;
   background: var(--ink);
   opacity: 0; transform: translateY(10px); pointer-events: none;
-  transition: opacity .4s var(--ease-out), transform .4s var(--ease-out), background .2s ease;
+  visibility: hidden; /* hidden = out of the tab order too */
+  transition: opacity .4s var(--ease-out), transform .4s var(--ease-out), background .2s ease, visibility .4s;
 }
-.prompt__send.is-visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.prompt__send.is-visible { opacity: 1; transform: translateY(0); pointer-events: auto; visibility: visible; }
+/* ink-filled buttons: their text colour is paper, so the ring takes the ink */
+.prompt__send:focus-visible, .cbtn--send:focus-visible, .oracle__again:focus-visible { outline-color: var(--ink); }
 .prompt__send:hover { background: var(--ink-hover); }
 
 /* stage 2 · form */
@@ -1558,10 +2219,10 @@ body.booted .scrollcue { opacity: 1; }
 .cfield input, .cfield textarea {
   font-family: var(--font-sans); font-size: 15px; color: var(--fg);
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-  padding: 12px 14px; outline: 0; resize: vertical; width: 100%;
+  padding: 12px 14px; resize: vertical; width: 100%;
   transition: border-color .25s ease, background .25s ease;
 }
-.cfield input::placeholder, .cfield textarea::placeholder { color: var(--muted-2); }
+.cfield input::placeholder, .cfield textarea::placeholder { color: var(--placeholder); opacity: 1; }
 .cfield input:focus, .cfield textarea:focus { border-color: rgba(var(--ink-rgb),.45); }
 .cfield textarea { min-height: 128px; line-height: 1.55; }
 .cform__actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 4px; }
@@ -1570,7 +2231,7 @@ body.booted .scrollcue { opacity: 1; }
 .cbtn--ghost:hover { color: var(--fg); }
 .cbtn--send { color: var(--on-ink); background: var(--ink); }
 .cbtn--send:hover { transform: translateY(-2px); background: var(--ink-hover); }
-.cform__note { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted-2); text-align: center; margin-top: 2px; }
+.cform__note { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 2px; }
 
 /* stage 3 · confirmation */
 .cdone { display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -1583,20 +2244,27 @@ body.booted .scrollcue { opacity: 1; }
 
 /* ---- footer ---- */
 .sitefooter {
-  position: absolute; left: 0; right: 0; bottom: 18px;
+  /* the horizon ground fades out under the footer: a feathered backing in the
+     page colour (transparent → solid over its first 72px), so the arc never
+     runs behind the small links. The row itself sits on solid --bg. */
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 96px 0 18px;
+  background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), var(--bg) 72px);
+  pointer-events: none;
   display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;
   font-size: 12.5px; color: var(--muted);
 }
 .sitefooter__links { display: flex; gap: 20px; }
 .sitefooter a {
+  position: relative; pointer-events: auto;
   color: var(--muted);
   border-bottom: 1px solid transparent;
   transition: color .25s ease, border-color .25s ease;
 }
 .sitefooter a:hover { color: var(--fg); border-color: currentColor; }
+.sitefooter a::after { content: ''; position: absolute; inset: -13px -7px; } /* 44px tap area, nothing visible changes */
 /* phones: keep the links clear of the back-to-top button's corner */
 @media (max-width: 600px) {
-  .sitefooter { padding: 0 64px; gap: 6px 16px; }
+  .sitefooter { padding: 96px 64px 18px; gap: 6px 16px; }
   .sitefooter__links { flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
 }
 
@@ -1618,7 +2286,7 @@ body.booted .scrollcue { opacity: 1; }
   .cform__grid { grid-template-columns: 1fr; }
   .prompt__line { flex-direction: column; align-items: stretch; gap: .1em; }
   .prompt__field { width: 100%; min-width: 0; flex: 1 1 auto; }
-  .prompt__input { text-align: center; }
+  .prompt__input { width: 100%; text-align: center; }
   .prompt__tap { left: 50%; }
 }
 @media (max-width: 560px) {
@@ -1646,7 +2314,7 @@ body.booted .scrollcue { opacity: 1; }
   .mainnav__theme svg { transition: none; }
 }
 /* JS adds body.reduced when the OS asks for reduced motion */
-body.reduced .akt__pin { height: auto; overflow: visible; }
+body.reduced .act__pin { height: auto; overflow: visible; }
 body.reduced .stage {
   display: block; padding: 12vh 6vw; perspective: none;
 }
@@ -1658,8 +2326,16 @@ body.reduced .stage > * {
 body.reduced .request__caret,
 body.reduced .caret { display: none; }
 body.reduced .browser { height: auto; opacity: 1; }
-body.reduced .browser-wrap { width: auto; height: auto; margin: 0 auto; }
-body.reduced .browser-scale { position: static; transform: none; width: auto; height: auto; }
+/* the mock site is designed at 1020px: shrink it with a static, layout-aware
+   zoom (container width / 1020) so phones fit without any motion */
+body.reduced .browser-wrap {
+  width: min(1020px, 100%); max-width: 100%; height: auto; margin: 0 auto;
+  container-type: inline-size;
+}
+body.reduced .browser-scale {
+  position: static; transform: none; width: 1020px; height: auto;
+  zoom: min(1, tan(atan2(100cqw, 1020px)));
+}
 body.reduced .browser__viewport { overflow: visible; }
 body.reduced .site__body { overflow: visible; }
 body.reduced .site__scroll { position: static; }
@@ -1676,3 +2352,23 @@ body.reduced .xp__caption .xp__caption-final { opacity: 1; }
 body.reduced .phone { opacity: 1; margin: 0 auto; }
 body.reduced .push { transform: translateY(0); opacity: 1; }
 body.reduced .app__co { opacity: .9; }
+/* the static callouts sit at 50% ± 190–200px of the stage and are visible, so
+   between 561 and ~780px they ran past the viewport edges: use the compact chip
+   style (as the animated page does on phones) up to 780px */
+@media (max-width: 780px) {
+  body.reduced .xp__co {
+    left: auto; right: 2px; gap: 0;
+    font-size: 9px; letter-spacing: .1em;
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 7px; padding: 3px 7px;
+  }
+  body.reduced .xp__co::before { display: none; }
+  body.reduced .app__co {
+    gap: 0; font-size: 10px; letter-spacing: .12em;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 7px; padding: 3px 9px;
+  }
+  body.reduced .app__co::before { display: none; }
+  body.reduced .app__co--r { left: auto; right: 16px; }
+  body.reduced .app__co--l { right: auto; left: 4px; }
+}

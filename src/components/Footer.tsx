@@ -3,20 +3,11 @@
 export default function Footer() {
   return (
     <footer className="sitefooter">
-      <span>© 2026 SM WARISUL A. RAFIN</span>
+      <span>© 2026 SM Warisul A. Rafin</span>
       <nav className="sitefooter__links" aria-label="Links">
         <a href="mailto:contact@warisul.com">Email</a>
-        <a href="https://github.com/wari-sul" target="_blank" rel="noreferrer">
-          GitHub
-        </a>
-        <a href="https://www.linkedin.com/in/warisul-rafin" target="_blank" rel="noreferrer">
-          LinkedIn
-        </a>
-        <a href="https://blog.warisul.com" target="_blank" rel="noreferrer">
-          Blog
-        </a>
-        <a href="https://status.athr.app/" target="_blank" rel="noreferrer">
-          Service Status
+        <a href="https://status.athr.app/" target="_blank" rel="noopener">
+          Service Status<span aria-hidden="true"> ↗</span>
         </a>
       </nav>
     </footer>

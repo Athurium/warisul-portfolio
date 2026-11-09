@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { deferSetup } from "@/lib/setup";
 import { gsap } from "@/lib/gsap";
 import { prefersReduced } from "@/lib/motion";
 
@@ -22,8 +23,8 @@ const PANELS = [
   },
   {
     num: "03",
-    h: "Built to delight.",
-    p: "Software, website or app: finished, reliable, a joy to use.",
+    h: "Then I hand it back to you.",
+    p: "Built, tested and running, with the code, the data and the keys in your hands.",
     variant: 3,
   },
 ];
@@ -31,7 +32,7 @@ const PANELS = [
 export default function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => deferSetup(() => {
     const section = sectionRef.current;
     if (!section || prefersReduced()) return;
 
@@ -56,10 +57,10 @@ export default function HowItWorks() {
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
-    <section id="ablauf" className="stack" aria-label="How it works" ref={sectionRef}>
+    <section id="how-it-works" className="stack" aria-label="How it works" ref={sectionRef}>
       {PANELS.map((p) => (
         <article key={p.num} className={`stack__panel stack__panel--${p.variant}`}>
           <div className="stack__inner">

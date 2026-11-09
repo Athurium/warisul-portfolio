@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { deferSetup, primeTimeline } from "@/lib/setup";
 import { gsap } from "@/lib/gsap";
 import { prefersReduced } from "@/lib/motion";
 
@@ -13,12 +14,12 @@ const OPEN = [-138, -46, 46, 138];
 export default function SoftwareSolutions() {
   const sectionRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => deferSetup(() => {
     const section = sectionRef.current;
     if (!section) return;
 
     const ctx = gsap.context(() => {
-      const stich = section.querySelector<HTMLElement>(".stichwort");
+      const actTitle = section.querySelector<HTMLElement>(".act-title");
       const xp = section.querySelector<HTMLElement>(".xp");
       const plates = gsap.utils.toArray<HTMLElement>(".xp__plate", section);
       const cos = gsap.utils.toArray<HTMLElement>(".xp__co", section);
@@ -54,30 +55,29 @@ export default function SoftwareSolutions() {
         return;
       }
 
-      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
-      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
-      const END = () =>
-        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 5.9 / 2 : 5.9));
+      // No pin: the stage is `position: sticky` and the section is stage +
+      // scrub distance tall (--act-k in globals.css), so the scrub range is
+      // the section height minus the stage height.
+      const pinEl = section.querySelector<HTMLElement>(".act__pin--software");
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: section.querySelector(".akt4__pin"),
+          trigger: section,
           start: "top top",
-          end: END,
-          pin: true,
+          end: () => "+=" + Math.max(1, section.offsetHeight - (pinEl?.offsetHeight ?? 0)),
           scrub: 1,
-          anticipatePin: 1,
           invalidateOnRefresh: true,
+          onRefresh: primeTimeline,
         },
       });
 
       // opening headline, then it dissolves
       tl.fromTo(
-        stich,
+        actTitle,
         { opacity: 0, y: 54, scale: 1.09 },
         { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: "power3.out" },
         0
       );
-      tl.to(stich, { opacity: 0, y: -44, scale: 0.97, filter: "blur(6px)", duration: 0.6, ease: "power2.in" }, 1.5);
+      tl.to(actTitle, { opacity: 0, y: -44, scale: 0.97, filter: "blur(6px)", duration: 0.6, ease: "power2.in" }, 1.5);
 
       // A · the compact app appears
       const T0 = 2.1;
@@ -147,14 +147,14 @@ export default function SoftwareSolutions() {
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
-    <section id="akt4" className="akt" aria-label="Software solutions" ref={sectionRef}>
-      <div className="akt__pin akt4__pin">
+    <section id="software" className="act act--software" aria-label="Software solutions" ref={sectionRef}>
+      <div className="act__pin act__pin--software">
         <div className="stage">
-          <div className="stichwort" aria-hidden="true">
-            <span className="stichwort__big">{HEADLINE}</span>
+          <div className="act-title">
+            <h2 className="act-title__big">{HEADLINE}</h2>
           </div>
 
           <div className="xp" aria-hidden="true">

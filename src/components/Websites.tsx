@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { deferSetup, primeTimeline } from "@/lib/setup";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { splitChars, prefersReduced } from "@/lib/motion";
 
@@ -32,7 +33,7 @@ const DAWN_TO = 7.5;
 export default function Websites() {
   const sectionRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => deferSetup(() => {
     const section = sectionRef.current;
     if (!section) return;
 
@@ -69,7 +70,7 @@ export default function Websites() {
       const gHead = q<HTMLElement>(".site__gallery-head");
       const tag01 = q<HTMLElement>(".site__hero .site__xtag");
       const tag02 = q<HTMLElement>(".site__gallery .site__xtag");
-      const stich1 = q<HTMLElement>(".stichwort--akt1");
+      const actTitle1 = q<HTMLElement>(".act-title--websites");
       const browserWrap = browser?.closest<HTMLElement>(".browser-wrap");
       const gtlIdx = q<HTMLElement>(".gtl__idx");
       const gtlFill = q<HTMLElement>(".gtl__fill");
@@ -285,20 +286,19 @@ export default function Websites() {
       gsap.set(chat, { opacity: 0 });
       caret.classList.add("is-hidden");
 
-      /* ================= master timeline: pinned, scrubbed ================= */
-      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
-      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
-      const END = () =>
-        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 10 / 2 : 10));
+      /* ================= master timeline: sticky stage, scrubbed ================= */
+      // No pin: the stage is `position: sticky` and the section is stage +
+      // scrub distance tall (--act-k in globals.css), so the scrub range is
+      // the section height minus the stage height.
+      const pinEl = section.querySelector<HTMLElement>(".act__pin--websites");
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: section.querySelector(".akt1__pin"),
+          trigger: section,
           start: "top top",
-          end: END,
-          pin: true,
+          end: () => "+=" + Math.max(1, section.offsetHeight - (pinEl?.offsetHeight ?? 0)),
           scrub: 1,
-          anticipatePin: 1,
           invalidateOnRefresh: true,
+          onRefresh: primeTimeline,
           onUpdate: () => {
             updateActiveLink();
             updateCards3D();
@@ -309,14 +309,14 @@ export default function Websites() {
 
       // opening headline blends into the client message
       const S0 = 2.35;
-      if (stich1) {
+      if (actTitle1) {
         tl.fromTo(
-          stich1,
+          actTitle1,
           { opacity: 0, y: 44, scale: 1.09 },
           { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" },
           0
         );
-        tl.to(stich1, { opacity: 0, y: -40, scale: 0.97, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 1.1);
+        tl.to(actTitle1, { opacity: 0, y: -40, scale: 0.97, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 1.1);
         tl.fromTo(chat, { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 1.5);
         tl.add(() => state.classList.add("is-on"), 2.1);
       }
@@ -597,19 +597,19 @@ export default function Websites() {
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
-    <section id="akt1" className="akt" aria-label="Websites" ref={sectionRef}>
-      <div className="akt__pin akt1__pin">
+    <section id="websites" className="act act--websites" aria-label="Websites" ref={sectionRef}>
+      <div className="act__pin act__pin--websites">
         <div className="stage">
           {/* opening · the keyword blends into the request on scroll */}
-          <div className="stichwort stichwort--akt1" aria-hidden="true">
-            <span className="stichwort__big">{HEADLINE}</span>
+          <div className="act-title act-title--websites">
+            <h2 className="act-title__big">{HEADLINE}</h2>
           </div>
 
           {/* phase 1 · the request — a real client message */}
-          <div className="chatmsg" aria-live="polite">
+          <div className="chatmsg" aria-live="polite" data-nosnippet>
             <div className="chatmsg__head">
               <span className="chatmsg__avatar" aria-hidden="true">
                 {CHAT_NAME[0]}
@@ -621,7 +621,7 @@ export default function Websites() {
             </div>
             <div className="chatmsg__bubble">
               <span className="chatmsg__bubblebg" aria-hidden="true"></span>
-              <h2 className="request__text">{CHAT_MESSAGE}</h2>
+              <p className="request__text">{CHAT_MESSAGE}</p>
               <span className="request__caret" aria-hidden="true"></span>
             </div>
             <span className="chatmsg__state" aria-hidden="true">
@@ -630,7 +630,7 @@ export default function Websites() {
           </div>
 
           {/* phase 2 · the letters land in the code and manifest */}
-          <div className="editor" aria-hidden="true">
+          <div className="editor" aria-hidden="true" data-nosnippet>
             <div className="editor__chrome">
               <span className="dot dot--r"></span>
               <span className="dot dot--y"></span>
@@ -718,7 +718,7 @@ export default function Websites() {
           </div>
 
           {/* phase 3 · the finished website — a website in the website */}
-          <div className="browser-wrap">
+          <div className="browser-wrap" data-nosnippet>
             <div className="browser-scale">
               <div className="browser" aria-hidden="true">
                 <div className="browser__chrome">
@@ -786,28 +786,28 @@ export default function Websites() {
                             <div className="hscroll__track">
                               <article className="scard">
                                 <span className="scard__img si-a" aria-hidden="true"></span>
-                                <span className="scard__t">Stadthaus F.</span>
-                                <span className="scard__m">Eppendorf · 2026</span>
+                                <span className="scard__t">Townhouse F.</span>
+                                <span className="scard__m">Riverside · 2026</span>
                               </article>
                               <article className="scard">
                                 <span className="scard__img si-b" aria-hidden="true"></span>
-                                <span className="scard__t">Quartier K.</span>
-                                <span className="scard__m">Ottensen · 2025</span>
+                                <span className="scard__t">Courtyard K.</span>
+                                <span className="scard__m">Old Town · 2025</span>
                               </article>
                               <article className="scard">
                                 <span className="scard__img si-c" aria-hidden="true"></span>
                                 <span className="scard__t">Office M.</span>
-                                <span className="scard__m">HafenCity · 2025</span>
+                                <span className="scard__m">Harbourside · 2025</span>
                               </article>
                               <article className="scard">
                                 <span className="scard__img si-d" aria-hidden="true"></span>
-                                <span className="scard__t">Halle W.</span>
-                                <span className="scard__m">Harburg · 2024</span>
+                                <span className="scard__t">Warehouse W.</span>
+                                <span className="scard__m">Eastgate · 2024</span>
                               </article>
                               <article className="scard">
                                 <span className="scard__img si-e" aria-hidden="true"></span>
                                 <span className="scard__t">Campus O.</span>
-                                <span className="scard__m">Bahrenfeld · 2024</span>
+                                <span className="scard__m">Northfield · 2024</span>
                               </article>
                             </div>
                           </div>
@@ -826,11 +826,11 @@ export default function Websites() {
 
                         <section className="site__section">
                           <span className="site__kicker">About the studio</span>
-                          <h3 className="site__h">
+                          <p className="site__h">
                             Clearly planned,
                             <br />
                             solidly built.
-                          </h3>
+                          </p>
                           <p className="site__text">
                             {CHAT_COMPANY} plans and builds homes and workspaces across the region. From
                             the first sketch to handover, every project is managed end to end —
