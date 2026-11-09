@@ -48,9 +48,14 @@ Actions):
 | Output directory | `out` |
 | Environment variables | none |
 
-Branch flow: work on a feature branch → PR into **`dev-alpha`** → tested
-changes merged into **`prod`** (merge commit, history preserved). The
-Cloudflare Pages check run and a preview URL appear on every PR.
+Branch flow (merge commits, history preserved; every push gets a Cloudflare
+Pages preview and check run):
+- **Releases:** cut `release/vX.Y.Z` from **`prod`**, review it on its own
+  preview, PR it straight into **`prod`**, then tag `vX.Y.Z` on the merge
+  commit and publish the GitHub release from `CHANGELOG.md`.
+- **Day-to-day work:** feature branches → PR into **`dev-alpha`** (pre-prod).
+  After every release, fast-forward `dev-alpha` to `prod` so it never goes
+  stale.
 
 **Headers:** `public/_headers` (copied into `out/` by the export) gives
 `/_next/static/*` a one-year `immutable` cache; HTML keeps the Pages default

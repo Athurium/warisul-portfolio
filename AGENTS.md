@@ -117,10 +117,13 @@ build, or work in separate checkouts.
 
 ## Git & release
 
-- Branches: feature branch → PR into `dev-alpha` → PR `dev-alpha` → `prod`
-  (merge commits). Every push gets a Cloudflare Pages preview
-  (`<branch>.portfolio-v2-cu3.pages.dev`, `noindex`); `prod` deploys
-  warisul.com.
+- Branches (merge commits): releases are cut as `release/vX.Y.Z` from
+  `prod`, reviewed on their own Cloudflare Pages preview and PR'd straight
+  into `prod`; day-to-day feature branches go into `dev-alpha` (pre-prod).
+  After each release, fast-forward `dev-alpha` to `prod`. Every push gets a
+  preview (`<branch>.portfolio-v2-cu3.pages.dev`, sent with
+  `x-robots-tag: noindex`, so Lighthouse SEO reads ~69 there — expected);
+  `prod` deploys warisul.com.
 - Versioning: SemVer in `package.json`; tag releases `vX.Y.Z` on the `prod`
   merge commit and publish a GitHub release from the matching
   `CHANGELOG.md` section.
