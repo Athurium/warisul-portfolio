@@ -1,4 +1,4 @@
-// Reine JS-Inferenz fuer das QuickDraw-CNN (kein Framework noetig).
+// Pure-JS inference for the QuickDraw CNN (no framework needed).
 (function (root) {
   function b64ToBytes(b64) {
     if (typeof atob === 'function') {
@@ -24,8 +24,8 @@
       for (let i = 0; i < q.length; i++) w[i] = q[i] * l.scale;
       L[name] = { w, b: b64ToF32(l.b), shape: l.shape };
     }
-    // d1relu: ob die Dense-Schicht d1 relu anwendet (der Export ermittelt das
-    // gegen m.predict; das geladene .keras rechnet d1 je nach Version linear)
+    // d1relu: whether dense layer d1 applies relu (the export determines this
+    // against m.predict; depending on the version, the loaded .keras computes d1 linearly)
     return { L, cats: json.cats, d1relu: !!json.d1relu, prompts: json.prompts || null };
   }
   function conv(x, dims, ker, ks, bias) {   // 3x3 'same' pad1 stride1 + relu
@@ -76,8 +76,8 @@
     for (let i = 0; i < e.length; i++) e[i] /= sum;
     return e;
   }
-  // wie predict, gibt aber die Zwischen-Aktivierungen fuer die Visualisierung
-  // mit zurueck (c1/c2/c3 = Faltungs-Feature-Maps nach relu, d1 = FC-Schicht)
+  // like predict, but also returns the intermediate activations for the
+  // visualization (c1/c2/c3 = conv feature maps after relu, d1 = FC layer)
   function forward(model, input28) {
     const c1 = conv(input28, { h: 28, w: 28, c: 1 }, model.L.c1.w, model.L.c1.shape, model.L.c1.b);
     let t = pool(c1.data, c1.dims);

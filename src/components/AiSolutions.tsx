@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { deferSetup, primeTimeline } from "@/lib/setup";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { prefersReduced } from "@/lib/motion";
 import { palette, THEME_EVENT } from "@/lib/theme";
@@ -69,12 +70,12 @@ const CANDS = [
 export default function AiSolutions() {
   const sectionRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => deferSetup(() => {
     const section = sectionRef.current;
     if (!section) return;
 
     const ctx = gsap.context(() => {
-      const stich = section.querySelector<HTMLElement>(".stichwort");
+      const actTitle = section.querySelector<HTMLElement>(".act-title");
       const editor = section.querySelector<HTMLElement>(".ai__editor");
       const typed = section.querySelector<HTMLElement>(".ai__typed");
       const ghost = section.querySelector<HTMLElement>(".ai__ghost");
@@ -671,29 +672,28 @@ export default function AiSolutions() {
       measure();
       const onRefresh = () => measure();
       ScrollTrigger.addEventListener("refreshInit", onRefresh);
-      // the rAF loop only runs while pinned — repaint the still frame on a theme switch
+      // the rAF loop only runs while the act is scrubbing — repaint the still frame on a theme switch
       window.addEventListener(THEME_EVENT, render);
 
       /* ================= timeline ================= */
       const st = { a: 0, b: 0 };
-      // mobile pins shrink to half the scrub distance — ~55-60 swipes total
-      // across the four acts (tuned in 918bdf1 after 1/3 overshot)
-      const END = () =>
-        "+=" + Math.round(window.innerHeight * (window.matchMedia("(max-width: 720px)").matches ? 8 / 2 : 8));
+      // No pin: the stage is `position: sticky` and the section is stage +
+      // scrub distance tall (--act-k in globals.css), so the scrub range is
+      // the section height minus the stage height.
+      const pinEl = section.querySelector<HTMLElement>(".act__pin--ai");
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: section.querySelector(".akt3__pin"),
+          trigger: section,
           start: "top top",
-          end: END,
-          pin: true,
+          end: () => "+=" + Math.max(1, section.offsetHeight - (pinEl?.offsetHeight ?? 0)),
           scrub: 1,
-          anticipatePin: 1,
           invalidateOnRefresh: true,
           onToggle: (self) => {
             visible = self.isActive;
             if (visible && !raf) raf = requestAnimationFrame(frame);
           },
-          onRefresh: () => {
+          onRefresh: (self) => {
+            primeTimeline(self);
             measure();
             render();
           },
@@ -702,12 +702,12 @@ export default function AiSolutions() {
 
       // opening headline
       tl.fromTo(
-        stich,
+        actTitle,
         { opacity: 0, y: 54, scale: 1.09 },
         { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: "power3.out" },
         0
       );
-      tl.to(stich, { opacity: 0, y: -44, scale: 0.97, filter: "blur(6px)", duration: 0.6, ease: "power2.in" }, 1.5);
+      tl.to(actTitle, { opacity: 0, y: -44, scale: 0.97, filter: "blur(6px)", duration: 0.6, ease: "power2.in" }, 1.5);
 
       // A · the question types itself, the machine completes it (Tab)
       const T0 = 2.1;
@@ -986,14 +986,14 @@ export default function AiSolutions() {
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
-    <section id="akt3" className="akt" aria-label="AI solutions" ref={sectionRef}>
-      <div className="akt__pin akt3__pin">
+    <section id="ai" className="act act--ai" aria-label="AI solutions" ref={sectionRef}>
+      <div className="act__pin act__pin--ai">
         <div className="stage">
-          <div className="stichwort" aria-hidden="true">
-            <span className="stichwort__big">{HEADLINE}</span>
+          <div className="act-title">
+            <h2 className="act-title__big">{HEADLINE}</h2>
           </div>
 
           <div className="ai" aria-hidden="true">

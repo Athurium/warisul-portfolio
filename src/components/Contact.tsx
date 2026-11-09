@@ -5,14 +5,48 @@ import { ScrollTrigger } from "@/lib/gsap";
 import Footer from "@/components/Footer";
 
 const NAME = "Warisul";
+const TURNSTILE_SITEKEY = "0x4AAAAAADXVH9wpYLOzLU4C";
+const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 type Stage = "prompt" | "form" | "done";
+
+type TurnstileApi = {
+  render: (el: HTMLElement, opts: { sitekey: string }) => string;
+  reset: (id?: string) => void;
+  remove: (id: string) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let turnstilePromise: Promise<TurnstileApi | undefined> | null = null;
+function loadTurnstile(): Promise<TurnstileApi | undefined> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!turnstilePromise) {
+    turnstilePromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = TURNSTILE_SRC;
+      s.async = true;
+      s.onload = () => resolve(window.turnstile);
+      s.onerror = () => {
+        turnstilePromise = null; // allow a retry next time the form opens
+        resolve(undefined);
+      };
+      document.head.appendChild(s);
+    });
+  }
+  return turnstilePromise;
+}
 
 export default function Contact() {
   const sectionRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage>("prompt");
   const [hasText, setHasText] = useState(false);
   const [draft, setDraft] = useState("");
@@ -59,9 +93,30 @@ export default function Contact() {
     }, 0);
   };
 
+  // Turnstile is only needed once the form is open: load its script then,
+  // not on every page view, and render the widget explicitly each time.
+  useEffect(() => {
+    if (stage !== "form") return;
+    let cancelled = false;
+    let widgetId: string | undefined;
+    loadTurnstile().then((ts) => {
+      const el = turnstileRef.current;
+      if (cancelled || !ts || !el) return;
+      widgetId = ts.render(el, { sitekey: TURNSTILE_SITEKEY });
+    });
+    return () => {
+      cancelled = true;
+      if (widgetId !== undefined) {
+        try {
+          window.turnstile?.remove(widgetId);
+        } catch {}
+      }
+    };
+  }, [stage]);
+
   const resetTurnstile = () => {
     try {
-      (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
+      window.turnstile?.reset();
     } catch {}
   };
 
@@ -106,7 +161,7 @@ export default function Contact() {
   };
 
   return (
-    <section id="kontakt" className="finale" aria-label="Contact" ref={sectionRef}>
+    <section id="contact" className="finale" aria-label="Contact" ref={sectionRef}>
       <div className="finale__inner">
         <p className="finale__pre">Write to me</p>
 
@@ -137,7 +192,6 @@ export default function Contact() {
                 />
                 <span className="prompt__tap" aria-hidden="true"></span>
               </span>
-              <span className="prompt__caret" aria-hidden="true"></span>
             </div>
             <span className="prompt__cue" aria-hidden="true">
               Click &amp; start typing
@@ -186,7 +240,7 @@ export default function Contact() {
               />
             </label>
             {/* Cloudflare Turnstile bot protection (Formgrid verifies token server-side) */}
-            <div className="cf-turnstile" data-sitekey="0x4AAAAAADXVH9wpYLOzLU4C" />
+            <div ref={turnstileRef} className="cf-turnstile" />
             <div className="cform__actions">
               <button
                 type="button"
@@ -197,7 +251,7 @@ export default function Contact() {
                   window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0);
                 }}
               >
-                ← back
+                ← Back
               </button>
               <button type="submit" className="cbtn cbtn--send" disabled={submitting}>
                 {submitting ? "Sending…" : "Send message"}
