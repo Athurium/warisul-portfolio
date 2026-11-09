@@ -117,13 +117,11 @@ build, or work in separate checkouts.
 
 ## Git & release
 
-- Branches (merge commits): releases are cut as `release/vX.Y.Z` from
-  `prod`, reviewed on their own Cloudflare Pages preview and PR'd straight
-  into `prod`; day-to-day feature branches go into `dev-alpha` (pre-prod).
-  After each release, fast-forward `dev-alpha` to `prod`. Every push gets a
-  preview (`<branch>.portfolio-v2-cu3.pages.dev`, sent with
-  `x-robots-tag: noindex`, so Lighthouse SEO reads ~69 there — expected);
-  `prod` deploys warisul.com.
+- Branches (merge commits): `prod` is the only long-lived branch. Cut
+  `feat/…`, `fix/…` or `release/vX.Y.Z` branches from `prod`, review them on
+  their Cloudflare Pages preview (`<branch>.portfolio-v2-cu3.pages.dev`, sent
+  with `x-robots-tag: noindex`, so Lighthouse SEO reads ~69 there —
+  expected) and PR them straight into `prod`, which deploys warisul.com.
 - Versioning: SemVer in `package.json`; tag releases `vX.Y.Z` on the `prod`
   merge commit and publish a GitHub release from the matching
   `CHANGELOG.md` section.
