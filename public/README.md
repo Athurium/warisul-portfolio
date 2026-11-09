@@ -4,13 +4,13 @@ Static files served from the site root at `/`.
 
 | File | Purpose |
 |---|---|
-| `assets/logo.svg` | Browser tab icon (SVG, sourced from warisul.com — 438 KB inlined logo, see TODO below) |
+| `favicon.svg` | Browser tab icon, concept F1b, a serif W with a terracotta caret bar below (1.1 KB, pure vector). Adaptive: its own `prefers-color-scheme` rule flips ink/paper tile. |
+| `favicon-32.png` | 32×32 PNG fallback for browsers without SVG favicons. |
+| `favicon.ico` | 16×16 + 32×32 (PNG-in-ICO) for the default `/favicon.ico` request. |
+| `apple-touch-icon.png` | 180×180 opaque PNG for iOS home screen. |
+| `og.png` | 1200×630 social share image (Open Graph / Twitter card), referenced in `src/app/layout.tsx`. Regenerate from `scripts/og/` (see its README). |
+| `ppic.png` | Portrait used in the About section and the JSON-LD `Person.image`. |
+| `_headers` | Cloudflare Pages response headers (copied to `out/` by the export): one-year `immutable` cache for the content-hashed `/_next/static/*`, one-day cache for the favicon set. HTML keeps the Pages default so deploys show up at once. |
+| `llms.txt` | Plain-language map of the site for LLM-based assistants and crawlers ([llmstxt.org](https://llmstxt.org)): who he is, section anchors, workshop / GitHub / homelab links, contact. Keep roles, dates and links in sync with About and the JSON-LD in `layout.tsx`. |
 
-## TODO
-
-The site currently lacks `og.png` (1200×630) and `apple-touch-icon.png` (180×180). Both are referenced by the OG / Twitter Card metadata and iOS home-screen pinning and should be added before launch:
-
-- `og.png` — 1200×630 PNG, used for LinkedIn/Twitter/Slack/Discord link previews. Without it, social shares render with no image.
-- `apple-touch-icon.png` — 180×180 PNG, used when an iOS user pins the site to their home screen.
-
-Both can be sourced from warisul.com if available, or designed bespoke. Until then, the relevant `metadata.openGraph.images` and `metadata.icons.apple` entries in `src/app/layout.tsx` are commented out so the build doesn't 404 them.
+The icon set is generated from `scripts/icons/` (see its README); `src/app/layout.tsx` `metadata.icons` references it. Icons are not content-hashed, so `_headers` caches them for one day.
