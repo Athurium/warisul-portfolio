@@ -4,6 +4,11 @@ All notable changes to warisul.com. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Role title updated from **Chief Visionary Officer** to **Chief Vision Officer** across the hero, About timeline, metadata, JSON-LD, `public/llms.txt`, OG share image and docs.
+
 ## [2.1.0] — 2026-11-10
 
 v2.1 puts the person back on the page, makes the site fast on phones, and
