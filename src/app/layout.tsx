@@ -32,12 +32,12 @@ const jetbrainsMono = JetBrains_Mono({
 const SITE_URL = "https://warisul.com";
 const TITLE = "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect";
 const DESCRIPTION =
-  "SM Warisul Alam Rafin is Chief Visionary Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
+  "SM Warisul Alam Rafin is Chief Vision Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
 const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  alt: "SM Warisul Alam Rafin — Chief Visionary Officer at Orpheus, founder of Athurium, AI architect",
+  alt: "SM Warisul Alam Rafin — Chief Vision Officer at Orpheus, founder of Athurium, AI architect",
 };
 
 export const metadata: Metadata = {
@@ -87,7 +87,7 @@ export const metadata: Metadata = {
   category: "technology",
   keywords: [
     "SM Warisul Alam Rafin",
-    "Chief Visionary Officer",
+    "Chief Vision Officer",
     "Orpheus",
     "Athurium",
     "AI architect",
@@ -143,9 +143,9 @@ const structuredData = {
         "@type": "ImageObject",
         url: SITE_URL + "/ppic.png",
       },
-      jobTitle: "Chief Visionary Officer",
+      jobTitle: "Chief Vision Officer",
       description:
-        "Chief Visionary Officer at Orpheus and founder of Athurium. A freelance full-stack developer and systems engineer since 2023, he started as a sysadmin and moved through DevOps to AI architecture.",
+        "Chief Vision Officer at Orpheus and founder of Athurium. A freelance full-stack developer and systems engineer since 2023, he started as a sysadmin and moved through DevOps to AI architecture.",
       worksFor: { "@id": ORPHEUS_ID },
       affiliation: { "@id": ATHURIUM_ID },
       hasOccupation: {
@@ -206,7 +206,7 @@ const structuredData = {
         },
         {
           "@type": "EmployeeRole",
-          roleName: "Chief Visionary Officer",
+          roleName: "Chief Vision Officer",
           startDate: "2026-11",
           employee: { "@id": PERSON_ID },
         },

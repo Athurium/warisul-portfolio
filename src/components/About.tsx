@@ -37,7 +37,7 @@ const JOBS: Job[] = [
     href: "https://orpheusit.com",
     kind: "a software & AI studio",
     roles: [
-      { title: "Chief Visionary Officer", start: ["Nov 2026", "2026-11"], ongoing: true },
+      { title: "Chief Vision Officer", start: ["Nov 2026", "2026-11"], ongoing: true },
       { title: "Director of the SaaS Department", start: ["Sep 2026", "2026-09"], end: ["Nov 2026", "2026-11"] },
       { title: "Senior Backend Developer", start: ["Jun 2026", "2026-06"], end: ["Sep 2026", "2026-09"] },
     ],

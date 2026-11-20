@@ -6,7 +6,7 @@ for the human-facing overview.
 
 ## What this is
 
-Single-page personal site of **SM Warisul Alam Rafin** (Chief Visionary
+Single-page personal site of **SM Warisul Alam Rafin** (Chief Vision
 Officer at Orpheus, founder of Athurium). Next.js 15 App Router with
 `output: "export"` (static, no server), React 19, TypeScript, GSAP +
 ScrollTrigger, Lenis (desktop only), plain CSS in `src/app/globals.css`.
@@ -82,7 +82,7 @@ build, or work in separate checkouts.
   and employer work is under NDA: don't describe client projects.
 - Visible name: **"SM Warisul A. Rafin"** (nav, footer, hero end state);
   full name **"SM Warisul Alam Rafin"** in the hero first view, metadata and
-  JSON-LD. Title: **"Chief Visionary Officer"** (CVO).
+  JSON-LD. Title: **"Chief Vision Officer"** (CVO).
 - English only (identifiers, classes, ids, comments). Section ids:
   `#hero #software #ai #websites #apps #game #how-it-works #about #contact`.
 - Menu and labels in sentence case. External links get `↗` and

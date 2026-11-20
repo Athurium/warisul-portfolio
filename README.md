@@ -1,6 +1,6 @@
 # portfolio-v2
 
-Personal site of **SM Warisul Alam Rafin** — Chief Visionary Officer at
+Personal site of **SM Warisul Alam Rafin** — Chief Vision Officer at
 Orpheus, founder of Athurium — live at **https://warisul.com**.
 
 A single page in the style of an architecture sketchbook: warm paper (or
@@ -70,7 +70,7 @@ the merge commit and publish the GitHub release from `CHANGELOG.md`.
   Orpheus · AI Architect", description, canonical `https://warisul.com/`,
   Open Graph + Twitter card with `/og.png` (1200×630), robots/googleBot,
   theme-color (light + dark), keywords.
-- **JSON-LD `@graph`**: `Person` (`#person`; jobTitle Chief Visionary
+- **JSON-LD `@graph`**: `Person` (`#person`; jobTitle Chief Vision
   Officer, `worksFor` Orpheus, `affiliation` Athurium, `knowsAbout`,
   `sameAs` GitHub / LinkedIn / blog, image `/ppic.png`), `Organization`
   Athurium (founder → person, `url` https://athurium.com/) and
@@ -89,7 +89,7 @@ the merge commit and publish the GitHub release from `CHANGELOG.md`.
 | # | Section | Component | Notes |
 |---|---|---|---|
 | — | Nav | `Nav.tsx` | brand top-left, section breadcrumb (short labels ≤ 680 px, hidden ≤ 400 px), theme toggle, full-screen menu |
-| 1 | Hero (`#hero`) | `Hero.tsx` | 160svh section with a sticky stage: the full name ("SM Warisul Alam Rafin") + a "Currently Chief Visionary Officer at Orpheus ↗" line, then on scroll the name glides into the nav brand ("lam" collapses to "A.") and the pitch ("Your idea. Your language. Your rules." + typed `//` line, subline and a "Browse the workshop ↗" link to projects.warisul.com) comes in |
+| 1 | Hero (`#hero`) | `Hero.tsx` | 160svh section with a sticky stage: the full name ("SM Warisul Alam Rafin") + a "Currently Chief Vision Officer at Orpheus ↗" line, then on scroll the name glides into the nav brand ("lam" collapses to "A.") and the pitch ("Your idea. Your language. Your rules." + typed `//` line, subline and a "Browse the workshop ↗" link to projects.warisul.com) comes in |
 | 2 | 01 Software (`#software`) | `SoftwareSolutions.tsx` | sticky-stage exploded view of an app's layers |
 | 3 | 02 AI (`#ai`) | `AiSolutions.tsx` | sticky-stage prompt → tokens, embeddings, attention, feed-forward, use-case cards |
 | 4 | 03 Websites (`#websites`) | `Websites.tsx` | client chat → code editor → browser mock whose sunrise scrubs night → morning |
