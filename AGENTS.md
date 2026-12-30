@@ -1,60 +1,84 @@
-# Warisul's Portfolio: start here
+# AGENTS.md
 
-This is **v3.0.0** of warisul.com, the personal site of SM Warisul Alam Rafin. Its codename is **Living Horizon**. This file is written so that an AI agent or a developer with no history can pick it up.
+Rules for coding agents working on **Warisul's Portfolio v3.0.0** (codename Living Horizon), the site that will replace the current warisul.com. For the stack, file structure, deployment plan and current status, read the [README](README.md) first.
 
-- **State:** the site builds from `src/` with Astro into `dist/`. `prototype/` stays as a reference until browser tests are added. The [README](README.md) has the stack, the file structure and the deployment plan.
-- **Source:** `src/` (`src/pages/index.astro`, `src/data/facts.js`, `src/engine/`, `src/styles/page.css`, `src/assets/`) and `public/`. Never edit `dist/` by hand.
-- **Reference prototype:** `prototype/index.html`, plus `qd_infer.js` and `qd_model.js` beside it. Leave `prototype/` unchanged.
-- **Not live:** warisul.com still runs the older design from the `prod` branch.
-- **Git:** don't commit, push, tag or deploy unless the owner asks.
+## Setup
 
-## What to read
-
-| You want to | Read |
-|---|---|
-| Know what the owner chose, rejected and why | [docs/decisions.md](docs/decisions.md) |
-| See every scene and what visitors can do | [docs/scenes.md](docs/scenes.md) |
-| Change the code, or find where something lives | [docs/code.md](docs/code.md) |
-| Check credits, licences, fonts and outside links | [docs/resources.md](docs/resources.md) |
-| Put it live, or know what is unfinished and untested | [docs/launch.md](docs/launch.md) |
-
-## Five-minute start
-
-For the Astro site:
+Use the Node version in `.node-version`. On the owner's server it is in `/opt/node-v26.15.1/bin`, and the system `node` is older, so put that folder first in `PATH`.
 
 ```bash
 npm ci
-npm run dev                      # then open http://localhost:4321
-npm run check                    # astro sync, tsc and Biome
-npm run build                    # static build into dist/
+npm run dev       # http://localhost:4321
+npm run check     # types, lint and formatting
+npm run build     # static site in dist/
+npm run format    # fix formatting
 ```
 
-For the reference prototype and its checks in `prototype/tools/` (which still check `prototype/`, not `dist/`):
+`npm run check` and `npm run build` must pass before you hand work back. GitHub runs both on every pull request.
 
-```bash
-python3 -m http.server 8000 -d prototype   # then open http://localhost:8000
-cd prototype/tools && npm ci               # once, for the prototype checks (Node 22 was used)
-npm run check                              # prototype/index.html matches prototype/src/, no script errors, QR reads
-```
+## Where things live
 
-`prototype/tools` `npm run check` takes about two minutes. If the optional `gl` package fails to install, that is fine: only `shot.js gl` needs it.
+| To change | Go to |
+|---|---|
+| Name, jobs, links, most texts | `src/data/facts.js` |
+| Other words, scrolling and controls | `src/engine/page.js` |
+| Scenes, camera and time of day | `src/engine/world.js` |
+| Styles | `src/styles/page.css` |
+| Page shell, head tags, script order | `src/pages/index.astro` |
 
-## Rules that keep the design intact
+[docs/code.md](docs/code.md) has the full map and explains how the animation works. Never edit `dist/`. `prototype/` is the original, kept only for comparison: don't change it.
+
+## Working rules
+
+- **Git:** the default branch is `release/v3.0.0`. Branch from it (`feat/…`, `fix/…`, `docs/…`, `build/…`), open a pull request back into it, and merge with a merge commit. Don't commit, push, merge, tag or deploy unless the owner asked for it.
+- **Leave alone:** `prod` is the live site, and `v2.x` keeps its current design.
+- **Packages:** pin exact versions and use the latest stable release. Don't add a dependency without asking. There is no UI framework, CSS framework or animation library, on purpose.
+- **Public text:** never write a bare `@name` in commits, issues or pull requests, because GitHub notifies whoever has that name. Put package names in backticks.
+- **Docs:** update them in the same pull request that makes them wrong.
+
+## Design rules
 
 1. One sheet of land becomes every scene. A new scene is a new shape for that sheet, not a new object with its own look.
 2. Every scene change is a morph. No cuts, except the short fade when a visitor jumps far with "See all".
-3. The page must stay smooth. The owner has complained about stutter before. `npm run cost` and `npm run smooth` in `prototype/tools/` test only `prototype/`, not `src/`; nothing tests the drawing code in `src/` automatically until browser tests are added, so check drawing changes by hand with `npm run dev`.
-4. The two ways of drawing must match: `gl.js` (graphics card) and `engine.js` (without one). Change both.
-5. The QR code is real and must read as `HTTPS://WARISUL.COM` at every size. `prototype/tools/` `npm run check` tests only `prototype/`, not `src/`; nothing tests `src/` automatically yet, so check it by hand with `npm run dev` (including scanning the QR code) until browser tests are added.
-6. Facts about the owner come from `src/data/facts.js` and `src/engine/page.js`. Don't invent clients, numbers or claims.
-7. These were rejected and should not come back: the pillar (or vase), the key, the four project cards, the "What I work with" list, and the particle blob in the conversation.
-8. Never add client names or details. Work is under NDA.
+3. The page must stay smooth. The owner has complained about stutter before.
+4. The two ways of drawing must match: `gl.js` (with a graphics card) and `engine.js` (without). Change both.
+5. The QR code is real. It must read as `HTTPS://WARISUL.COM` at every size.
+6. With reduced motion turned on, the page shows still pictures and jumps instead of gliding. Keep that working.
+7. The pillar (or vase), the key, the four project cards, the "What I work with" list and the particle blob were rejected. Don't bring them back.
+
+Ask the owner before changing how the page looks. [docs/decisions.md](docs/decisions.md) has what was chosen, what was rejected and why.
+
+## Content rules
+
+- Facts only, from the owner or `src/data/facts.js`. Don't invent clients, numbers, dates or claims.
+- Never add client names or project details. Made-up demo content must stay clearly made up, such as example.com.
+- The full name is "SM Warisul Alam Rafin", the short one is "SM Warisul A. Rafin", and the title is "Chief Vision Officer".
+- Write in plain English, with headings in sentence case.
+
+## Checking drawing changes
+
+Nothing tests the drawing code automatically yet. The tools in `prototype/tools/` load only `prototype/`, so they pass even when `src/` is broken. Until browser tests exist, check by hand with `npm run dev`:
+
+- the scenes you touched, at desktop and phone size
+- without the graphics card (add `#plain` to the address, then reload) and with reduced motion
+- the QR code, scanned from the screen with a phone. If you can't, say in the pull request that it wasn't scanned
+- speed (press P on the page), compared with before your change
 
 ## Known traps
 
-- `pos` is the story position, from 0 to 11. It is not the same as scroll distance. See [docs/code.md](docs/code.md).
-- The part called `many` sits inside position 1.999999 and has its own counter, `s.many`, from 0 to 1.
-- After position 2.765 all depth values are counted from a new start (`SPL` and `SHF` in `src/engine/world.js`).
-- The side blocks around the QR code shrink on purpose. Larger ones stop scanners from reading it.
-- The drawing game fails quietly if the two `qd_` files in `public/` are missing.
-- Job dates live in two places: `W.jobs` in `src/data/facts.js` and `JB` in `src/engine/world.js`.
+- **Types can pass without checking.** `tsc` skips `.astro` files unless the content mapper is registered in `tsconfig.json` and the command has `--runExternalCode`. Keep both. `astro check` doesn't support TypeScript 7.
+- **The dev server can keep running.** When an agent starts `astro dev`, it may go into the background by itself. Stop it when you finish.
+- **One build per folder at a time.** Use separate worktrees for parallel work.
+- **Script order matters.** The engine files share `window.W`, `window.ENG` and `window.WORLD`, and load in the order set in `index.astro`. Biome doesn't check them.
+- **Whitespace matters in `index.astro`.** `page.js` uses `firstChild` in places.
+- **Story position is not scroll distance.** `pos` runs from 0 to 11. The `many` part sits at position 1.999999 and has its own counter, `s.many`.
+- **Depth restarts.** After position 2.765, depth values count from a new start (`SPL` and `SHF` in `world.js`).
+- **The blocks beside the QR code shrink on purpose.** Larger ones stop scanners from reading it.
+- **The drawing game fails quietly** if the two `qd_` files are missing from `public/`.
+- **Job dates live in two places:** `W.jobs` in `facts.js` and `JB` in `world.js`.
+
+## More to read
+
+- [docs/scenes.md](docs/scenes.md): every scene and what visitors can do
+- [docs/resources.md](docs/resources.md): credits, licences and outside links
+- [docs/launch.md](docs/launch.md): what is untested or unfinished
