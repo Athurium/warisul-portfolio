@@ -15,22 +15,20 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 
 ## What the owner liked, so keep it
 
-| Kept | Since |
-|---|---|
-| The horizon through a whole day | v1 |
-| The countless little applications, "One craft. A thousand applications." | v2, brought back in v4 |
-| The QR code on the wall, filling the screen | v3, resized in v4, slowed down in v5 |
-| The redacted lines, "The client is ▇. We built ▇ for ▇." | first round |
-| The three-ink portrait | first round |
-| The bridge as the picture of how work goes | v5 |
-| The two lit piers for projects and homelab | v5 |
-| The About part | v5 |
+- The horizon through a whole day
+- The countless little applications, "One craft. A thousand applications."
+- The QR code on the wall, filling the screen
+- The redacted lines, "The client is ▇. We built ▇ for ▇."
+- The three-ink portrait
+- The bridge as the picture of how work goes
+- The two lit piers for projects and homelab
+- The About part
 
 ## What the owner rejected, so don't bring it back
 
 | Dropped | Why | Replaced by |
 |---|---|---|
-| Pillar (or vase) and key, in "how it works" | disliked in v4 | the bridge |
+| Pillar (or vase) and key, in "how it works" | the owner disliked them | the bridge |
 | Cards for four projects | the page should point to the projects site | the Workshop pier |
 | The list "What I work with" | same | nothing |
 | A rushed QR code | no time to scan it | a slow rise, a hold, a slow fall |
@@ -41,7 +39,7 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 
 ## Confidentiality wording
 
-**Status: written from the owner's brief, not yet confirmed by the owner.** Ask before launch. The text is `const NDA` in `v6/src/page.html`.
+**Status: written from the owner's brief, not yet confirmed by the owner.** Ask before launch. The text is `const NDA` in `prototype/src/page.html`.
 
 - **Direct clients:** "When you hire me directly, outside my regular workplace, I personally guarantee strict confidentiality."
 - **Enterprise:** "Most of my work with major enterprise clients, who put privacy first, stays protected under NDAs."
@@ -51,7 +49,7 @@ What the owner asked for: a personal guarantee when clients engage directly, NDA
 
 ## Design choices made along the way
 
-- **No framework.** The page is one canvas and a small amount of HTML. A framework would add weight and nothing else.
+- **No UI framework in the browser.** The page is one canvas and a small amount of HTML. Astro builds the files, but React, Vue or Svelte would add weight and nothing else.
 - **Dots, not smooth shading.** Everything is printed as coarse dots in eight inks that change with the hour. This gives the page its look and keeps it fast.
 - **Words are real text.** Only the pictures are on the canvas, so words can be selected and read aloud.
 - **The visitor's line stays.** The hills drawn at the start return in the board, the shores, the drawing on the phone and the last sunrise.
