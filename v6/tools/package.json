@@ -1,0 +1,18 @@
+{
+  "name": "living-horizon-6-checks",
+  "private": true,
+  "description": "Checks for Living horizon 6. The page itself needs none of this.",
+  "scripts": {
+    "build": "python3 build.py",
+    "check": "python3 build.py --check && node check.js && node qr.js",
+    "smooth": "node smooth.js",
+    "cost": "node cost.js"
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0",
+    "jsqr": "1.4.0"
+  },
+  "optionalDependencies": {
+    "gl": "10.0.0-rc.4"
+  }
+}
