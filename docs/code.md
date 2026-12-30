@@ -58,3 +58,21 @@ The code is written tightly, with short names and long lines, and with plain com
 | Length of a part | the number in its `act('id', height, …)` in `src/page.html` |
 | Inks through the day | `HOURS` in `src/engine.js` |
 | What the QR code says | the code rows in `src/many.js`. It is a version 1-M code (21 by 21), made for `HTTPS://WARISUL.COM` |
+| Page title, fonts, head tags | `tools/build.py` |
+
+## Checks
+
+Run from `v6/tools`, after `npm ci`.
+
+| Command | What it does |
+|---|---|
+| `npm run check` | `index.html` matches `src/`; the page runs at 1280, 390 and with reduced motion, and the main controls are pressed; the QR code is read back at four sizes and four moments |
+| `npm run smooth` | Walks the page and lists slow pictures and sudden jumps. Takes a few minutes. Lists some fast but intended movements too |
+| `npm run cost` | The page's own work per picture. Reference: middle 1.5 ms, 95% 3.8 ms, worst 14.5 ms |
+| `node shot.js cpu out.png 480 300 1 2 6.5 6.9` | Pictures of positions, without a browser: size, scale, columns, positions. Add `,many=.5` or any other state |
+| `xvfb-run -a node shot.js gl …` | The same through WebGL. Needs `gl` and `xvfb` |
+| `node snap.js dir 390 844 a~6.5 b~9.2`, then `python3 snap.py dir out.png 4 .5` | Lays out words and picture together without a browser. Make `dir` first, and run `pip install -r requirements.txt` |
+
+`snap.py` is a rough stand-in for a browser. Ignore these in its pictures: the dial line as a black shape, hero letters on top of each other, an empty portrait, and a missing browser frame. It needs the fonts installed on the machine.
+
+**In a real browser** the console has `HZ`. `scrollTo(0, HZ.y(6.5))` goes to a position, `scrollTo(0, HZ.y(1, .6))` into the thousand, `HZ.tell()` prints the speed, `HZ.cpu` says whether the graphics card is off.
