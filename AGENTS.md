@@ -2,7 +2,7 @@
 
 This is **v3.0.0** of warisul.com, the personal site of SM Warisul Alam Rafin. Its codename is **Living Horizon**. This file is written so that an AI agent or a developer with no history can pick it up.
 
-- **State:** the design works as a prototype. The Astro site is planned and not built yet. The [README](README.md) has the stack, the file structure and the deployment plan.
+- **State:** the design works as a prototype in `prototype/`. The Astro scaffold is set up with a placeholder page, checks and CI; the site itself is not migrated yet. The [README](README.md) has the stack, the file structure and the deployment plan.
 - **The prototype:** `prototype/index.html`, plus `qd_infer.js` and `qd_model.js` beside it.
 - **Its source:** `prototype/src/`. Never edit `prototype/index.html` by hand, because it is built from `src/`.
 - **Not live:** warisul.com still runs the older design from the `prod` branch.
@@ -19,6 +19,17 @@ This is **v3.0.0** of warisul.com, the personal site of SM Warisul Alam Rafin. I
 | Put it live, or know what is unfinished and untested | [docs/launch.md](docs/launch.md) |
 
 ## Five-minute start
+
+For the Astro site:
+
+```bash
+npm ci
+npm run dev                      # then open http://localhost:4321
+npm run check                    # astro sync, tsc and Biome
+npm run build                    # static build into dist/
+```
+
+For the prototype:
 
 ```bash
 cd prototype

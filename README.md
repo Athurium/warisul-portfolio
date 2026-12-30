@@ -10,7 +10,16 @@ One sheet of land carries the whole page. It starts at 5:40 in the morning, fold
 
 ## Status
 
-**In development.** The design works as a prototype in `prototype/`. The Astro site described below is planned and not built yet.
+**In development.** The design works as a prototype in `prototype/`. The Astro scaffold is set up with a placeholder page, checks and CI; the site itself is not migrated yet.
+
+To run the Astro site:
+
+```bash
+npm ci
+npm run dev        # local server
+npm run check      # types, lint and formatting
+npm run build      # static build into dist/
+```
 
 To see the prototype:
 
