@@ -268,3 +268,33 @@ for(let l=LAY-1;l>=0;l--){const z=LZ(l);if(z<G.e[2]-1)continue;const on=cl(1-Mat
 if(l%1===0){const c=on>.2?4:2;for(const[a,b]of[[[-7,.5],[-7,7.6]],[[-7,7.6],[7,7.6]],[[7,7.6],[7,.5]]])G.line(a[0],a[1],z,b[0],b[1],z,c,on>.2?6:3,on>.2?lw+1:1)}}}
 if(p>.7){const GZ0=301,g=R(p,.8,.975)*5,j=Math.min(4,g|0),u=p<.8?0:g>=5?1:g-j,done=g>=5?5:j;
 const rx=i=>-4.3+i*.84;for(let i=0;i<9;i++)col(i,rx(i),GZ0-4,1,.42);for(let i=0;i<done;i++){grp(rx(9+i),.45,GZ0-4,0);const ne=i===done-1&&g<5?back(R(u,0,.12)):1;for(let c=0;c<6;c++)B(box,0,c*.29+.14,0,.2*ne,.12,.16,4,-1.5+c*.5)}
+grp(0,.4,GZ0,0);if(p>.78)CAND[j].forEach((v,i)=>{const e=sm(R(u,.05+i*.05,.3+i*.05)),h=v/100*5.6*e*(i?1-S(u,.5,.7):1);if(h<.02)return;const x=(i-1)*2.5+.4,w=!i&&u>.42;B(box,x,h/2,0,.8,h/2,.8,w?4:i?3:1,w?-1:0);B(box,x,.05,0,1,.06,1,6,1);tag('c'+i,x,h+.35,0)});
+if(u>.6&&u<1){const v=S(u,.6,.96),A=[-2.1,CAND[j][0]/100*5.6+.4,GZ0],C=[rx(9+j),1.6,GZ0-4];for(let k=0;k<6;k++){const w=Math.max(0,v-k*.04);G.dot(L(A[0],C[0],w),L(A[1],C[1],w)+Math.sin(w*3.14)*2.2,L(A[2],C[2],w),.2-k*.02,4,7-k)}}}};
+/* ---------- 3 web: built inside the window, a plan outside it. Everything faces the eye, which looks along x. */
+const HX=11,HOUSE=350,ST=i=>372+i*14.5;
+const win=(x,y,z,w,h,m=4,a=0)=>B(box,x,y,z,w,h,.04,m,a,1);
+const tree=(x,z,h,k=1)=>{B(cyl,x,h*.25,z,.1,h*.25,.1,6,1,k);B(ball,x,h*.7,z,h*.3,h*.36,h*.3,0,-.4,k)};
+/* local x runs along the street, local z toward the eye is minus */
+const street=(z)=>grp(HX,.35,z,1.5708);
+const BLD=[
+u=>{B(box,0,2.6*u,0,1.7,2.6*u,1.6,3,0,1);B(roof,0,5.2*u+.9,0,1.75,.9,1.75,1,0,1);for(let f=0;f<4;f++)for(let i=-1;i<2;i++)if(f||i)win(i*1,(.9+f*1.2)*u,-1.63,.26,.38);B(box,0,.75,-1.64,.36,.75,.05,1,-.4,1);B(box,1.1,6.4*u,.3,.22,.7,.22,2,0,1);B(box,-3,1.7*u,.3,1.2,1.7*u,1.4,0,1,1);win(-3,1.9*u,-1.13,.7,.4);tree(3.4,-1,2.6)},
+u=>{B(box,-3,1.3*u,0,1,1.3*u,3,3,0,1);B(box,3,1.3*u,0,1,1.3*u,3,3,0,1);B(box,0,1.3*u,2,2,1.3*u,1,3,-.3,1);for(const q of[-3,3]){B(box,q,2.7*u,0,1.15,.12,3.15,2,0,1);win(q,1.4*u,-3.03,.55,.55)}B(box,0,2.7*u,2,2.1,.12,1.1,2,0,1);for(let i=-1;i<2;i++)win(i*1.2,1.3*u,.96,.4,.7);tree(0,-.6,3);B(box,0,.04,-1,1.9,.05,1.9,0,1,1)},
+u=>{B(box,0,4.2*u,0,2,4.2*u,2,2,0,1);for(let f=0;f<8;f++)for(let i=0;i<4;i++)win(-1.45+i*.97,(.8+f*.98)*u,-2.03,.36,.34,(f*3+i*5)%7<4?4:3,(f+i)%3-1);B(box,0,8.5*u,0,2.15,.12,2.15,3,0,1);B(box,.6,9.1*u,.3,.6,.5,.6,3,0,1);B(cyl,-1,9.8*u,0,.05,1.2,.05,6,1,1);B(box,3.4,1*u,0,1.4,1*u,1.7,3,0,1);win(3.4,1*u,-1.73,1,.5)},
+u=>{B(box,0,1.7*u,0,4.6,1.7*u,2.4,0,.6,1);for(let i=0;i<4;i++)G.solid(roof,...pt(-3.45+i*2.3,3.4*u+.5,0),oa+1.5708,2.4,.5,1.15,i%2?1:3,0,1);B(box,-1.6,1.2,-2.43,1.1,1.2,.05,1,-.3,1);B(box,2,1.2,-2.43,1.1,1.2,.05,6,1.5,1);for(let i=0;i<5;i++)win(-3.8+i*1.9,2.8*u,-2.43,.6,.25);B(box,4.9,.45,-3,.5,.45,.5,1,0,1);B(box,4.1,.35,-3.2,.35,.35,.35,3,0,1)},
+u=>{for(const[x,h,w]of[[-3.6,1.7,1.5],[0,2.7,1.4],[3.6,2.1,1.5]]){B(box,x,h*u,0,w,h*u,1.8,3,0,1);B(box,x,2*h*u+.1,0,w+.12,.12,1.92,x?2:1,0,1);for(let f=0;f<Math.round(h*1.4);f++)for(let i=-1;i<2;i++)win(x+i*.85,(.8+f*1.2)*u,-1.83,.26,.36,(f+i+x|0)%3?4:3)}B(box,-1.9,1.6*u,0,.4,.35,.7,2,1,1);B(box,1.9,1.6*u,0,.4,.35,.7,2,1,1);tree(-6,-1.4,2.4);tree(6,-1.2,2.8);tree(1.9,-2.8,1.9)}];
+const web=(p,s)=>{if(p<.1||p>1.12)return;const u=R(p,.46,.6);street(HOUSE);const f=(a,b)=>back(R(u,a,b)),dn=(a,b)=>(1-sm(R(u,a,b)))*7;
+if(u>.02)B(box,0,-.05,0,5,.16*f(.02,.14),3.4,6,2,1);
+if(u>.1)B(box,-.8,1.4*f(.1,.28),0,3,1.4*f(.1,.28),2,3,0,1);
+if(u>.24)B(box,2.9,1*f(.24,.36),.3,1.1,1*f(.24,.36),1.6,2,.4,1);
+if(u>.34)B(roof,-.8,3.8+dn(.34,.5),0,3.4,1.05,2.5,1,0,1);
+if(u>.4)B(box,2.9,2.15+dn(.4,.54),.3,1.3,.12,1.8,3,0,1);
+if(u>.5)B(box,.9,4.7+dn(.5,.6),.6,.28,.8,.28,3,-1,1);
+if(u>.55)[-2.7,-1.2].forEach((x,i)=>R(u,.55+i*.06,.6+i*.06)>0&&win(x,1.55,-2.04,.5,.62));
+if(u>.7)B(box,.9,.95*f(.7,.8),-2.05,.45,.95*f(.7,.8),.05,1,-.4,1);if(u>.72)win(2.9,1.1,-1.34,.7,.5);
+if(u>.8){tree(-5.6,-1,3*f(.8,.92));tree(5.6,.4,2.4*f(.85,1));for(let i=0;i<5;i++)B(box,.9+(i%2)*.1,.03,-2.8-i*.8,.5*f(.8+i*.03,.9+i*.02),.04,.3,3,1,1)}
+if(u>.4)for(let i=0;i<5;i++){street(ST(i));BLD[i](back(R(p,.56+i*.02,.66+i*.02)))}};
+/* ---------- 4 apps: over the bay */
+const apps=(p,s)=>{if(p<-.15||p>1.6)return;const t=s.t,dead=s.off||0;
+/* a mast on a rock */grp(9.5,-.2,474,0);B(taper,0,.6,0,3,.8,2.4,0,-1);B(taper,0,4.4,0,.5,3.6,.5,3,-1);for(let i=0;i<4;i++)B(box,0,2+i*1.7,0,.62-i*.07,.07,.62-i*.07,1);B(ball,0,8.3,0,.3,.3,.3,dead>.5?6:4,dead>.5?1:1);if(dead<.5&&p>-.05&&p<1.05)for(let r=0;r<3;r++){const q=(t*.0005+r/3)%1,n=26;for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,d=q*5;G.line(9.5+Math.cos(a)*d,8.3+Math.sin(a)*d*.8,474,9.5+Math.cos(b)*d,8.3+Math.sin(b)*d*.8,474,4,6-q*4,1)}}
+/* the plane that brings a message */const f=s.bits.plane??R(p,.2,.31);if(f>0&&f<1){const q=sm(f),x=L(-17,(s.pz||0)*1,q)+Math.sin(q*6)*2.4*(1-q),y=L(9.5,5.2,q)+Math.sin(q*9)*1.3*(1-q),z=L(500,452,q);const w=.5,d=.34;for(const sd of[-1,1]){for(let i=0;i<5;i++)G.solid(box,x+sd*i*.13,y+i*.07,z+i*.16,.2,.08,.03,.62-i*.11,i?3:1,1)}for(let i=1;i<14;i++){const v=Math.max(0,q-i*.018);if(i%2)G.dot(L(-17,(s.pz||0),v)+Math.sin(v*6)*2.4*(1-v),L(9.5,5.2,v)+Math.sin(v*9)*1.3*(1-v),L(500,452,v),.05,4,4)}}
+/* the crate that the camera reads */const c=S(p,.46,.56)*(1-S(p,.72,.78));if(c>0){grp(s.px||0,4.25+(1-back(c))*-7,453,0);B(box,0,0,.8,1.25,1.25,.8,3,.6);for(let j=0;j<11;j++)for(let i=0;i<11;i++){const f=(a,b)=>a<4&&b<4?(a<3&&b<3?(a===1&&b===1?2:1):0):-1,q=Math.max(f(i,j),f(10-i,j),f(i,10-j)),on=q<0?hash(i,j+3)>.5:q>0;if(on)B(box,-1.05+i*.21,1.05-j*.21,-.02,.107,.107,.04,q===2?1:6,-1.4)}B(box,0,-1.4,.8,1.7,.14,1.2,0,-1);B(taper,0,-3,.8,1.6,1.5,1.2,0,-1.5)}
