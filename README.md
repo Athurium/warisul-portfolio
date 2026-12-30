@@ -62,3 +62,35 @@ package.json  .node-version  .gitignore  AGENTS.md  README.md  CHANGELOG.md
 ```
 
 `prototype/` holds the working design today. Its code moves into `src/`, and the folder goes once the new build matches it in browser tests.
+
+## Deployment
+
+The site will run on **Cloudflare Workers** as static files. The current site stays on Cloudflare Pages (project `portfolio-v2`, branch `prod`) until launch.
+
+| Setting | Value |
+|---|---|
+| Build command | `npm run build` |
+| Output folder | `dist/`, set in `wrangler.jsonc` |
+| Deploy command | `npx wrangler deploy` |
+| Node version | read from `.node-version` |
+| Cache headers | `public/_headers` |
+
+### Before launch
+
+1. Exclude `release/v3.0.0` from preview builds in the Pages project, which is set up for the current site.
+2. Create a Worker, connect this repo and set its production branch to `release/v3.0.0`. It gets a `workers.dev` address, separate from warisul.com.
+3. Leave preview builds for other branches off for now. `prod` and `v2.x` hold the current site, which isn't set up for Workers.
+4. Keep the `workers.dev` address out of search results.
+5. Work through the [launch list](docs/launch.md) on real devices.
+
+### Launch
+
+1. Turn off automatic production builds in the Pages project.
+2. Merge `release/v3.0.0` into `prod` by pull request, and set the Worker's production branch to `prod`.
+3. Move `warisul.com` from the Pages project to the Worker. Cloudflare needs the old DNS record removed first, so expect a short gap.
+4. Check that `www.warisul.com` still redirects, and that Email Address Obfuscation is still off.
+5. Tag `v3.0.0` and publish the release from the changelog.
+
+### Rollback
+
+Move `warisul.com` back to the Pages project, which keeps its last build. Don't delete that project until the new site has proven itself.
