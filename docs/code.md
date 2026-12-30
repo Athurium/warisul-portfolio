@@ -6,12 +6,22 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 
 | File | What it holds |
 |---|---|
-| `src/pages/index.astro` | The page shell, head tags, fonts, and the script and style load order |
-| `src/pages/404.astro` | The 404 page shell, head tags, fonts, and the script and style load order |
+| `src/pages/index.astro` | The page shell, style and script load order, and the `<noscript>` rule for the readable fallback |
+| `src/pages/404.astro` | The 404 page shell, title, `noindex`, styles and script load order |
+| `src/layouts/Base.astro` | Shared head: title, description, canonical, Open Graph and Twitter tags, icons, `theme-color`, inlined `fonts.css` and JSON-LD (or bare `noindex` head for 404) |
+| `src/components/Readable.astro` | The main text in `<main>` when scripts are off, built from `facts.js`; `page.js` replaces it when scripts run |
+| `src/lib/facts.ts` | Reads `src/data/facts.js` at build time (`globalThis.W`) without editing the file |
+| `src/lib/seo.ts` | Title, description, share image, keywords and the JSON-LD `@graph`; career dates are derived from `facts.js` |
+| `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` | Generated `/robots.txt` and `/sitemap.xml` endpoints |
+| `public/fonts/` | Self-hosted Latin `.woff2` files: Instrument Serif regular and italic, Inter and JetBrains Mono variable |
+| `public/llms.txt`, `public/_headers` | Assistant summary and Cloudflare cache headers, copied into `dist/` |
+| `public/favicon.*`, `public/apple-touch-icon.png`, `public/og.png`, `public/ppic.png` | Icons, share image and portrait URL, copied from the current site |
 | `public/qd_infer.js`, `public/qd_model.js` | The drawing network and its weights, loaded only when someone draws |
 | `src/data/facts.js` | Facts (`globalThis.W`: name, jobs, links, texts) |
 | `src/engine/kit.js` | Small helpers, `Pad` (drawing game) and `Letter` (message) |
 | `src/assets/me.webp` | The portrait, put into `window.ME` as a data URI by the build |
+| `src/styles/fonts.css` | `@font-face` rules with `font-display: swap`, inlined into every page |
+| `src/styles/readable.css` | Layout for the readable fallback; hidden when scripts run |
 | `src/styles/page.css` | Page styles |
 | `src/styles/404.css` | 404 page styles |
 | `src/engine/page.js` | Words, scrolling, all controls. The largest file |
@@ -24,7 +34,7 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/404/page.js` | 404 page words, controls, spin weight and end timing |
 | `src/404/world.js` | 404 page scene: hours, ground, things, five places, searchers, unrolling, flock |
 | `src/404/engine.js` | 404 page drawing: an extended, separate copy of `src/engine/engine.js` |
-| `tests/` | Playwright browser tests against `dist/`, including `not-found.spec.ts` for the 404 page |
+| `tests/` | Playwright browser tests against `dist/`, including `not-found.spec.ts` for the 404 page and `seo-and-fonts.spec.ts` for readable HTML, metadata and fonts |
 | `scripts/` | Non-browser engine checks (`cost.js`, `smooth.js`, `qr.js`) |
 
 The code is written tightly, with short names and long lines, and with plain comments above each idea. The engine files have no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `src/pages/index.astro`: facts, kit, portrait, engine, many, gl, isles, span, world, page.
@@ -79,8 +89,12 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 | 404 page words and controls | `src/404/page.js` |
 | 404 page world, places and ending | `src/404/world.js` (keep `DEF` and `land` in step with the opening hills of the main page) |
 | 404 page styles | `src/styles/404.css` |
-| 404 page head tags | `src/pages/404.astro` |
-| Page title, fonts, head tags | `src/pages/index.astro` |
+| 404 page title and `noindex` | `Base` props in `src/pages/404.astro` |
+| Page title, description, share image, keywords, JSON-LD | `src/lib/seo.ts` and `src/layouts/Base.astro` |
+| Fonts | `src/styles/fonts.css` and `public/fonts/` |
+| Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |
+| `robots.txt`, `sitemap.xml` | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` |
+| `llms.txt`, cache headers | `public/llms.txt`, `public/_headers` |
 
 ## Checks
 
@@ -90,7 +104,7 @@ Run `npm run check`, `npm run build`, and the test and engine check commands fro
 |---|---|
 | `npm run check` | Type checks `.astro` and TS/JS files and runs Biome lint and formatting |
 | `npm run build` | Builds the static site into `dist/` |
-| `npm test` | Runs Playwright Chromium tests against `dist/` at desktop (`1280x800`) and phone (`390x844` with touch), `#plain`, reduced motion, controls, drawing, the 404 page and QR code |
+| `npm test` | Runs Playwright Chromium tests against `dist/` at desktop (`1280x800`) and phone (`390x844` with touch), `#plain`, reduced motion, controls, drawing, the 404 page, readable HTML without scripts, metadata, self-hosted fonts and QR code |
 | `npm run qr` | Renders the QR wall via `ENG.make` at four sizes and four positions and verifies `jsqr` reads `HTTPS://WARISUL.COM` |
 | `npm run cost` | Measures the page's own CPU work per frame on a stubbed WebGL path |
 | `npm run smooth` | Walks the page on the CPU path and lists slow frames, sheet jumps and label jumps |

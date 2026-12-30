@@ -24,12 +24,16 @@ npm run format    # fix formatting
 | Other words, scrolling and controls | `src/engine/page.js` |
 | Scenes, camera and time of day | `src/engine/world.js` |
 | Styles | `src/styles/page.css` |
-| Page shell, head tags, script order | `src/pages/index.astro` |
+| Page shell and script order | `src/pages/index.astro` |
+| Shared head tags, share image, fonts CSS, JSON-LD | `src/layouts/Base.astro` and `src/lib/seo.ts` |
+| Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |
+| Self-hosted fonts | `src/styles/fonts.css` and `public/fonts/` |
+| `robots.txt`, `sitemap.xml`, `llms.txt`, cache headers | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `public/llms.txt`, `public/_headers` |
 | 404 page words and controls | `src/404/page.js` |
 | 404 page scenes, places and ending | `src/404/world.js` |
 | 404 page drawing | `src/404/engine.js` |
 | 404 page styles | `src/styles/404.css` |
-| 404 page shell and head tags | `src/pages/404.astro` |
+| 404 page shell, title and script order | `src/pages/404.astro` |
 
 The 404 page ("The little world") is kept apart from the main page. `src/404/engine.js` is intentionally a separate copy of `src/engine/engine.js` (not shared): it has additions the main page does not use, such as a separate sky-glow height (`hc`), a fading crescent moon, staggered water glints, `G.stars`, and stars drawn with `TR`. Sharing one file would change the main page. The 404 page's design is locked; the files in `src/404/` and `src/styles/404.css` are verbatim copies and are excluded from Biome.
 
@@ -85,6 +89,8 @@ A person still needs to check:
 - **The dev server can keep running.** When an agent starts `astro dev`, it may go into the background by itself. Stop it when you finish.
 - **One build per folder at a time.** Use separate worktrees for parallel work.
 - **Script order matters.** The engine files share `window.W`, `window.ENG` and `window.WORLD`, and load in the order set in `index.astro`. Biome doesn't check them. The 404 page loads `engine`, `world`, `page` in that order from `src/pages/404.astro`.
+- **The readable fallback is replaced at runtime.** `src/components/Readable.astro` fills `<main>` with text for visitors without scripts, built from `facts.js`; `src/engine/page.js` replaces `<main>` when scripts run. Keep the fallback out of the engine's IDs and don't add anything to `<main>` the engine needs.
+- **Fonts and copied assets are verbatim.** `public/fonts/` holds the four `.woff2` files; `src/styles/fonts.css` declares them and is inlined into every page (no Google Fonts links). The files in `public/` copied from the current site (`favicon.svg`, icons, `og.png`, `ppic.png`) should not be reformatted; `public/*.svg` is excluded from Biome.
 - **The 404 ending matches the opening hills.** If the opening hills of the main page change, change `DEF` and `land` in `src/404/world.js` too, or the flock at the end of the 404 page no longer matches the main page.
 - **Whitespace matters in `index.astro`.** `page.js` uses `firstChild` in places.
 - **Story position is not scroll distance.** `pos` runs from 0 to 11. The `many` part sits at position 1.999999 and has its own counter, `s.many`.

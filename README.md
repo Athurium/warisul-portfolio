@@ -39,7 +39,7 @@ npm run smooth     # slow frame and jump scan
 | `jsqr` | 1.4.0 | Checks that the QR code still scans |
 | `wrangler` | 4.177.0 | Previews and deploys on Cloudflare Workers |
 
-The animation is plain JavaScript on a canvas, with its own scrolling. There is no UI framework, CSS framework or animation library, and no Cloudflare adapter, because the site is fully static.
+The animation is plain JavaScript on a canvas, with its own scrolling. The fonts are self-hosted from `public/fonts/` (no Google Fonts requests), and the main text is in the HTML so it reads without JavaScript. There is no UI framework, CSS framework or animation library, and no Cloudflare adapter, because the site is fully static.
 
 Type checking runs with `npx tsc --noEmit --runExternalCode`. The content mapper must also be registered in `tsconfig.json`. Without that, the command passes and skips `.astro` files.
 
@@ -50,19 +50,20 @@ The target layout:
 ```text
 src/
   pages/
-    index.astro          the page
+    index.astro          the page shell and script order
     404.astro            not-found page ("The little world")
-    robots.txt.ts        for search engines
-    sitemap.xml.ts       for search engines
-  layouts/Base.astro     head tags, share image, structured data
-  components/            readable text for each section, contact form
+    robots.txt.ts        /robots.txt
+    sitemap.xml.ts       /sitemap.xml
+  layouts/Base.astro     head tags, share image, icons, fonts CSS, JSON-LD
+  components/            Readable.astro: main text shown when scripts are off
   data/facts.js          name, jobs, links and texts, all in one place
+  lib/                   facts reader and SEO/JSON-LD data, used at build time
   engine/                the animation: kit, engine, many, gl, isles, span, world, page
   404/                   the 404 page: engine, world, page
-  styles/                page styles (page.css, 404.css)
-  assets/                portrait and font files
-public/                  copied as is: icons, share image, llms.txt, _headers, drawing model
-tests/                   browser tests (including not-found.spec.ts) and the QR code check
+  styles/                page.css, 404.css, fonts.css, readable.css
+  assets/                portrait (me.webp)
+public/                  copied as is: fonts/, icons, og.png, ppic.png, llms.txt, _headers, drawing model
+tests/                   browser tests (not-found.spec.ts, seo-and-fonts.spec.ts) and the QR code check
 scripts/                 speed, smoothness and QR checks
 docs/                    decisions, scenes, code notes, launch list
 astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.ts
