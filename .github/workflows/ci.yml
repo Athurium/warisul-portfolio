@@ -43,12 +43,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: desktop-top
-            args: tests/controls-top.spec.ts --project=desktop
-          - name: desktop-sections
-            args: tests/controls-sections.spec.ts tests/drawing.spec.ts --project=desktop
-          - name: desktop-modes-qr
-            args: tests/modes.spec.ts tests/qr.spec.ts --project=desktop
+          - name: desktop-1
+            args: --project=desktop --shard=1/3
+          - name: desktop-2
+            args: --project=desktop --shard=2/3
+          - name: desktop-3
+            args: --project=desktop --shard=3/3
           - name: phone
             args: --project=phone
     steps:

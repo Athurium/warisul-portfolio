@@ -1,6 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import jsQR from "jsqr";
-import { goToPos, trackErrors, waitForReady } from "./helpers";
+import {
+  assertWebglActive,
+  goToPos,
+  trackErrors,
+  waitForReady,
+} from "./helpers";
 
 async function readQrFromPage(page: Page): Promise<string | null> {
   const png = await page.screenshot();
@@ -37,6 +42,7 @@ test.describe("QR code", () => {
     const tracker = trackErrors(page);
     await page.goto("/");
     await waitForReady(page, tracker);
+    await assertWebglActive(page);
     await goToPos(page, 4.54);
 
     await page.waitForFunction(() => {

@@ -91,6 +91,10 @@ test.describe("section controls", () => {
     await mapTab.click();
     await expect(mapTab).toHaveClass(/\bon\b/, { timeout: 15_000 });
     await expect(page.locator("#here")).toBeVisible({ timeout: 15_000 });
+    // Settle where the tab click jumps (pos 4.81) before reading the pin geometry.
+    await goToPos(page, 4.81);
+    const hr1Before = await page.locator("#hr1").textContent();
+    expect(hr1Before).toBe("Delivery is 6 streets away");
     const scrBox = await page.locator("#scr").boundingBox();
     expect(scrBox).not.toBeNull();
     if (scrBox) {
@@ -98,6 +102,7 @@ test.describe("section controls", () => {
         scrBox.x + scrBox.width * 0.8,
         scrBox.y + scrBox.height * 0.25,
       );
+      await expect(page.locator("#hr1")).not.toHaveText(hr1Before ?? "");
       await expect(page.locator("#hr1")).toHaveText(
         /^Delivery is \d+ streets? away$/,
       );
@@ -110,9 +115,10 @@ test.describe("section controls", () => {
     await expect(page.locator('#rl button[data-a="3"]')).toHaveClass(/\bon\b/);
     await expect(page.locator("#ans li").nth(3)).toContainText("AI assistants");
 
-    // Phone Push demo
-    await goToPos(page, 4.35);
+    // Phone Push demo (at 4.38 it is past the 0.365 auto-show window, so only the tap shows it)
+    await goToPos(page, 4.38);
     await expect(page.locator('.cb[data-j="0"]')).toBeVisible();
+    await expect(page.locator(".pus")).toBeHidden();
     await page.locator('.cb[data-j="0"]').click();
     await expect(page.locator(".pus")).toBeVisible();
     await expect(page.locator(".pus")).toContainText("Order 1043 is in");
@@ -173,8 +179,11 @@ test.describe("section controls", () => {
       "true",
     );
 
-    // Handover boats (at 6.92 so boat 3 completes within a few frames)
+    // Handover boats (at 6.92 boats 0 and 1 have arrived; boat 2 is still on its way)
     await goToPos(page, 6.92);
+    await expect(page.locator('#hv button[data-h="2"] span')).toHaveText(
+      "On its way",
+    );
     for (const idx of [0, 1, 2]) {
       await page.locator(`#hv button[data-h="${idx}"]`).click();
       await expect(page.locator(`#hv button[data-h="${idx}"] span`)).toHaveText(

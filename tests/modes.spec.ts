@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   assertNoHorizontalOverflow,
+  assertWebglActive,
   goToPos,
   trackErrors,
   waitForReady,
@@ -55,6 +56,7 @@ test.describe("sections, stops, and modes", () => {
     const tracker = trackErrors(page);
     await page.goto("/");
     await waitForReady(page, tracker);
+    await assertWebglActive(page);
 
     for (const id of SECTIONS) {
       await expect(page.locator(`main > section#${id}`)).toHaveCount(1);
@@ -113,6 +115,7 @@ test.describe("sections, stops, and modes", () => {
 
     await page.goto("/");
     await waitForReady(page, tracker);
+    await assertWebglActive(page);
 
     for (const stop of STOPS) {
       await goToPos(page, stop.pos, stop.many ?? 0);

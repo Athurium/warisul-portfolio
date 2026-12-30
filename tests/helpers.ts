@@ -64,6 +64,20 @@ export async function waitForReady(
   ]);
 }
 
+export async function assertWebglActive(page: Page): Promise<void> {
+  const state = await page.evaluate(() => {
+    const w = window as unknown as {
+      HZ: { cpu: boolean };
+      ENG: { why?: string };
+    };
+    return { cpu: w.HZ.cpu, why: w.ENG.why };
+  });
+  expect(state.why, "WebGL shader setup failed").toBeUndefined();
+  expect(state.cpu, "Expected WebGL rendering, not the CPU fallback").toBe(
+    false,
+  );
+}
+
 export async function goToPos(
   page: Page,
   pos: number,

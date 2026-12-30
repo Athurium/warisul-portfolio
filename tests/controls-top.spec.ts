@@ -84,7 +84,7 @@ test.describe("top controls and dialogs", () => {
     await page.keyboard.press("p");
     await expect(page.locator("#pace")).toBeVisible();
     await expect(page.locator("#pace")).toContainText(
-      /Horizon, (with|without) the graphics card/,
+      "Horizon, with the graphics card",
     );
     await expect(page.locator("#pace")).toContainText("worst ms");
     await page.locator("#pace button[data-x]").click();
