@@ -1,6 +1,6 @@
 # Warisul's Portfolio
 
-**v3.0.0 · Codename: Living Horizon**
+**v3.0.0 · Codename: Horizon**
 
 The personal site of SM Warisul Alam Rafin, Chief Vision Officer at Orpheus and founder of Athurium. It will replace the current site at [warisul.com](https://warisul.com).
 

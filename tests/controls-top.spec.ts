@@ -83,7 +83,9 @@ test.describe("top controls and dialogs", () => {
     await expect(page.locator("#pace")).toBeHidden();
     await page.keyboard.press("p");
     await expect(page.locator("#pace")).toBeVisible();
-    await expect(page.locator("#pace")).toContainText("Living Horizon");
+    await expect(page.locator("#pace")).toContainText(
+      /Horizon, (with|without) the graphics card/,
+    );
     await expect(page.locator("#pace")).toContainText("worst ms");
     await page.locator("#pace button[data-x]").click();
     await expect(page.locator("#pace")).toBeHidden();

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for coding agents working on **Warisul's Portfolio v3.0.0** (codename Living Horizon), the site that will replace the current warisul.com. For the stack, file structure, deployment plan and current status, read the [README](README.md) first.
+Rules for coding agents working on **Warisul's Portfolio v3.0.0** (codename Horizon), the site that will replace the current warisul.com. For the stack, file structure, deployment plan and current status, read the [README](README.md) first.
 
 ## Setup
 
