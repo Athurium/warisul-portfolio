@@ -418,3 +418,33 @@ const HN=48,DEF=Float32Array.from({length:HN},(_,i)=>{const u=i/(HN-1),e=Math.ab
 window.WORLD=(G,N=0)=>{
 const H=Float32Array.from(DEF),PR=u=>{const q=cl(u)*(HN-1),i=Math.min(HN-2,q|0),f=q-i,a=H[Math.max(0,i-1)],b=H[i],c=H[i+1],d=H[Math.min(HN-1,i+2)];return Math.max(.02,b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a))))};
 const mk=()=>({V:new Float32Array(NP*3),M:new Uint8Array(NP),A:new Float32Array(NP),K:new Uint8Array(NP)}),X=mk(),Y=mk(),O=mk();let s={},t=0,small=false;const P=inks(12),P2=inks(12);
+const set=(o,n,x,y,z)=>{n*=3;o.V[n]=x;o.V[n+1]=y;o.V[n+2]=z};const each=(o,f)=>{for(let j=0,n=0;j<NV;j++)for(let i=0;i<NU;i++,n++)f(n,i,j,i/(NU-1),j/(NV-1))};const FACE=0x10;
+const N1=new Float32Array(NP),N2=new Float32Array(NP);each(0,(n,i,j,u,v)=>{N1[n]=noise(u*60+7,v*34)-.5;N2[n]=noise(u*130,v*90+40)-.5});
+/* ---- the scenes */
+const Q={};
+/* the land: low shore in front, your line at the back of it */
+const LX=170,LZ=11,LD=76;Q.land=o=>{for(let j=0,n=0;j<NV;j++){const v=j/(NV-1),b=Math.sin(Math.min(1,v/.74)*PI/2)**2.2*(v>.74?1-(v-.74)*1.4:1),z=LZ+v*v*.4*LD+v*.6*LD;for(let i=0;i<NU;i++,n++){const u=i/(NU-1),h=PR(u),sp=.62+.5*v;set(o,n,(u-.5)*LX*sp,.12+v*1.1+b*h*24+N1[n]*b*5*h+N2[n]*1.3*v,z);o.M[n]=FACE;o.K[n]=0;const c=hash(i>>2,j>>1);o.A[n]=(j&1?.28:-.28)+(c-.5)*1.1+(v<.06?1:0)}}};
+Q.dunes=o=>{Q.land(o);for(let n=0;n<NP;n++)o.V[n*3+1]*=.42};
+/* your line, lifted off and turned round itself */
+Q.ribbon=o=>{for(let j=0,n=0;j<NV;j++){const v=j/(NV-1);for(let i=0;i<NU;i++,n++){const u=i/(NU-1),tw=(u-.5)*PI*3+t*.00025,w=(v-.5)*(3.4+2.4*Math.sin(u*PI)),x=(u-.5)*46;set(o,n,x,4.6+PR(u)*7+w*Math.cos(tw)+Math.sin(u*9+t*.0006)*.3,9+Math.sin(u*PI*2+t*.0002)*3+w*Math.sin(tw));o.M[n]=j<2||j>NV-4?0x33:FACE;o.K[n]=0;o.A[n]=j&2?.3:-.2}}};
+/* four floors made of one strip that turns back on itself three times */
+const FL=.2,BL=.2/3,LF=12,DP=9.4;const RULE=[7,18,29];const ac={gap:3.3,base:1.1};
+const along=(q,gap=ac.gap)=>{q=cl(q,0,.9999);const k=Math.min(3,Math.floor(q/(FL+BL))),r=q-k*(FL+BL),dir=k%2?-1:1,y=ac.base+(3-k)*gap;if(r<=FL)return[dir*(r/FL-.5)*LF,y,k,dir>0?r/FL:1-r/FL];const a=(r-FL)/BL*PI,R=gap/2;return[dir*(LF/2+R*1.15*Math.sin(a)),y-R*(1-Math.cos(a)),k,-1]};
+const rel=(k,a,j,i)=>{if(a<0)return 0;if(k===0){if(j>30)return j<34&&a>.05&&a<.95?.42:0;if(a<.2)return a>.05&&j>4&&j<28?.2:0;if(a>.27&&a<.58&&j>12&&j<28)return .5;if(a>.64&&a<.95&&j>12&&j<28)return .3+PR((a-.64)/.31)*.6;if(a>.27&&a<.95&&j>5&&j<9)return .3;return 0}
+if(k===1){if(a>.44&&a<.56){for(const r of RULE)if(Math.abs(j-r)<2)return 0;return 1.35}return 0}
+if(k===2){const c=Math.floor(a*9.99),f=a*9.99-c,b=Math.floor(j/6),e=j%6;return a>.03&&f>.2&&e>0&&b<6?.2+PR((c+.5)/10)*1.7*(.55+.45*hash(c,b+3)):0}
+return[.12,.37,.63,.88].some(c=>Math.abs(a-c)<.07)&&j>9&&j<24?1.15:0};
+Q.floors=o=>{const g=mx(.42,ac.gap,s.open);const ps=[];for(let i=0;i<NU;i++)ps.push(along(i/(NU-1),g));const F=s.fire;for(let j=0,n=0;j<NV;j++){const v=j/(NV-1);for(let i=0;i<NU;i++,n++){const[x,y,k,a]=ps[i],h=rel(k,a,j,i)*mx(.25,1,s.open);set(o,n,x,y+h,v*DP);let m=FACE,ad=0;if(a>=0){if(h>.01){m=k===0?(a>.27&&a<.58?0x11:a>.6?0x33:0x22):k===1?0x33:k===2?0x20|2:0x11;if(k===2&&hash(Math.floor(a*9.99),(j/6|0))>.72)m=0x11;if(k===2)m=m===0x11?m:0x22}else ad=(j%3===0?-.35:.1)}else ad=j&1?.2:-.2;if(F){const d=i/(NU-1)-F.q;if(Math.abs(j-F.j(d+F.q))<2&&d<.004&&d>-.05){m=0x44;ad=1.5+d*40}}o.M[n]=m;o.A[n]=ad;o.K[n]=0}}};
+/* one board. Its nine bands turn over like the slats of a departures board */
+const BW=17,BH=10.4;const brd=(k,i,j)=>{const a=i/(NU-1),b=j/(NV-1);if(j<1||j>NV-3||i<3||i>NU-5)return[0,0x33];if(b>.86)return[.1,0x66];if(k===0){const c=Math.floor(a*4),f=a*4-c;if(f<.1||f>.92)return[0,0x33];const r=Math.floor(b*8),g=b*8-r;return b<.8&&r>=[1,3,0,4][c]&&g>.16?[.5,(c*3+r)%4===0?0x11:(c+r)%3?0x33|0:0x22]:[0,0x33]}if(k===1){if(a<.24)return a>.04&&b>.1&&b<.8&&(j%5)>1?[.25,0x22]:[0,0x33];if(b>.46&&b<.8)return a>.28&&a<.96?[.35,0x11]:[0,0x33];return a>.28&&a<.96&&j%5>1&&b>.06?[.22,a<.36?0x22:0x00]:[0,0x33]}if(k===2){const h=.12+PR((a-.05)/.9)*.6;return a>.05&&a<.95&&b>.07&&b<h?[.45,b>h-.07?0x11:0x22]:[0,0x33]}const h=.1+PR(a)*.62;return[b<h?.4:0,b<h?0x00:0x33]};
+Q.board=o=>{const fl=s.face;for(let j=0,n=0;j<NV;j++)for(let i=0;i<NU;i++,n++){const b=Math.min(8,i/20|0),q=cl(fl*1.0-0),k=Math.floor(fl),fr=fl-k,e=sm(cl(fr*1.9-b*.1)),an=e*PI,nw=e>.5,[h,m]=brd((nw?k+1:k)%4,i,j),c=(b+.5)/9,lx=(i/180-c)*BW,ca=Math.abs(Math.cos(an))*Math.sign(1),sa=Math.sin(an);set(o,n,(c-.5)*BW+lx*ca+(nw?-1:1)*0,1+j/(NV-1)*BH+sa*.2,5-h+lx*sa*1.0);o.M[n]=m;o.A[n]=0;o.K[n]=(i%20===19&&sa>.03)?1:0}};
+/* nine words, nine strips */
+const TX=2.5,tx=i=>(i-4)*TX,TO=[3,5,6,0,7,1,8,2,4],cut9=(o,n,i)=>o.K[n]=i%20===19||i===180?1:0,amt=(k,r)=>hash(k*7+3,r*5+1),CM=[0x00,0x11,0x22,0x33];
+Q.tiles=o=>{for(let j=0,n=0;j<NV;j++)for(let i=0;i<NU;i++,n++){const k=Math.min(8,i/20|0),q=(i-k*20)/19;set(o,n,tx(k)+(q-.5)*2,.25+.12*Math.sin(t*.001+k),5+j/36*2.6);o.M[n]=FACE;o.A[n]=.2;cut9(o,n,i)}};
+Q.towers=o=>{for(let j=0,n=0;j<NV;j++)for(let i=0;i<NU;i++,n++){const k=Math.min(8,i/20|0),q=(i-k*20)/19,r=j/2|0,a=amt(k,r),br=.3+.2*Math.sin(t*.0009+k*2+r),e=1-(2*q-1)**6;set(o,n,tx(k)+(q-.5)*mx(1.2,2.15,a),.2+j/36*8.4,6-(a+br*.3)*1.5*e);const m=CM[Math.floor(amt(k,r+40)*3.99)];o.M[n]=m;o.A[n]=0;cut9(o,n,i)}};
+/* the words look at each other: every strip rises from its own place and comes down on another */
+const LK=s=>s.look>=0;Q.arches=o=>{for(let j=0,n=0;j<NV;j++){const v=j/36,sp=Math.sin(v*PI),cp=Math.cos(v*PI);for(let i=0;i<NU;i++,n++){const k=Math.min(8,i/20|0),q=(i-k*20)/19-.5,a=tx(k),b=tx(TO[k]),r=Math.abs(b-a)/2,hi=2.2+r*1.05,wv=((k*2)%5-2)*1.1,dm=s.look>=0&&s.look!==k&&TO[k]!==s.look,w=dm?.35:1.9,dir=Math.sign(b-a);const nx=-cp*dir,ny=sp;set(o,n,(a+b)/2-(b-a)/2*cp+nx*q*w*.8,.25+sp*hi+ny*q*w*.8,6+sp*wv+q*w*.75);const run=((t*.00035+k*.21)%1);o.M[n]=!dm&&Math.abs(v-run)<.05?0x44:[0x11,0x22,0x00][k%3];o.A[n]=dm?-1.6:j&2?.4:-.2;cut9(o,n,i)}}};
+/* the horizon closes into a ring, and you fly through it. Twelve rings are the twelve layers */
+const TL=80;Q.tunnel=o=>{for(let j=0,n=0;j<NV;j++){const v=j/36,z=v*TL-4;for(let i=0;i<NU;i++,n++){const k=Math.min(8,i/20|0),q=(i-k*20)/19,an=(k+.06+q*.88)/9*PI*2+Math.sin(v*4+t*.00012)*1.3+v*1.2,R=6.4+Math.sin(an*3+v*14+t*.0005)*.7;set(o,n,Math.cos(an)*R,7.2+Math.sin(an)*R,z);const ring=j%3===1,l=(j/3|0)+1,on=l<=s.layer&&ring,h=hash(k,l);o.M[n]=on&&h>.25?0x44:ring?0x33:k%3===0?0x11:k%3===1?0x22:0x00;o.A[n]=on?.6*Math.sin(t*.004+k*2+l):.2;cut9(o,n,i)}}};
+/* one page, cut and folded: the way along it stays the same length, so it can always be laid flat again */
+const UT=.57,G0=20,PW=22;const HOMES={
