@@ -43,9 +43,9 @@ npm run check                              # prototype/index.html matches protot
 
 1. One sheet of land becomes every scene. A new scene is a new shape for that sheet, not a new object with its own look.
 2. Every scene change is a morph. No cuts, except the short fade when a visitor jumps far with "See all".
-3. The page must stay smooth. The owner has complained about stutter before, so run `npm run cost` and `npm run smooth` in `prototype/tools/` after touching anything that draws.
+3. The page must stay smooth. The owner has complained about stutter before. `npm run cost` and `npm run smooth` in `prototype/tools/` test only `prototype/`, not `src/`; nothing tests the drawing code in `src/` automatically until browser tests are added, so check drawing changes by hand with `npm run dev`.
 4. The two ways of drawing must match: `gl.js` (graphics card) and `engine.js` (without one). Change both.
-5. The QR code is real and must read as `HTTPS://WARISUL.COM` at every size. `prototype/tools/` `npm run check` tests it.
+5. The QR code is real and must read as `HTTPS://WARISUL.COM` at every size. `prototype/tools/` `npm run check` tests only `prototype/`, not `src/`; nothing tests `src/` automatically yet, so check it by hand with `npm run dev` (including scanning the QR code) until browser tests are added.
 6. Facts about the owner come from `src/data/facts.js` and `src/engine/page.js`. Don't invent clients, numbers or claims.
 7. These were rejected and should not come back: the pillar (or vase), the key, the four project cards, the "What I work with" list, and the particle blob in the conversation.
 8. Never add client names or details. Work is under NDA.

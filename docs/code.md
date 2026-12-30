@@ -66,13 +66,13 @@ The code is written tightly, with short names and long lines, and with plain com
 
 ## Checks
 
-For the Astro site, run `npm run check` and `npm run build` from the repo root.
+For the Astro site, run `npm run check` and `npm run build` from the repo root. Nothing tests the drawing code in `src/` automatically until browser tests are added, so check drawing changes by hand with `npm run dev` (including scanning the QR code).
 
-The prototype checks still run against `prototype/` from `prototype/tools`, after `npm ci`:
+The tools in `prototype/tools/` test only `prototype/` (not `src/`), after `npm ci` (`index.html` and `src/` in these commands mean `prototype/index.html` and `prototype/src/`):
 
 | Command | What it does |
 |---|---|
-| `npm run check` | `index.html` matches `src/`; the page runs at 1280, 390 and with reduced motion, and the main controls are pressed; the QR code is read back at four sizes and four moments |
+| `npm run check` | `prototype/index.html` matches `prototype/src/`; the page runs at 1280, 390 and with reduced motion, and the main controls are pressed; the QR code is read back at four sizes and four moments |
 | `npm run smooth` | Walks the page and lists slow pictures and sudden jumps. Takes a few minutes. Lists some fast but intended movements too |
 | `npm run cost` | The page's own work per picture. Reference: middle 1.5 ms, 95% 3.8 ms, worst 14.5 ms |
 | `node shot.js cpu out.png 480 300 1 2 6.5 6.9` | Pictures of positions, without a browser: size, scale, columns, positions. Add `,many=.5` or any other state |
