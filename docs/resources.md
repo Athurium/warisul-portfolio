@@ -28,3 +28,33 @@ There are no libraries, trackers or stock pictures. The only outside request is 
 | <https://mylab.warisul.com> | Homelab, In short |
 | <https://orpheusit.com>, <https://athurium.com> | Hero, jobs, In short |
 | <https://github.com/wari-sul>, <https://www.linkedin.com/in/warisul-rafin>, <https://blog.warisul.com> | About, In short |
+| <https://status.athr.app/> | Footer |
+| contact@warisul.com | Message, footer, In short |
+
+## Placeholders and made-up things
+
+- **example.com** stands in for the client website in the browser window and its code. The owner asked for this.
+- **MDR Developments Ltd.**, "Jordan", the five buildings and the numbers 24, 18 and 40,000 m² are a made-up demo, carried over from the current site.
+- Orders, stock and payments on the phone and in the software part are made up.
+- The names of the 2,880 little apps are made up.
+
+## Where ideas came from
+
+Ideas only. No code was taken.
+
+**Version 3**
+
+- [The Emotion Agency site](https://tympanus.net/codrops/2026/12/18/emotion-agency/): one world for a whole site, and a page that lowers its own detail on slow devices.
+- [More Than a Portfolio](https://tympanus.net/codrops/2026/04/28/more-than-a-portfolio-building-a-scroll-driven-3d-world-with-something-to-say/): a portfolio told as one place you travel through.
+- [The Miura fold](https://www.emergentmind.com/visualizations/miura-fold), also at [Wolfram](https://demonstrations.wolfram.com/MiuraMapFoldingAndUnfolding/): the map that folds into the phone.
+- [Origamic architecture](https://en.wikipedia.org/wiki/Origamic_architecture), begun by Masahiro Chatani: buildings that stand up from one page.
+
+**Version 4**
+
+- [Inception City](https://github.com/msavastano/Inception-City): a flat city that is bent only at the moment it is drawn.
+- [The O'Neill cylinder](https://en.wikipedia.org/wiki/O%27Neill_cylinder): a land on the inside of a cylinder.
+- [False Earth](https://tympanus.net/codrops/2026/04/21/false-earth-from-webgl-limits-to-a-webgpu-driven-world/): huge numbers of things, with less detail far away.
+- [Murmuration](https://github.com/cmillsap/Murmuration): starling flocks on the graphics card.
+- [Star trails](https://en.wikipedia.org/wiki/Star_trail): time shown as arcs in the sky.
+
+**Version 5**
