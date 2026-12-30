@@ -16,7 +16,8 @@
       "!!**/src/404",
       "!!**/src/styles/page.css",
       "!!**/src/styles/404.css",
-      "!!**/public/qd_*.js"
+      "!!**/public/qd_*.js",
+      "!!**/public/*.svg"
     ]
   },
   "formatter": {
