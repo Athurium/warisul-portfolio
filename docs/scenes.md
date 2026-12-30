@@ -31,8 +31,8 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 - **Start a project, See all, In short:** jump to the message, open the overview, open the summary.
 - **See all:** 19 live thumbnails that show the visitor's own hills. Far jumps fade, near ones scroll.
 - **In short:** pick what you need (software, AI, website, app) and where you are now. It writes the first message and can take you there.
-- **Press P,** or add `#pace` to the address: a panel with the speed of each part.
-- **Add `#plain`** to the address: draws without the graphics card.
+- **Press P,** or add `#pace` to the address and reload: a panel with the speed of each part.
+- **Add `#plain`** to the address and reload: draws without the graphics card.
 
 ## Part by part
 
