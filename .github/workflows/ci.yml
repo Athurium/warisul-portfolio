@@ -16,7 +16,7 @@ concurrency:
 jobs:
   check-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -36,16 +36,47 @@ jobs:
       - name: Build site
         run: npm run build
 
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: desktop-top
+            args: tests/controls-top.spec.ts --project=desktop
+          - name: desktop-sections
+            args: tests/controls-sections.spec.ts tests/drawing.spec.ts --project=desktop
+          - name: desktop-modes-qr
+            args: tests/modes.spec.ts tests/qr.spec.ts --project=desktop
+          - name: phone
+            args: --project=phone
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build site
+        run: npm run build
+
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
       - name: Run browser tests
-        run: npm test
+        run: npm test -- ${{ matrix.args }}
 
       - name: Upload Playwright report on failure
         if: ${{ !cancelled() && failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.name }}
           path: playwright-report/
           retention-days: 7
