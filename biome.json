@@ -15,7 +15,7 @@
       "!!**/docs",
       "!!**/src/engine",
       "!!**/src/styles/page.css",
-      "!!**/public"
+      "!!**/public/qd_*.js"
     ]
   },
   "formatter": {
