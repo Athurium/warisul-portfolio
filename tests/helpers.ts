@@ -5,7 +5,14 @@ export interface ErrorTracker {
   assertClean: () => void;
 }
 
-export function trackErrors(page: Page): ErrorTracker {
+export interface ErrorTrackerOptions {
+  allowDocument404?: boolean;
+}
+
+export function trackErrors(
+  page: Page,
+  options: ErrorTrackerOptions = {},
+): ErrorTracker {
   const errors: string[] = [];
 
   page.on("pageerror", (err) => {
@@ -22,6 +29,16 @@ export function trackErrors(page: Page): ErrorTracker {
     ) {
       return;
     }
+    if (options.allowDocument404 && text.includes("status of 404")) {
+      const url = msg.location().url;
+      try {
+        if (url && new URL(url).pathname === new URL(page.url()).pathname) {
+          return;
+        }
+      } catch {
+        // Fall through and record the error.
+      }
+    }
     errors.push(`console.error: ${text}`);
   });
 
@@ -35,6 +52,13 @@ export function trackErrors(page: Page): ErrorTracker {
   page.on("response", (res) => {
     if (res.status() < 400) return;
     if (new URL(res.url()).pathname === "/favicon.ico") return;
+    if (
+      options.allowDocument404 &&
+      res.status() === 404 &&
+      res.request().resourceType() === "document"
+    ) {
+      return;
+    }
     errors.push(`http ${res.status()}: ${res.url()}`);
   });
 
