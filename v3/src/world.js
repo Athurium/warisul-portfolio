@@ -88,3 +88,22 @@ const auto=p>1.36&&p<1.72?{k:0,u:cl((p-1.4)/.29)}:null,F=s.sent||auto;s.fire=nul
 let i=0;while(i<L.length-1&&p>=L[i+1][0])i++;const now=L[i],was=L[i-1],k=now[1]>now[0]?cl((p-now[0])/(now[1]-now[0])):1;let B;G.clear();
 if(k>=1||!was){Q[now[2]](X);B=X}else if(k<=0){Q[was[2]](X);B=X}else{Q[was[2]](X);Q[now[2]](Y);const lag=LAG[now[3]||'u'],a=X.V,b=Y.V,o=O.V,LGT=.5,lf=now[4]??1.5;for(let n=0,q=0;n<NP;n++,q+=3){let e=cl(k*(1+LGT)-lag[n]*LGT);e=e*e*(3-2*e);o[q]=a[q]+(b[q]-a[q])*e;o[q+1]=a[q+1]+(b[q+1]-a[q+1])*e+Math.sin(e*PI)*lf;o[q+2]=a[q+2]+(b[q+2]-a[q+2])*e;const w=e>.5?Y:X;O.M[n]=w.M[n];O.A[n]=w.A[n];O.K[n]=X.K[n]&&e<.96||Y.K[n]&&e>.04?1:0}B=O}
 W.scene=now[2];W.k=k;W.B=B;
+G.clouds=p>4.6&&p<5.9?.2:.5;G.fogA=p>2.58&&p<2.7751?22:60;G.fogB=p>2.58&&p<2.7751?78:190;
+if(p>9&&p<10)G.lamps.push([0,4,4,9,2.4]);
+/* little lights */
+if(s.fire){const f=s.fire,[x,y,,a]=along(f.q,mx(.42,ac.gap,s.open)),z=RULE[f.k]/36*DP;G.dot(x,y+.45,z,.34,4,7);G.lamps.push([x,y+.8,z,4.5,3])}
+const hide=p>4.215&&p<4.24&&0;if(!hide){G.sheet(B.V,B.M,B.A,B.K,0);if(G.mirror&&!(p>2.64&&p<2.775)&&!(p>4.72&&p<4.88)&&G.cy<G.H)G.sheet(B.V,B.M,B.A,B.K,1)}
+/* where the words hang */
+if(p>1.2&&p<1.75){const g=mx(.42,ac.gap,s.open);for(let q=0;q<4;q++)tag('l'+q,LF/2+.2,ac.base+(3-q)*g+.2,0);[0,1,2].forEach(q=>tag('r'+q,0,ac.base+2*g+1.5,RULE[q]/36*DP));[.12,.37,.63,.88].forEach((a,q)=>tag('p'+q,(a-.5)*LF,ac.base+1.3,2.2))}
+if(p>2.19&&p<2.7)for(let q=0;q<9;q++){const up=S(p,2.33+q*.007,2.4+q*.007)*(1-S(p,2.46+q*.007,2.52+q*.007));tag('t'+q,tx(q),.5+up*8.6,mx(5,6,up))}
+if(p>2.8&&p<3)[0,1,2].forEach(q=>tag('c'+q,7.1+q*3.1,.6+Math.max(.05,s.bars[q]*8.6),5.6));
+if(p>6.7&&p<7)[[-7,3.6],[0,1.6],[6,1.3]].forEach((v,q)=>{const a=Math.sin(t*.0005)*.5+(s.turn||0);tag('k'+q,v[0]*Math.cos(a)*.92,6.4+v[1],5-v[0]*Math.sin(a)*.92)});
+if(p>6.95&&p<7.45)for(let q=0;q<4;q++)tag('s'+q,(q+1.42-2.5)*SW,.3+(q+1)*SH,3);if(p>7.3&&p<8){for(let q=0;q<4;q++)tag('j'+q,mo(JB[q][0]),.4,10.7-q*2.7);[12,24,36].forEach((m,q)=>tag('y'+q,mo(m),.1,1.4));G.thread([mo(s.month),.2,1.5],[mo(s.month),6.5,1.5],1,5)}
+G.shore=Math.min(G.H-1,Math.max(0,Math.ceil(G.cy+G.f*(G.e[1]-.1)/(LZ+16+(small?6:0)))));
+G.paper=s.paper;G.win=s.win;G.print(P,P2);if(s.sketch)G.sketch(s.sketch,P)};
+/* where on your line a point of the picture is */
+W.uAt=x=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2],X=(x-G.cx)*z/G.f+G.e[0];return X/(LX*(.62+.5*v))+.5};W.hAt=y=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return cl((G.e[1]+(G.cy-y)*z/G.f-.94)/24,.03,1.1)};W.yAt=u=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return G.cy-G.f*(.94+PR(u)*24-G.e[1])/z};W.N=HN;
+return W};
+}
+
+WORLD.DEF=(()=>{const H=48,c=(v,a,b)=>v<a?a:v>b?b:v;return Float32Array.from({length:H},(_,i)=>{const u=i/(H-1),e=Math.abs(u-.5)*2;return c(c(.1+.62*e**1.5+.13*Math.sin(u*17+1)*e+.09*Math.sin(u*31)*Math.min(1,e*2),0,1),.05,1)})})();
