@@ -10,6 +10,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "test": "playwright test",
+    "cost": "node scripts/cost.js",
+    "smooth": "node scripts/smooth.js",
+    "qr": "node scripts/qr.js",
     "check": "astro sync && tsc --noEmit --runExternalCode && biome check --error-on-warnings .",
     "format": "biome check --write ."
   },
@@ -19,7 +23,9 @@
   "devDependencies": {
     "@astrojs/ts-content-mapper": "0.2.1",
     "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
+    "jsqr": "1.4.0",
     "typescript": "7.1.2"
   }
 }
