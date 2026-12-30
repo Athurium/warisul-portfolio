@@ -11,7 +11,7 @@ The site is tested automatically in headless Chromium (software WebGL, `#plain`,
 - [ ] a real iPhone and a real Android phone, including touch, the address bar sliding away and rotation
 - [ ] smoothness of live scrolling. Press P and look at "late" and "worst ms" for each part
 - [ ] scanning the QR code with a phone camera. It was read by software only
-- [ ] saving the sunrise picture, "Copy my message", and dragging the browser window
+- [ ] saving the sunrise picture
 - [ ] screen readers and keyboard use from start to end
 
 For comparison, an earlier build ran at 60 pictures a second in a cloud browser without a graphics card, with none late.

@@ -14,7 +14,7 @@ npm run build     # static site in dist/
 npm run format    # fix formatting
 ```
 
-`npm run check` and `npm run build` must pass before you hand work back. GitHub runs both on every pull request.
+`npm run check` and `npm run build` must pass before you hand work back. GitHub runs both, and `npm test`, on every pull request.
 
 ## Where things live
 
