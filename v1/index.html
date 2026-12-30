@@ -28,3 +28,33 @@ textarea{width:100%;background:none;border:0;border-bottom:2px solid var(--acc);
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
+<header><a class="b" href="#hello">SM Warisul A. Rafin</a><button id="dial" role="slider" aria-label="Time of day: drag the sun" aria-valuemin="6" aria-valuemax="24"><svg viewBox="0 0 190 74"><path d="M12 62A83 56 0 0 1 178 62"/><circle r="9"/><text x="95" y="60"></text></svg></button><nav><a href="#talk">Start a project</a></nav></header>
+<main></main>
+<script>
+{const L=[
+['hello','',`<h1>${W.name}</h1><p>Currently ${W.role} at ${a(W.org,W.orgUrl)}, ${W.orgNote}.</p><p class="big">${W.pitch}<br>${W.typed}</p>`],
+['soft','',`<h2>${W.soft.h}</h2><p class="big">Interface, logic, data, integrations: four slabs, lifted into place for the way you already work.</p><p>${W.soft.rules.map(r=>`If ${r[0].replace('<','is under')}, ${r[1]}.`).join(' ')}</p>`],
+['ai','',`<h2>${W.ai.h}</h2><p class="big">A flock starts out scattered. Give it something to learn from, and it finds its shape.</p><p>${W.ai.cards.map(c=>`<b>${c[0]}.</b> ${c[1]}`).join(' ')}</p>`],
+['web','',`<h2>${W.web.h}</h2><p class="big">Somewhere people can find you, with the lights on.</p><p>${W.web.p}</p>`],
+['apps','',`<h2>${W.apps.h}</h2><p class="big">Four things a phone can do that a page can't.</p><p>Push, offline, camera, location. The long shadow tells the time.</p>`],
+['game','',`<h2>${W.game.h}</h2><p>Draw a <b id="word"></b>. It goes up in the sky while the AI guesses along.</p><canvas id="pad" class="pad" aria-label="Drawing area"></canvas><p id="says" aria-live="polite">Nothing in the sky yet.</p><div><button class="bt" id="clr">Clear the sky</button><button class="bt" id="nw">New word</button></div>`],
+['how','',`<ol class="st">${W.how.map(h=>`<li><b>${h[0]}</b><p>${h[1]}</p></li>`).join('')}</ol>`],
+['about','long',`<h2>${W.about.h}</h2><div class="sheet"><p>${W.about.bio}</p><p>${links()}</p><dl>${W.jobs.map(j=>`<dt>${j.url?a(j.org,j.url):j.org}, ${j.kind}</dt><dd>${j.roles.map(r=>`<span>${r[0]}<time>${r[1]} to ${r[2]}</time></span>`).join('')}${j.text}</dd>`).join('')}</dl></div>`],
+['rack','long',`<h2>The light that stays on.</h2><div class="sheet"><p>${W.lab.p} It runs ${W.lab.tools.slice(0,-1).join(', ')} and ${W.lab.tools.at(-1)}. ${a('Tour the homelab',W.lab.url)}</p><dl><dt>${a(W.shop.n,W.shop.url)}</dt><dd>${W.shop.t}</dd>${W.repos.map(r=>`<dt>${a(r[0],W.gh+'/'+r[0])}</dt><dd>${r[1]}</dd>`).join('')}<dt>What I work with</dt><dd>${W.stack.join(', ')}</dd><dt>${W.nda.h}</dt><dd>${W.nda.p} <a href="#talk">${W.nda.a}</a></dd></dl></div>`],
+['talk','',`<h2>Hey Warisul,</h2><textarea id="msg" aria-label="Your message to Warisul" placeholder="build me …"></textarea><p id="note" aria-live="polite">Every word you write lights a star.</p><div><button class="bt" id="send">Copy my message</button></div><footer><p>${W.foot}. <a href="mailto:${W.mail}">${W.mail}</a>. ${a('Service status',W.status)}</p></footer>`]];
+$('main').innerHTML=L.map(l=>`<section id="${l[0]}" class="${l[1]}"><div>${l[2]}</div></section>`).join('');
+const S=$$('section'),cv=$('#sky'),x=cv.getContext('2d'),o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true});let w,h,Z=3,words=0;
+const KEY=[[6,'efd9cf','4a2f33','c9543a'],[8,'eee4da','2b2422','bf4f20'],[11,'ebeae8','161513','b5470b'],[15,'f2e9d4','241c10','b8600c'],[17.6,'edbf8c','2c140b','a8330c'],[18.8,'d98a5f','240d0c','8c1f10'],[19.4,'7d3d38','170a10','ef9a5a'],[21,'221c2b','07060b','e07a3f'],[24,'121118','050508','d6a43c']].map(k=>[k[0],...k.slice(1).map(c=>[0,2,4].map(i=>parseInt(c.substr(i,2),16)))]);
+const B=[];{const m=n=>n===1?[[0]]:(p=>{const s=n/2;return[...Array(n)].map((_,y)=>[...Array(n)].map((_,x)=>4*p[y%s][x%s]+[[0,2],[3,1]][y/s|0][x/s|0]))})(m(n/2));m(8).forEach(r=>r.forEach(v=>B.push((v+.5)*4)))}
+const stars=[...Array(260)].map((_,i)=>[Math.sin(i*127.1)*.5+.5,(Math.sin(i*311.7)*.5+.5)*.62,i%7?1:2]);
+const birds=[...Array(46)].map((_,i)=>({a:Math.sin(i*91)*.5,b:Math.sin(i*47)*.5,r:i}));
+let sky=null;const size=()=>{Z=innerWidth<700?2:3;w=Math.ceil(innerWidth/Z);h=Math.ceil(innerHeight/Z);cv.width=o.width=w;cv.height=o.height=h};size();addEventListener('resize',()=>{size();frame(last)});
+const ink=(l,acc=0)=>{g.fillStyle=g.strokeStyle=`rgb(${l*255|0},${acc*255|0},0)`},R=(X,Y,a,b)=>g.fillRect(X|0,Y|0,Math.ceil(a),Math.ceil(b)),poly=(...p)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()};
+/* things that stand on the horizon: X centre, Y ground line, u size, p how far through, t time */
+const T=[
+(X,Y,u,p)=>{},
+(X,Y,u,p)=>{for(let i=0;i<4;i++){const e=clamp(p*2.6-i*.42),y=Y-u*(.12+i*.2)-(1-e)*u*1.1;if(e<=0)continue;const d=u*.42;ink(.95);poly([X-d,y],[X,y+u*.13],[X,y+u*.2],[X-d,y+u*.07]);ink(.62);poly([X,y+u*.13],[X+d,y],[X+d,y+u*.07],[X,y+u*.2]);ink(i===3?0:.18,i===3?.9:.25);poly([X-d,y],[X,y-u*.13],[X+d,y],[X,y+u*.13])}},
+(X,Y,u,p,t)=>{const k=clamp(p*1.7-.25),e=k*k*(3-2*k);birds.forEach((b,i)=>{const s=i%2?1:-1,n=(i+1)/2|0,fx=X-u*.62+n*u*.052,fy=Y-u*.95+s*n*u*.03,rx=X+b.a*u*2.2+Math.sin(t*.0006+i)*u*.2,ry=Y-u*.8+b.b*u*1.1+Math.cos(t*.0008+i*2)*u*.15,x1=lerp(rx,fx,e),y1=lerp(ry,fy,e)+Math.sin(t*.004+i)*1.5,f=Math.sin(t*.012+i)*2.4;ink(1);g.lineWidth=1.4;g.beginPath();g.moveTo(x1+3.6,y1-3+f);g.lineTo(x1,y1);g.lineTo(x1+3.6,y1+3-f);g.stroke()})},
+(X,Y,u,p)=>{const s=u*.46,e=clamp(p*2);ink(.75);poly([X-s,Y],[X-s,Y-u*.55*e],[X+s,Y-u*.55*e],[X+s,Y]);ink(1);poly([X-s*1.2,Y-u*.55*e],[X,Y-u*1.02*e],[X+s*1.2,Y-u*.55*e]);R(X+s*.5,Y-u*.98*e,u*.1,u*.26);ink(0,1);R(X-u*.08,Y-u*.28*e,u*.16,u*.28*e);[-1,1].forEach((q,i)=>{if(p>.42+i*.12)R(X+q*s*.62-u*.07,Y-u*.42,u*.14,u*.15)})},
+(X,Y,u,p,t,sun)=>{const H=u*1.05,a=u*.27,sh=clamp((sun-.5)*5,-2.4,2.4);ink(.45);poly([X-a,Y],[X+a,Y],[X+a-sh*u*.7,Y+u*.42],[X-a-sh*u*.7,Y+u*.42]);ink(.95);g.beginPath();g.roundRect?g.roundRect(X-a,Y-H,a*2,H,u*.07):g.rect(X-a,Y-H,a*2,H);g.fill();ink(.05,.12);R(X-a+u*.03,Y-H+u*.07,a*2-u*.06,H-u*.14);ink(.1,1);const n=clamp(p*6-1,0,4)|0,c=u*.16;if(n>0)R(X-c*1.2,Y-H*.84,c*2.4,c*.6);if(n>1){R(X-c*1.1,Y-H*.62,c*.5,c*.5);ink(.9);R(X-c*.4,Y-H*.62,c*1.5,c*.2);R(X-c*.4,Y-H*.57,c,c*.2)}ink(.1,1);if(n>2){g.lineWidth=1.5;g.strokeRect(X-c*.9,Y-H*.48,c*1.8,c*1.2)}if(n>3){g.beginPath();g.arc(X,Y-H*.17,c*.42,0,7);g.fill()}},
+(X,Y,u)=>{if(!sky||!sky.length)return;const A=sky.flat(),l=Math.min(...A.map(q=>q[0])),r=Math.max(...A.map(q=>q[0])),t0=Math.min(...A.map(q=>q[1])),b=Math.max(...A.map(q=>q[1])),k=u*1.1/Math.max(40,r-l,b-t0);ink(.25,.95);g.lineWidth=u*.055;g.lineCap=g.lineJoin='round';for(const s of sky){g.beginPath();s.forEach((q,i)=>g[i?'lineTo':'moveTo'](X+(q[0]-(l+r)/2)*k,Y-u*.78+(q[1]-(t0+b)/2)*k));g.stroke()}},
