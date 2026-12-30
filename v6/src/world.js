@@ -118,3 +118,8 @@ if(Y0>.1&&Y0<.9){const y=s.plain,P0=ENG.plain,c=[];s.near=null;let best=1e9;for(
 G.shore=Math.min(G.H-1,Math.max(0,Math.ceil(G.cy+G.f*(G.e[1]-.1)/(LZ+16+(small?6:0)))));
 G.paper=s.paper;G.win=s.win;G.print(P,P2)};
 /* where on your line a point of the picture is */
+W.uAt=x=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2],X=(x-G.cx)*z/G.f+G.e[0];return X/(LX*(.62+.5*v))+.5};W.hAt=y=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return cl((G.e[1]+(G.cy-y)*z/G.f-.94)/24,.03,1.1)};W.yAt=u=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return G.cy-G.f*(.94+PR(u)*24-G.e[1])/z};W.N=HN;
+return W};
+}
+
+WORLD.DEF=(()=>{const H=48,c=(v,a,b)=>v<a?a:v>b?b:v;return Float32Array.from({length:H},(_,i)=>{const u=i/(H-1),e=Math.abs(u-.5)*2;return c(c(.1+.62*e**1.5+.13*Math.sin(u*17+1)*e+.09*Math.sin(u*31)*Math.min(1,e*2),0,1),.05,1)})})();
