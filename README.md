@@ -1,28 +1,19 @@
-# Living horizon
+# Warisul's Portfolio
 
-A design for warisul.com. One sheet of land carries the whole site: it starts at 5:40 in the morning, folds into software, AI, a website, an app and a bridge as you scroll, and ends in the next sunrise.
+**v3.0.0 · Codename: Living Horizon**
 
-**Version 6 is the locked one.** Open `v6/index.html` and keep the two `qd_` files beside it.
+The personal site of SM Warisul Alam Rafin, Chief Vision Officer at Orpheus and founder of Athurium. It will replace the current site at [warisul.com](https://warisul.com).
 
-AI agents and developers: start with [AGENTS.md](AGENTS.md).
+One sheet of land carries the whole page. It starts at 5:40 in the morning, folds into software, AI, a website, an app and a bridge as you scroll, and ends in the next sunrise.
 
-![Nineteen scenes of version 6 on a desktop screen](docs/scenes-desktop.png)
+![Nineteen scenes of the page on a desktop screen](docs/scenes-desktop.png)
 
-## What is in this folder
+## Status
 
-| Path | What it is |
-|---|---|
-| `AGENTS.md` | The entry point: state, rules, quick start |
-| `docs/` | Decisions, scenes, code, resources, launch list |
-| `v6/` | The locked page, its source, and the tools that build and check it |
+**In development.** The design works as a prototype in `prototype/`. The Astro site described below is planned and not built yet.
 
-## How it got here
+To see the prototype:
 
-- Version 1: one of 20 first looks, and the only one the owner wanted to go on with.
-- Version 2: one walk from 5:40 AM to the next sunrise.
-- Version 3: rebuilt on one idea. A single sheet of land folds into every scene, and the hills a visitor draws come back later.
-- Version 4: a flock of small pieces joins the sheet, and "One craft. A thousand applications." becomes a plain of 2,880 little apps that curls overhead. Drawn on the graphics card.
-- Version 5: made to run smoothly. The bridge replaces the pillar and the key, the QR code gets time, and two lit piers lead to the workshop and the homelab.
-- Version 6: the full list from the owner. A smooth way out of the twelve layers, a bigger AI part, a voice message as the conversation, a fuller bridge, three boats, "See all", an interactive "In short", and new confidentiality wording.
-
-Only version 6 is kept here. Versions 1 to 5 are in the git history, at commit `750e281`.
+```bash
+python3 -m http.server 8000 -d prototype   # then open http://localhost:8000
+```
