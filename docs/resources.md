@@ -58,3 +58,9 @@ Ideas only. No code was taken.
 - [Star trails](https://en.wikipedia.org/wiki/Star_trail): time shown as arcs in the sky.
 
 **Version 5**
+
+- [Leonardo's self-supporting bridge](https://en.wikipedia.org/wiki/Da_Vinci%27s_self_supporting_bridge): loose pieces that hold with no nails.
+- [Ridgeline plots](https://www.wikiwand.com/en/Ridgeline_plot): many lines, one behind another.
+- [Critically damped spring smoothing](https://mathproofs.blogspot.com/2013/07/critically-damped-spring-smoothing.html?m=1): how the page follows the scroll.
+
+**Version 6** adds two everyday pictures, a voice message's strokes and an opening flower. No outside source was used.
