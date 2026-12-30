@@ -1,0 +1,88 @@
+---
+import { facts } from "../lib/facts";
+import {
+  DESCRIPTION,
+  KEYWORDS,
+  OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  structuredDataJson,
+  TITLE,
+} from "../lib/seo";
+import fontsCss from "../styles/fonts.css?raw";
+
+interface Props {
+  title?: string;
+  noindex?: boolean;
+}
+
+const { title = TITLE, noindex = false } = Astro.props;
+const ogImage = `${SITE_URL}${OG_IMAGE.url}`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{title}</title>
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <meta name="description" content={DESCRIPTION} />
+        <meta name="application-name" content="Warisul" />
+        <meta name="author" content={facts.name} />
+        <meta name="creator" content={facts.name} />
+        <meta name="publisher" content={facts.name} />
+        <meta name="category" content="technology" />
+        <meta name="keywords" content={KEYWORDS.join(", ")} />
+        <meta name="robots" content="index, follow" />
+        <meta
+          name="googlebot"
+          content="index, follow, max-image-preview:large, max-snippet:-1"
+        />
+        <link rel="canonical" href={`${SITE_URL}/`} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${SITE_URL}/`} />
+        <meta property="og:site_name" content={SITE_NAME} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={DESCRIPTION} />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:width" content={String(OG_IMAGE.width)} />
+        <meta property="og:image:height" content={String(OG_IMAGE.height)} />
+        <meta property="og:image:alt" content={OG_IMAGE.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={DESCRIPTION} />
+        <meta name="twitter:image" content={ogImage} />
+        <meta name="twitter:image:alt" content={OG_IMAGE.alt} />
+        <script
+          type="application/ld+json"
+          is:inline
+          set:html={structuredDataJson}
+        />
+      </>
+    )}
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#ebeae8"
+    >
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#161513"
+    >
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+    <style is:inline set:html={fontsCss} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

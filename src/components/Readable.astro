@@ -1,0 +1,137 @@
+---
+import { facts } from "../lib/facts";
+
+const {
+  about,
+  ai,
+  apps,
+  game,
+  how,
+  jobs,
+  lab,
+  links,
+  mail,
+  shop,
+  soft,
+  status,
+  web,
+} = facts;
+---
+
+<article class="readable">
+  <section id="hello" class="readable-intro">
+    <p class="readable-note">
+      This is the readable version of the page. Turn on JavaScript to load the
+      interactive horizon.
+    </p>
+    <h1>{facts.name}</h1>
+    <p class="readable-lead">
+      {facts.role} at <a href={facts.orgUrl}>{facts.org}</a>, {facts.orgNote}.
+    </p>
+    <p class="readable-pitch">{facts.pitch}</p>
+    <p class="readable-typed">{facts.typed}</p>
+    <p>{facts.sub}</p>
+  </section>
+
+  <section id="soft">
+    <h2>What I build</h2>
+    <h3>{soft.h}</h3>
+    <p>Layers: {soft.layers.join(", ")}.</p>
+    <ul>
+      {soft.rules.map(([when, then]) => (
+        <li>
+          {when} — {then}
+        </li>
+      ))}
+    </ul>
+    <p>Connects with: {soft.io.join(", ")}.</p>
+    <p>{soft.end}</p>
+  </section>
+
+  <section id="ai">
+    <h3>{ai.h}</h3>
+    <p>{ai.q}</p>
+    <ul>
+      {ai.cards.map(([title, text]) => (
+        <li>
+          <strong>{title}.</strong> {text}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="web">
+    <h3>{web.h}</h3>
+    <p>{web.p}</p>
+  </section>
+
+  <section id="apps">
+    <h3>{apps.h}</h3>
+    <p>Features: {apps.f.join(", ")}.</p>
+  </section>
+
+  <section id="game">
+    <h3>{game.h}</h3>
+    <p>{game.p}</p>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <ol>
+      {how.map(([title, text]) => (
+        <li>
+          <strong>{title}</strong> {text}
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="about">
+    <h2>{about.h}</h2>
+    <p>{about.bio}</p>
+    <p>Path: {about.path.join(", ")}.</p>
+    <h2>Experience</h2>
+    <ul class="readable-jobs">
+      {jobs.map((job) => (
+        <li>
+          <h3>{job.url ? <a href={job.url}>{job.org}</a> : job.org}</h3>
+          <p>{job.kind}.</p>
+          <ul>
+            {job.roles.map(([title, from, to]) => (
+              <li>
+                {title} ({from} to {to})
+              </li>
+            ))}
+          </ul>
+          {job.text && <p>{job.text}</p>}
+        </li>
+      ))}
+    </ul>
+    <p><a href="#talk">{facts.nda.a}</a></p>
+  </section>
+
+  <section id="shelf">
+    <h2>The Workshop</h2>
+    <p>{shop.t}</p>
+    <p><a href={shop.url}>{shop.n}</a></p>
+    <h2>The homelab</h2>
+    <p>{lab.p}</p>
+    <p><a href={lab.url}>mylab.warisul.com</a></p>
+    <p>Tools: {lab.tools.join(", ")}.</p>
+  </section>
+
+  <section id="talk">
+    <h2>Contact</h2>
+    <p>Email: <a href={`mailto:${mail}`}>{mail}</a></p>
+    <ul>
+      {links.map(([name, url]) => (
+        <li>
+          <a href={url}>{name}</a>
+        </li>
+      ))}
+    </ul>
+    <p><a href={status}>Service status</a></p>
+  </section>
+
+  <p class="readable-foot">{facts.foot}</p>
+</article>
