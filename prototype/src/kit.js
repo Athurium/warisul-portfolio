@@ -1,4 +1,4 @@
-/* Facts for all 20 designs, taken from warisul.com, plus small helpers. No design's look lives here. */
+/* Facts from warisul.com, plus small helpers. Nothing about the look lives here. */
 window.W={
 name:'SM Warisul Alam Rafin',short:'SM Warisul A. Rafin',role:'Chief Vision Officer',org:'Orpheus',orgNote:'a software & AI studio',orgUrl:'https://orpheusit.com',
 pitch:'Your idea. Your language. Your rules.',typed:'Translated into systems that scale.',

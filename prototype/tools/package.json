@@ -1,7 +1,7 @@
 {
-  "name": "living-horizon-6-checks",
+  "name": "living-horizon-checks",
   "private": true,
-  "description": "Checks for Living horizon 6. The page itself needs none of this.",
+  "description": "Checks for the Living Horizon prototype. The page itself needs none of this.",
   "scripts": {
     "build": "python3 build.py",
     "check": "python3 build.py --check && node check.js && node qr.js",
