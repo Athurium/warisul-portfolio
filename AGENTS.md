@@ -1,11 +1,12 @@
-# Living horizon: start here
+# Warisul's Portfolio: start here
 
-You are looking at a finished design for **warisul.com**, the personal site of SM Warisul Alam Rafin. This file is written so that an AI agent or a developer with no history can pick it up.
+This is **v3.0.0** of warisul.com, the personal site of SM Warisul Alam Rafin. Its codename is **Living Horizon**. This file is written so that an AI agent or a developer with no history can pick it up.
 
-- **State:** version 6 is **locked** (30 Dec 2026). The owner wants the rest done on another platform after deployment. Don't redesign it unless the owner asks.
-- **The page:** `v6/index.html`, plus `v6/qd_infer.js` and `v6/qd_model.js` beside it. It is a static page with no framework and no server.
-- **The source:** `v6/src/`. Never edit `v6/index.html` by hand, because it is built from `src/`.
-- **Not live:** the site at warisul.com is a different, older design in another repo. Nothing here has touched it.
+- **State:** the design works as a prototype. The Astro site is planned and not built yet. The [README](README.md) has the stack, the file structure and the deployment plan.
+- **The prototype:** `prototype/index.html`, plus `qd_infer.js` and `qd_model.js` beside it.
+- **Its source:** `prototype/src/`. Never edit `prototype/index.html` by hand, because it is built from `src/`.
+- **Not live:** warisul.com still runs the older design from the `prod` branch.
+- **Git:** don't commit, push, tag or deploy unless the owner asks.
 
 ## What to read
 
@@ -20,7 +21,7 @@ You are looking at a finished design for **warisul.com**, the personal site of S
 ## Five-minute start
 
 ```bash
-cd v6
+cd prototype
 python3 -m http.server 8000      # then open http://localhost:8000
 ```
 

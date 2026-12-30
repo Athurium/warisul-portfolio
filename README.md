@@ -1,28 +1,115 @@
-# Living horizon
+# Warisul's Portfolio
 
-A design for warisul.com. One sheet of land carries the whole site: it starts at 5:40 in the morning, folds into software, AI, a website, an app and a bridge as you scroll, and ends in the next sunrise.
+**v3.0.0 · Codename: Living Horizon**
 
-**Version 6 is the locked one.** Open `v6/index.html` and keep the two `qd_` files beside it.
+The personal site of SM Warisul Alam Rafin, Chief Vision Officer at Orpheus and founder of Athurium. It will replace the current site at [warisul.com](https://warisul.com).
 
-AI agents and developers: start with [AGENTS.md](AGENTS.md).
+One sheet of land carries the whole page. It starts at 5:40 in the morning, folds into software, AI, a website, an app and a bridge as you scroll, and ends in the next sunrise.
 
-![Nineteen scenes of version 6 on a desktop screen](docs/scenes-desktop.png)
+![Nineteen scenes of the page on a desktop screen](docs/scenes-desktop.png)
 
-## What is in this folder
+## Status
 
-| Path | What it is |
+**In development.** The design works as a prototype in `prototype/`. The Astro site described below is planned and not built yet.
+
+To see the prototype:
+
+```bash
+python3 -m http.server 8000 -d prototype   # then open http://localhost:8000
+```
+
+## Stack
+
+| Package | Version | Job |
+|---|---|---|
+| Node.js (LTS) | 26.15.1 | Runs the build |
+| `astro` | 7.5.5 | Builds the site as static files |
+| `typescript` | 7.1.2 | Type checking |
+| `@astrojs/ts-content-mapper` | 0.2.1 | Lets TypeScript check `.astro` files |
+| `@types/node` | 26.6.12 | Types for config and test files |
+| `@biomejs/biome` | 2.6.12 | Linting and formatting |
+| `@playwright/test` | 1.66.1 | Tests in real browsers |
+| `jsqr` | 1.4.0 | Checks that the QR code still scans |
+| `wrangler` | 4.177.0 | Previews and deploys on Cloudflare Workers |
+
+The animation is plain JavaScript on a canvas, with its own scrolling. There is no UI framework, CSS framework or animation library, and no Cloudflare adapter, because the site is fully static.
+
+Type checking runs with `npx tsc --noEmit --runExternalCode`. The content mapper must also be registered in `tsconfig.json`. Without that, the command passes and skips `.astro` files.
+
+## File structure
+
+The target layout:
+
+```text
+src/
+  pages/
+    index.astro          the page
+    404.astro            not-found page
+    robots.txt.ts        for search engines
+    sitemap.xml.ts       for search engines
+  layouts/Base.astro     head tags, share image, structured data
+  components/            readable text for each section, contact form
+  data/facts.js          name, jobs, links and texts, all in one place
+  engine/                the animation: kit, engine, many, gl, isles, span, world, page
+  styles/                page styles and fonts
+  assets/                portrait and font files
+public/                  copied as is: icons, share image, llms.txt, _headers, drawing model
+tests/                   browser tests and the QR code check
+scripts/                 speed and smoothness checks
+docs/                    decisions, scenes, code notes, launch list
+astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.ts
+package.json  .node-version  .gitignore  AGENTS.md  README.md  CHANGELOG.md
+```
+
+`prototype/` holds the working design today. Its code moves into `src/`, and the folder goes once the new build matches it in browser tests.
+
+## Deployment
+
+The site will run on **Cloudflare Workers** as static files. The current site stays on Cloudflare Pages (project `portfolio-v2`, branch `prod`) until launch.
+
+| Setting | Value |
 |---|---|
-| `AGENTS.md` | The entry point: state, rules, quick start |
-| `docs/` | Decisions, scenes, code, resources, launch list |
-| `v6/` | The locked page, its source, and the tools that build and check it |
+| Build command | `npm run build` |
+| Output folder | `dist/`, set in `wrangler.jsonc` |
+| Deploy command | `npx wrangler deploy` |
+| Node version | read from `.node-version` |
+| Cache headers | `public/_headers` |
 
-## How it got here
+### Before launch
 
-- Version 1: one of 20 first looks, and the only one the owner wanted to go on with.
-- Version 2: one walk from 5:40 AM to the next sunrise.
-- Version 3: rebuilt on one idea. A single sheet of land folds into every scene, and the hills a visitor draws come back later.
-- Version 4: a flock of small pieces joins the sheet, and "One craft. A thousand applications." becomes a plain of 2,880 little apps that curls overhead. Drawn on the graphics card.
-- Version 5: made to run smoothly. The bridge replaces the pillar and the key, the QR code gets time, and two lit piers lead to the workshop and the homelab.
-- Version 6: the full list from the owner. A smooth way out of the twelve layers, a bigger AI part, a voice message as the conversation, a fuller bridge, three boats, "See all", an interactive "In short", and new confidentiality wording.
+1. Exclude `release/v3.0.0` from preview builds in the Pages project, which is set up for the current site.
+2. Create a Worker, connect this repo and set its production branch to `release/v3.0.0`. It gets a `workers.dev` address, separate from warisul.com.
+3. Leave preview builds for other branches off for now. `prod` and `v2.x` hold the current site, which isn't set up for Workers.
+4. Keep the `workers.dev` address out of search results.
+5. Work through the [launch list](docs/launch.md) on real devices.
 
-Only version 6 is kept here. Versions 1 to 5 are in the git history, at commit `750e281`.
+### Launch
+
+1. Turn off automatic production builds in the Pages project.
+2. Merge `release/v3.0.0` into `prod` by pull request, and set the Worker's production branch to `prod`.
+3. Move `warisul.com` from the Pages project to the Worker. Cloudflare needs the old DNS record removed first, so expect a short gap.
+4. Check that `www.warisul.com` still redirects, and that Email Address Obfuscation is still off.
+5. Tag `v3.0.0` and publish the release from the changelog.
+
+### Rollback
+
+Move `warisul.com` back to the Pages project, which keeps its last build. Don't delete that project until the new site has proven itself.
+
+## Branches
+
+| Branch | Purpose |
+|---|---|
+| `prod` | The live site |
+| `release/v3.0.0` | This version, until launch |
+| `v2.x` | The current design, kept for fixes and reference |
+
+## Documentation
+
+| File | What is in it |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules and quick start for coding agents |
+| [docs/decisions.md](docs/decisions.md) | What was chosen, what was rejected and why |
+| [docs/scenes.md](docs/scenes.md) | Every scene and what visitors can do |
+| [docs/code.md](docs/code.md) | How the animation works and where to change things |
+| [docs/resources.md](docs/resources.md) | Credits, licences and outside links |
+| [docs/launch.md](docs/launch.md) | What is untested or unfinished |
