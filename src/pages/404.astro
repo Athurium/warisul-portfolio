@@ -1,0 +1,48 @@
+---
+import engineJs from "../404/engine.js?raw";
+import pageJs from "../404/page.js?raw";
+import worldJs from "../404/world.js?raw";
+import notFoundCss from "../styles/404.css?raw";
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Page not found, SM Warisul A. Rafin</title>
+    <meta name="robots" content="noindex">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap"
+    >
+    <style is:inline set:html={notFoundCss} />
+  </head>
+  <body>
+    <canvas
+      id="sky"
+      tabindex="0"
+      role="application"
+      aria-label="A very small round world with a fair, a sea, mountains, woods and a city on it. Somebody runs along the top, looking for the missing page. Turn the world with the left and right arrow keys."
+    ></canvas>
+    <main>
+      <a class="brand" href="/">SM Warisul A. Rafin</a>
+      <div id="say" aria-live="polite">
+        <h1>Nowhere to be found.</h1>
+        <p id="at">404. Somebody is out looking for this address.</p>
+      </div>
+      <div id="low">
+        <p id="tip"></p>
+        <nav aria-label="Ways back">
+          <a id="home" href="/">Back to the horizon</a>
+          <a href="https://projects.warisul.com/">The Workshop</a>
+          <a href="https://mylab.warisul.com">The homelab</a>
+        </nav>
+      </div>
+    </main>
+    <script is:inline set:html={`\n${engineJs}\n`} />
+    <script is:inline set:html={`\n${worldJs}\n`} />
+    <script is:inline set:html={`\n${pageJs}`} />
+  </body>
+</html>
