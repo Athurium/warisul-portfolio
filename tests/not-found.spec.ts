@@ -91,10 +91,12 @@ test.describe("404 page (the little world)", () => {
       "content",
       "width=device-width,initial-scale=1",
     );
-    await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute(
-      "href",
-      "https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap",
-    );
+    await expect(
+      page.locator(
+        'link[href*="fonts.googleapis.com"], link[href*="fonts.gstatic.com"]',
+      ),
+    ).toHaveCount(0);
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0);
     await expect(page.locator("h1")).toHaveText("Nowhere to be found.");
     await expect(page.locator("#at")).toHaveText(
       "404. Somebody is out looking for /a/b/c.",
@@ -136,7 +138,9 @@ test.describe("404 page (the little world)", () => {
     ]);
     expect(navResponse.status()).toBe(200);
     await page.waitForURL(`${baseURL}/`);
-    await expect(page).toHaveTitle("Warisul's Portfolio");
+    await expect(page).toHaveTitle(
+      "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
+    );
   });
 
   test("renders dangerous-looking addresses as text and never runs them", async ({
@@ -501,7 +505,9 @@ test.describe("404 page (the little world)", () => {
     ]);
     expect(navResponse.status()).toBe(200);
     await page.waitForURL(`${baseURL}/`);
-    await expect(page).toHaveTitle("Warisul's Portfolio");
+    await expect(page).toHaveTitle(
+      "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
+    );
     await context.close();
   });
 });

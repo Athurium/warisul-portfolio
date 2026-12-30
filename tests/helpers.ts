@@ -22,13 +22,6 @@ export function trackErrors(
   page.on("console", (msg) => {
     if (msg.type() !== "error") return;
     const text = msg.text();
-    // Missing favicon.ico (404) is a known issue handled in PR 4.
-    if (
-      text.includes("status of 404") &&
-      msg.location().url?.endsWith("/favicon.ico")
-    ) {
-      return;
-    }
     if (options.allowDocument404 && text.includes("status of 404")) {
       const url = msg.location().url;
       try {
@@ -43,7 +36,6 @@ export function trackErrors(
   });
 
   page.on("requestfailed", (req) => {
-    if (new URL(req.url()).pathname === "/favicon.ico") return;
     errors.push(
       `requestfailed: ${req.url()} (${req.failure()?.errorText ?? "unknown"})`,
     );
@@ -51,7 +43,6 @@ export function trackErrors(
 
   page.on("response", (res) => {
     if (res.status() < 400) return;
-    if (new URL(res.url()).pathname === "/favicon.ico") return;
     if (
       options.allowDocument404 &&
       res.status() === 404 &&
