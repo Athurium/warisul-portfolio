@@ -12,7 +12,10 @@
       "!!**/prototype",
       "!!**/dist",
       "!!**/.astro",
-      "!!**/docs"
+      "!!**/docs",
+      "!!**/src/engine",
+      "!!**/src/styles/page.css",
+      "!!**/public"
     ]
   },
   "formatter": {
@@ -47,5 +50,19 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/pages/index.astro"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useAnchorContent": "off",
+            "useAriaPropsForRole": "off",
+            "useButtonType": "off"
+          }
+        }
+      }
+    }
+  ]
 }

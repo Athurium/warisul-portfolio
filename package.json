@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro sync && tsc --noEmit --runExternalCode && biome check .",
+    "check": "astro sync && tsc --noEmit --runExternalCode && biome check --error-on-warnings .",
     "format": "biome check --write ."
   },
   "dependencies": {
