@@ -88,3 +88,32 @@ s.near0=p>4.2&&p<4.4?S(p,4.205,4.33):1;s.fold=S(p,3.52,3.6);s.pn=s.win?s.win[4]:
 /* a thing sent through the floors */
 const auto=p>1.36&&p<1.72?{k:0,u:cl((p-1.4)/.29)}:null,F=s.sent||auto;s.fire=null;if(F&&p>1.24&&p<1.72&&F.u>0&&F.u<1){const j=RULE[F.k];s.fire={q:.13+F.u*.84,j:()=>j,u:F.u,k:F.k}}
 /* the two scenes we are between */
+let i=0;while(i<L.length-1&&p>=L[i+1][0])i++;const now=L[i],was=L[i-1],k=now[1]>now[0]?cl((p-now[0])/(now[1]-now[0])):1;let B;G.clear();
+if(k>=1||!was){Q[now[2]](X);B=X}else if(k<=0){Q[was[2]](X);B=X}else{Q[was[2]](X);Q[now[2]](Y);const lag=LAG[now[3]||'u'],a=X.V,b=Y.V,o=O.V,LGT=.5,lf=now[4]??1.5;for(let n=0,q=0;n<NP;n++,q+=3){let e=cl(k*(1+LGT)-lag[n]*LGT);e=e*e*(3-2*e);o[q]=a[q]+(b[q]-a[q])*e;o[q+1]=a[q+1]+(b[q+1]-a[q+1])*e+Math.sin(e*PI)*lf;o[q+2]=a[q+2]+(b[q+2]-a[q+2])*e;const w=e>.5?Y:X;O.M[n]=w.M[n];O.A[n]=w.A[n];O.K[n]=X.K[n]&&e<.96||Y.K[n]&&e>.04?1:0}B=O}
+if(Y0){const k=Math.min(S(Y0,.04,.12),1-S(Y0,.9,.985));if(k>=1){Q.roof(X);B=X}else{Q.board(X);if(k>0){Q.roof(Y);const a=X.V,b=Y.V,o=O.V;for(let q=0;q<NP*3;q+=3){const v=(q/3/NU|0)/36,e=cl(k*1.25-v*.25),w=e*e*(3-2*e);o[q]=a[q]+(b[q]-a[q])*w;o[q+1]=a[q+1]+(b[q+1]-a[q+1])*w+Math.sin(w*PI)*1.6;o[q+2]=a[q+2]+(b[q+2]-a[q+2])*w}O.M.set(X.M);O.A.set(X.A);O.K.fill(0);B=O}else B=X}}
+W.scene=now[2];W.k=k;W.B=B;
+const yc=Y0?s.plain.c:0,far=Y0?Math.min(S(Y0,.05,.2),1-S(Y0,.9,1)):0;G.clouds=p>4.6&&p<5.9?.2:.5;G.sunk=s.sunk??1;G.fogA=p>2.58&&p<2.7751?22:60;G.fogB=p>2.58&&p<2.7751?78:190;if(far){G.fogA=mx(60,170,far);G.fogB=mx(190,700,far);G.fogK=mx(.92,.985,far);G.skyx=mx(G.skyx,.5,yc);G.skyy=mx(G.skyy,.5,yc)}else G.fogK=.92;
+
+/* little lights */
+if(s.fire){const f=s.fire,[x,y,,a]=along(f.q,mx(.42,ac.gap,s.open)),z=RULE[f.k]/36*DP;G.dot(x,y+.45,z,.34,4,7);G.lamps.push([x,y+.8,z,4.5,3])}
+{G.sheet(B.V,B.M,B.A,B.K,0);if(G.mirror&&!(p>2.64&&p<2.775)&&!(p>4.74&&p<4.88)&&!(s.tilt>.25)&&!yc&&G.cy<G.H)G.sheet(B.V,B.M,B.A,B.K,1)}
+if(Y0&&far>0||Y0>.05){const y=s.plain;const nr=s.near||W.nr;W.ha=mx(W.ha||0,s.near?1:0,.18);if(nr&&W.ha>.01){W.nr=nr;y.hx=nr[0];y.hz=nr[1];y.ha=W.ha}{const[a,b]=ENG.rows(y.zs+G.e[2]-10+y.c*70,y.zs+G.e[2]+(small||s.low?330:440));y.a=a;y.b=b}G.city(y)}
+if(s.wall>0){wallAt();const px=Math.min(G.W,G.H)/25,m=WR.m,nx=Math.ceil(G.W/px/2)+1,ny=Math.ceil(G.H/px/2)+1,h=px*m/2,far=Math.hypot(nx,ny),ti=s.tilt,gl=s.glint;for(let v=-ny;v<=ny;v++)for(let u=-nx;u<=nx;u++){const cx=u+10,cy=v+10,on=ENG.qr(cx,cy),out=cx<-3||cy<-3||cx>23||cy>23;if(on<1&&!(on<0&&out&&hash(u+90,v+70)>.52))continue;const r=Math.hypot(u,v)/far,k=cl(s.wall*1.8-r*.8);if(k<=0)continue;const e=back(k)*(out?mx(1,.18,cl(ti*1.6-.6)):1),ht=(out?.35+hash(u+7,v+3)*1.2:.9+hash(u,v+50)*.5)*h*2,D=mx(ht/2,h*.3,ti)*e,wv=Math.exp(-(((u+v)/(nx+ny)-gl*2.6+1.3)**2)*60),pu=Math.exp(-((r-s.puls*1.4)**2)*70)*(s.puls>0?1:0),q=onWall(u*px+G.W/2,v*px+G.H/2,D+pu*.5);G.put(q[0],q[1],q[2],0,h*.955*cl(e,0,1),mx(D,h*.955*cl(e,0,1),ti),mx(h*.955*cl(e,0,1),D,ti),0,ti>.22+hash(u+31,v)*.35?(out?2:6):[2,0,1,3][hash(u+3,v+9)*4|0],(ti>.22+hash(u+31,v)*.35?(out?.2:-2+pu*2.2):hash(u,v)*.8-.3)+wv*1.6)}}
+if(p>8.85&&p<10)ENG.isles(G,s,t);
+if(flock)flock(s,t);
+/* where the words hang */
+if(p>1.2&&p<1.75){const g=mx(.42,ac.gap,s.open);for(let q=0;q<4;q++)tag('l'+q,LF/2+.2,ac.base+(3-q)*g+.2,0);[0,1,2].forEach(q=>tag('r'+q,0,ac.base+2*g+1.5,RULE[q]/36*DP));[.12,.37,.63,.88].forEach((a,q)=>tag('p'+q,(a-.5)*LF,ac.base+1.3,2.2))}
+if(p>2.19&&p<2.7)for(let q=0;q<9;q++){const up=S(p,2.33+q*.007,2.4+q*.007)*(1-S(p,2.46+q*.007,2.52+q*.007));tag('t'+q,mx(tx(q),-RX*(1+Math.max(0,RZ(q)-RZ(0),RZ(q)-RZ(8))*.022)-.4,up),.5+up*1.1,mx(5,RZ(q),up))}
+if(p>6.7&&p<7)[[-7,7.1],[.5,10.9],[8,7.1]].forEach((v,q)=>{if(v[0]>G.e[0]+3)tag('k'+q,v[0],5.4,v[1])});
+if(p>6.95&&p<7.45)for(let q=0;q<4;q++)tag('s'+q,(q+1.42-2.5)*SW,.3+(q+1)*SH,3);
+/* the sky as the shutter saw it. One turn is not quite the whole time, so the ends never meet */
+G.trail=null;if(p>7.36&&p<8.02){const on=S(p,7.37,7.44)*(1-S(p,7.94,8.0)),S1=small?G.W*.86:Math.min(G.H*1.02,G.W*.62),x=G.W*(small?.5:.685),y=G.H*(small?.7:.43),A=PI*2*.86/38.3,z=PI*.62,th=m=>z+(m-10)*A,R0=[.44,.345,.25,.155];G.trail={a:(s.month-10)*A*.9*on+.004,x,y,m:A,j:JB.map((b,k)=>[S1*.052*on,S1*R0[k],th(b[0]),th(Math.min(b[1]+.3,Math.max(b[0],s.month)))])};const pt=(m,r)=>[x+Math.cos(th(m))*S1*r,y-Math.sin(th(m))*S1*r,1];if(on>.6){[12,24,36].forEach((m,q)=>{if(s.month>m-1)tg['y'+q]=pt(m,.51)});JB.forEach((b,q)=>{if(s.month>b[0]+.4)tg['j'+q]=pt(Math.min(b[1],s.month),R0[q])})}}
+if(Y0>.1&&Y0<.9){const y=s.plain,P0=ENG.plain,c=[];s.near=null;let best=1e9;for(const l of P0.lots){const lz=l[1]-y.zs;if(lz<G.e[2]+20||lz>G.e[2]+330)continue;const lx=P0.wrap(l[0]+y.roll);if(y.c<.4&&Math.abs(lx)>lz*.8+90)continue;if(Math.hypot(lx-y.qx,lz-y.qz)>y.q-40)continue;const b=P0.bend(y.c,lx,9,lz),a=G.at(b[0],b[1],b[2]);if(!a||a[0]<4||a[0]>G.W-4||a[1]<G.H*.14||a[1]>G.H*.97)continue;if(s.ptr){const d=Math.hypot(a[0]-s.ptr[0],a[1]-s.ptr[1]);if(d<best&&d<26){best=d;s.near=l;tg.near=a}}if(l[4]||hash(l[0]|0,l[1]|0)>.955&&a[2]<240)c.push([l,a])}s.names=c}else{s.near=null;s.names=null}
+G.shore=Math.min(G.H-1,Math.max(0,Math.ceil(G.cy+G.f*(G.e[1]-.1)/(LZ+16+(small?6:0)))));
+G.paper=s.paper;G.win=s.win;G.print(P,P2)};
+/* where on your line a point of the picture is */
+W.uAt=x=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2],X=(x-G.cx)*z/G.f+G.e[0];return X/(LX*(.62+.5*v))+.5};W.hAt=y=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return cl((G.e[1]+(G.cy-y)*z/G.f-.94)/24,.03,1.1)};W.yAt=u=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return G.cy-G.f*(.94+PR(u)*24-G.e[1])/z};W.N=HN;
+return W};
+}
+
+WORLD.DEF=(()=>{const H=48,c=(v,a,b)=>v<a?a:v>b?b:v;return Float32Array.from({length:H},(_,i)=>{const u=i/(H-1),e=Math.abs(u-.5)*2;return c(c(.1+.62*e**1.5+.13*Math.sin(u*17+1)*e+.09*Math.sin(u*31)*Math.min(1,e*2),0,1),.05,1)})})();
