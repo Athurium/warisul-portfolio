@@ -1,0 +1,4 @@
+# only for snap.py
+weasyprint==70.0
+pypdfium2==5.15.2
+pillow

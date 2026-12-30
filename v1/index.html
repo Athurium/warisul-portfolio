@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Living horizon</title>
+<meta name="claude:search" content="A personal site set on one dotted horizon. Scrolling walks through a whole day, from sunrise to a night sky, and the sun can be dragged.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="house.css">
+<style>
+body{--bg:#efe0d6;--fg:#161513;--acc:#b5470b;background:var(--bg);color:var(--fg);color-scheme:light;font-size:17px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
+header{position:absolute;inset:0 0 auto;z-index:9;display:flex;justify-content:space-between;align-items:flex-start;padding:16px max(4vw,16px);pointer-events:none}header a{pointer-events:auto;text-decoration:none}.b{font:25px/1.2 var(--serif)}
+#dial{pointer-events:auto;position:fixed;z-index:9;left:50%;top:10px;width:190px;margin-left:-95px;touch-action:none;cursor:grab;background:none;border:0;padding:0}#dial svg{background:radial-gradient(closest-side,var(--bg) 60%,transparent);display:block;width:100%;overflow:visible}#dial path{fill:none;stroke:var(--fg);stroke-width:1.2;stroke-dasharray:2 4}#dial circle{fill:var(--acc)}#dial text{font:15px var(--sans);fill:var(--fg);text-anchor:middle}
+section{min-height:175svh;padding:0 max(6vw,20px)}section>div{position:sticky;top:0;min-height:100svh;padding:120px 0 34svh;display:flex;flex-direction:column;justify-content:center;max-width:560px}
+section.long>div{position:static;padding:140px 0;min-height:0}section.long{min-height:0;padding-bottom:40svh}
+h1{font-size:clamp(3.2rem,8vw,6.2rem)}h2{font-size:clamp(2.6rem,5.6vw,4.6rem)}p{margin-top:18px;max-width:34em}.big{font:clamp(1.4rem,2.2vw,1.9rem)/1.3 var(--serif)}
+a{text-decoration-color:currentColor}.sheet{background:var(--bg);padding:6px 22px 22px;margin:26px -22px 0}dl{margin:0}dt{font:24px/1.2 var(--serif);margin-top:18px}dd{margin:2px 0 0;font-size:16px}dd span{display:flex;justify-content:space-between;gap:14px}dd time{white-space:nowrap;flex:none}
+.pad{width:min(100%,420px);aspect-ratio:1.25;border:1.5px solid var(--fg);background:color-mix(in srgb,var(--bg) 82%,transparent);margin-top:20px;cursor:crosshair;display:block}
+.bt{border:1.5px solid var(--fg);background:var(--bg);padding:0 18px;height:44px;margin:14px 8px 0 0}.bt:hover{background:var(--fg);color:var(--bg)}
+ol.st li{margin-top:26px}ol.st b{font:400 clamp(1.7rem,3vw,2.5rem)/1.1 var(--serif)}ol.st p{margin-top:6px}
+textarea{width:100%;background:none;border:0;border-bottom:2px solid var(--acc);font:clamp(1.8rem,3.4vw,2.8rem)/1.2 var(--serif);resize:none;outline:0;min-height:3.2em;margin-top:14px}textarea::placeholder{color:var(--fg);opacity:.62}
+#talk{min-height:100svh}#talk>div{padding-bottom:120px}footer{padding:0 0 64px;font-size:15px}
+@media(max-width:700px){#dial{width:120px;margin:0;left:auto;right:16px;top:14px}header nav{display:none}section{min-height:160svh}section>div{justify-content:flex-start;padding-top:110px}.b{max-width:8em}}
+</style>
+<script src="kit.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><a class="b" href="#hello">SM Warisul A. Rafin</a><button id="dial" role="slider" aria-label="Time of day: drag the sun" aria-valuemin="6" aria-valuemax="24"><svg viewBox="0 0 190 74"><path d="M12 62A83 56 0 0 1 178 62"/><circle r="9"/><text x="95" y="60"></text></svg></button><nav><a href="#talk">Start a project</a></nav></header>
+<main></main>
+<script>
+{const L=[
+['hello','',`<h1>${W.name}</h1><p>Currently ${W.role} at ${a(W.org,W.orgUrl)}, ${W.orgNote}.</p><p class="big">${W.pitch}<br>${W.typed}</p>`],
+['soft','',`<h2>${W.soft.h}</h2><p class="big">Interface, logic, data, integrations: four slabs, lifted into place for the way you already work.</p><p>${W.soft.rules.map(r=>`If ${r[0].replace('<','is under')}, ${r[1]}.`).join(' ')}</p>`],
+['ai','',`<h2>${W.ai.h}</h2><p class="big">A flock starts out scattered. Give it something to learn from, and it finds its shape.</p><p>${W.ai.cards.map(c=>`<b>${c[0]}.</b> ${c[1]}`).join(' ')}</p>`],
+['web','',`<h2>${W.web.h}</h2><p class="big">Somewhere people can find you, with the lights on.</p><p>${W.web.p}</p>`],
+['apps','',`<h2>${W.apps.h}</h2><p class="big">Four things a phone can do that a page can't.</p><p>Push, offline, camera, location. The long shadow tells the time.</p>`],
+['game','',`<h2>${W.game.h}</h2><p>Draw a <b id="word"></b>. It goes up in the sky while the AI guesses along.</p><canvas id="pad" class="pad" aria-label="Drawing area"></canvas><p id="says" aria-live="polite">Nothing in the sky yet.</p><div><button class="bt" id="clr">Clear the sky</button><button class="bt" id="nw">New word</button></div>`],
+['how','',`<ol class="st">${W.how.map(h=>`<li><b>${h[0]}</b><p>${h[1]}</p></li>`).join('')}</ol>`],
+['about','long',`<h2>${W.about.h}</h2><div class="sheet"><p>${W.about.bio}</p><p>${links()}</p><dl>${W.jobs.map(j=>`<dt>${j.url?a(j.org,j.url):j.org}, ${j.kind}</dt><dd>${j.roles.map(r=>`<span>${r[0]}<time>${r[1]} to ${r[2]}</time></span>`).join('')}${j.text}</dd>`).join('')}</dl></div>`],
+['rack','long',`<h2>The light that stays on.</h2><div class="sheet"><p>${W.lab.p} It runs ${W.lab.tools.slice(0,-1).join(', ')} and ${W.lab.tools.at(-1)}. ${a('Tour the homelab',W.lab.url)}</p><dl><dt>${a(W.shop.n,W.shop.url)}</dt><dd>${W.shop.t}</dd>${W.repos.map(r=>`<dt>${a(r[0],W.gh+'/'+r[0])}</dt><dd>${r[1]}</dd>`).join('')}<dt>What I work with</dt><dd>${W.stack.join(', ')}</dd><dt>${W.nda.h}</dt><dd>${W.nda.p} <a href="#talk">${W.nda.a}</a></dd></dl></div>`],
+['talk','',`<h2>Hey Warisul,</h2><textarea id="msg" aria-label="Your message to Warisul" placeholder="build me …"></textarea><p id="note" aria-live="polite">Every word you write lights a star.</p><div><button class="bt" id="send">Copy my message</button></div><footer><p>${W.foot}. <a href="mailto:${W.mail}">${W.mail}</a>. ${a('Service status',W.status)}</p></footer>`]];
+$('main').innerHTML=L.map(l=>`<section id="${l[0]}" class="${l[1]}"><div>${l[2]}</div></section>`).join('');
+const S=$$('section'),cv=$('#sky'),x=cv.getContext('2d'),o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true});let w,h,Z=3,words=0;
+const KEY=[[6,'efd9cf','4a2f33','c9543a'],[8,'eee4da','2b2422','bf4f20'],[11,'ebeae8','161513','b5470b'],[15,'f2e9d4','241c10','b8600c'],[17.6,'edbf8c','2c140b','a8330c'],[18.8,'d98a5f','240d0c','8c1f10'],[19.4,'7d3d38','170a10','ef9a5a'],[21,'221c2b','07060b','e07a3f'],[24,'121118','050508','d6a43c']].map(k=>[k[0],...k.slice(1).map(c=>[0,2,4].map(i=>parseInt(c.substr(i,2),16)))]);
+const B=[];{const m=n=>n===1?[[0]]:(p=>{const s=n/2;return[...Array(n)].map((_,y)=>[...Array(n)].map((_,x)=>4*p[y%s][x%s]+[[0,2],[3,1]][y/s|0][x/s|0]))})(m(n/2));m(8).forEach(r=>r.forEach(v=>B.push((v+.5)*4)))}
+const stars=[...Array(260)].map((_,i)=>[Math.sin(i*127.1)*.5+.5,(Math.sin(i*311.7)*.5+.5)*.62,i%7?1:2]);
+const birds=[...Array(46)].map((_,i)=>({a:Math.sin(i*91)*.5,b:Math.sin(i*47)*.5,r:i}));
+let sky=null;const size=()=>{Z=innerWidth<700?2:3;w=Math.ceil(innerWidth/Z);h=Math.ceil(innerHeight/Z);cv.width=o.width=w;cv.height=o.height=h};size();addEventListener('resize',()=>{size();frame(last)});
+const ink=(l,acc=0)=>{g.fillStyle=g.strokeStyle=`rgb(${l*255|0},${acc*255|0},0)`},R=(X,Y,a,b)=>g.fillRect(X|0,Y|0,Math.ceil(a),Math.ceil(b)),poly=(...p)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()};
+/* things that stand on the horizon: X centre, Y ground line, u size, p how far through, t time */
+const T=[
+(X,Y,u,p)=>{},
+(X,Y,u,p)=>{for(let i=0;i<4;i++){const e=clamp(p*2.6-i*.42),y=Y-u*(.12+i*.2)-(1-e)*u*1.1;if(e<=0)continue;const d=u*.42;ink(.95);poly([X-d,y],[X,y+u*.13],[X,y+u*.2],[X-d,y+u*.07]);ink(.62);poly([X,y+u*.13],[X+d,y],[X+d,y+u*.07],[X,y+u*.2]);ink(i===3?0:.18,i===3?.9:.25);poly([X-d,y],[X,y-u*.13],[X+d,y],[X,y+u*.13])}},
+(X,Y,u,p,t)=>{const k=clamp(p*1.7-.25),e=k*k*(3-2*k);birds.forEach((b,i)=>{const s=i%2?1:-1,n=(i+1)/2|0,fx=X-u*.62+n*u*.052,fy=Y-u*.95+s*n*u*.03,rx=X+b.a*u*2.2+Math.sin(t*.0006+i)*u*.2,ry=Y-u*.8+b.b*u*1.1+Math.cos(t*.0008+i*2)*u*.15,x1=lerp(rx,fx,e),y1=lerp(ry,fy,e)+Math.sin(t*.004+i)*1.5,f=Math.sin(t*.012+i)*2.4;ink(1);g.lineWidth=1.4;g.beginPath();g.moveTo(x1+3.6,y1-3+f);g.lineTo(x1,y1);g.lineTo(x1+3.6,y1+3-f);g.stroke()})},
+(X,Y,u,p)=>{const s=u*.46,e=clamp(p*2);ink(.75);poly([X-s,Y],[X-s,Y-u*.55*e],[X+s,Y-u*.55*e],[X+s,Y]);ink(1);poly([X-s*1.2,Y-u*.55*e],[X,Y-u*1.02*e],[X+s*1.2,Y-u*.55*e]);R(X+s*.5,Y-u*.98*e,u*.1,u*.26);ink(0,1);R(X-u*.08,Y-u*.28*e,u*.16,u*.28*e);[-1,1].forEach((q,i)=>{if(p>.42+i*.12)R(X+q*s*.62-u*.07,Y-u*.42,u*.14,u*.15)})},
+(X,Y,u,p,t,sun)=>{const H=u*1.05,a=u*.27,sh=clamp((sun-.5)*5,-2.4,2.4);ink(.45);poly([X-a,Y],[X+a,Y],[X+a-sh*u*.7,Y+u*.42],[X-a-sh*u*.7,Y+u*.42]);ink(.95);g.beginPath();g.roundRect?g.roundRect(X-a,Y-H,a*2,H,u*.07):g.rect(X-a,Y-H,a*2,H);g.fill();ink(.05,.12);R(X-a+u*.03,Y-H+u*.07,a*2-u*.06,H-u*.14);ink(.1,1);const n=clamp(p*6-1,0,4)|0,c=u*.16;if(n>0)R(X-c*1.2,Y-H*.84,c*2.4,c*.6);if(n>1){R(X-c*1.1,Y-H*.62,c*.5,c*.5);ink(.9);R(X-c*.4,Y-H*.62,c*1.5,c*.2);R(X-c*.4,Y-H*.57,c,c*.2)}ink(.1,1);if(n>2){g.lineWidth=1.5;g.strokeRect(X-c*.9,Y-H*.48,c*1.8,c*1.2)}if(n>3){g.beginPath();g.arc(X,Y-H*.17,c*.42,0,7);g.fill()}},
+(X,Y,u)=>{if(!sky||!sky.length)return;const A=sky.flat(),l=Math.min(...A.map(q=>q[0])),r=Math.max(...A.map(q=>q[0])),t0=Math.min(...A.map(q=>q[1])),b=Math.max(...A.map(q=>q[1])),k=u*1.1/Math.max(40,r-l,b-t0);ink(.25,.95);g.lineWidth=u*.055;g.lineCap=g.lineJoin='round';for(const s of sky){g.beginPath();s.forEach((q,i)=>g[i?'lineTo':'moveTo'](X+(q[0]-(l+r)/2)*k,Y-u*.78+(q[1]-(t0+b)/2)*k));g.stroke()}},
+(X,Y,u,p)=>{[[.44,.17],[.33,.14],[.24,.13],[.17,.11],[.1,.09]].reduce((y,s,i)=>{const e=clamp(p*4-i*.55);if(e<=0)return y;ink(i===4?.1:.9-i*.12,i===4?1:0);g.beginPath();g.ellipse(X+(i%2?1:-1)*u*.02,y-s[1]*u*.5-(1-e)*u*.6,s[0]*u,s[1]*u*.56,(i%2?.05:-.05),0,7);g.fill();return y-s[1]*u},Y)},
+(X,Y,u)=>{const m=[.32,.52,.74,1];m.forEach((q,i)=>{ink(.96-i*.1);R(X-u*.62+i*u*.33,Y-q*u,u*.26,q*u);ink(0,1);for(let j=0;j<q*8;j++)if((j*3+i)%4)R(X-u*.62+i*u*.33+u*.05+(j%2)*u*.1,Y-q*u+u*.06+j*u*.115,u*.05,u*.045)})},
+(X,Y,u,p,t)=>{ink(1);R(X-u*.27,Y-u*1.05,u*.54,u*1.05);for(let i=0;i<9;i++){ink(.55);R(X-u*.22,Y-u*.99+i*u*.11,u*.44,u*.075);for(let j=0;j<5;j++){const on=Math.sin(t*.003*(1+j%3)+i*2.1+j)>-.2;ink(on?0:.8,on?1:.1);R(X-u*.19+j*u*.05,Y-u*.965+i*u*.11,u*.022,u*.025)}}},
+(X,Y,u,p,t)=>{ink(1);poly([X-u*.34,Y],[X,Y-u*.62],[X+u*.34,Y]);ink(.05,.95);poly([X-u*.09,Y],[X,Y-u*.36],[X+u*.09,Y]);const f=1+Math.sin(t*.01)*.12;ink(0,1);poly([X-u*.62,Y],[X-u*.55,Y-u*.2*f],[X-u*.48,Y])}];
+let last=0,shown=-1;const frame=t=>{last=t;const H=document.documentElement.scrollHeight-innerHeight,p=clamp(scrollY/Math.max(1,H)),hr=6+p*18;let i=0;while(i<KEY.length-2&&hr>KEY[i+1][0])i++;const q=clamp((hr-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])),C=[1,2,3].map(c=>KEY[i][c].map((v,j)=>lerp(v,KEY[i+1][c][j],q)|0)),lum=(C[0][0]*.3+C[0][1]*.59+C[0][2]*.11);
+const b=document.body.style;b.setProperty('--bg',`rgb(${C[0]})`);b.setProperty('--fg',lum>128?'#161513':'#f3eae0');b.setProperty('--acc',`rgb(${C[2]})`);
+const small=innerWidth<700,Y=h*(small?.8:.74),u=Math.min(w*(small?.62:.34),h*(small?.34:.5)),night=clamp((hr-18.6)/1.6);
+g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,w,h);
+const sx=w*(.08+.84*clamp((hr-5.4)/13.6)),sy=Y-Math.sin(clamp((hr-5.4)/13.6)*Math.PI)*h*.56,gl=g.createRadialGradient(sx,sy,2,sx,sy,h*.9);gl.addColorStop(0,`rgb(0,${150-night*150|0},0)`);gl.addColorStop(.35,`rgb(0,${48-night*48|0},0)`);gl.addColorStop(1,'rgb(0,0,0)');g.fillStyle=gl;g.fillRect(0,0,w,Y);
+if(night<1){ink(0,1);g.beginPath();g.arc(sx,sy,h*.062,0,7);g.fill()}
+if(night>0){const n=(90*night+words*9)|0;ink(0,1);stars.slice(0,n).forEach((s,i)=>{if(Math.sin(t*.002+i)>-.9)R(s[0]*w,s[1]*Y*1.3,s[2],s[2])});ink(0,.9*night);g.beginPath();g.arc(w*.82,h*.2,h*.05,0,7);g.fill();ink(0,0);g.beginPath();g.arc(w*.82+h*.022,h*.19,h*.045,0,7);g.fill()}
+/* ground: a long arc, thinning toward the viewer */
+const lg=g.createLinearGradient(0,Y,0,h);lg.addColorStop(0,`rgb(${120+night*100|0},${70-night*50|0},0)`);lg.addColorStop(1,`rgb(${20+night*170|0},${20-night*20|0},0)`);g.fillStyle=lg;g.beginPath();g.moveTo(0,h);g.lineTo(0,Y+h*.05);g.quadraticCurveTo(w*.55,Y-h*.05,w,Y+h*.03);g.lineTo(w,h);g.fill();
+S.forEach((s,k)=>{const r=s.getBoundingClientRect(),vh=innerHeight;if(r.bottom<0||r.top>vh)return;const c=r.top>0?r.top/vh:r.bottom<vh?(r.bottom-vh)/vh:0,pp=clamp((vh*.7-r.top)/(r.height-vh*.3));const X=w*(small?.5:.73)+c*w*1.1;T[k](X,Y+h*.004,u,calm?1:pp,t,(sx/w))});
+ink(0,1);g.lineWidth=1;g.beginPath();g.moveTo(0,Y+h*.05);g.quadraticCurveTo(w*.55,Y-h*.05,w,Y+h*.03);g.stroke();
+const im=g.getImageData(0,0,w,h),d=im.data,I=C[1],A=C[2];
+/* the sky clears around the words */
+S.forEach(s=>{const e=s.firstElementChild,rg=document.createRange();rg.selectNodeContents(s.classList.contains('long')?e.firstElementChild:e);const r=rg.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const F=12,x0=r.left/Z-F|0,x1=Math.min(w,r.right/Z+F|0),y0=r.top/Z-F|0,y1=Math.min(h,r.bottom/Z+F|0);for(let y=Math.max(0,y0);y<y1;y++)for(let X=Math.max(0,x0);X<x1;X++){const n=(y*w+X)*4;if(d[n+1]>200)continue;const k=1-clamp(Math.min(X-x0,x1-X,y-y0,y1-y)/F);d[n]*=k;d[n+1]*=k}});
+for(let y=0,n=0;y<h;y++)for(let X=0;X<w;X++,n+=4){const th=B[(y&7)*8+(X&7)];if(d[n]>th){d[n]=I[0];d[n+1]=I[1];d[n+2]=I[2];d[n+3]=255}else if(d[n+1]>th){d[n]=A[0];d[n+1]=A[1];d[n+2]=A[2];d[n+3]=255}else d[n+3]=0}x.putImageData(im,0,0);
+const th=clamp((hr-6)/18)*Math.PI,ci=$('#dial circle');ci.setAttribute('cx',95-Math.cos(th)*83);ci.setAttribute('cy',62-Math.sin(th)*56);const m=Math.round(hr*4)*15;if(m!==shown){shown=m;const hh=(m/60|0)%24;$('#dial text').textContent=`${hh%12||12}:${String(m%60).padStart(2,'0')} ${hh<12?'AM':'PM'}`;$('#dial').setAttribute('aria-valuenow',hr.toFixed(1))}};
+onScroll(()=>frame(performance.now()));if(!calm){let f=0;const go=t=>{if(!document.hidden&&(f^=1))frame(t);requestAnimationFrame(go)};requestAnimationFrame(go)}
+const dl=$('#dial');let dn=0;const mv=e=>{const r=dl.getBoundingClientRect(),v=clamp((e.clientX-r.left-12)/(r.width-24));scrollTo({top:Math.acos(1-2*v)/Math.PI*(document.documentElement.scrollHeight-innerHeight),behavior:'instant'})};dl.onpointerdown=e=>{dn=1;dl.setPointerCapture(e.pointerId);mv(e)};dl.onpointermove=e=>dn&&mv(e);dl.onpointerup=dl.onpointercancel=()=>dn=0;dl.onkeydown=e=>{const v={ArrowRight:.6,ArrowLeft:-.6}[e.key];if(v){e.preventDefault();scrollBy({top:v*innerHeight})}};
+const P=Pad($('#pad'),{ink:()=>getComputedStyle(document.body).color,draw:(c,s)=>{sky=s},guess:t=>$('#says').textContent=t.length?`Up there I see ${t[0][1]>.5?'a':'maybe a'} ${t[0][0]}.`:'Nothing in the sky yet.',win:v=>$('#says').textContent=`Got it: ${v}.`});$('#word').textContent=P.word;$('#clr').onclick=()=>P.clear();$('#nw').onclick=()=>$('#word').textContent=P.next();
+$('#msg').oninput=e=>{words=Math.min(19,e.target.value.split(/\s+/).filter(Boolean).length);if(calm)frame(0)};Letter($('#msg'),$('#send'),$('#note'))}
+</script>
+</body>
+</html>
