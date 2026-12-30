@@ -88,3 +88,12 @@
     const d1 = dense(t.data, model.L.d1.w, model.L.d1.shape, model.L.d1.b, model.d1relu);
     let v = dense(d1, model.L.d2.w, model.L.d2.shape, model.L.d2.b, false);
     let mx = -Infinity; for (const z of v) if (z > mx) mx = z;
+    let sum = 0; const e = new Array(v.length);
+    for (let i = 0; i < v.length; i++) { e[i] = Math.exp(v[i] - mx); sum += e[i]; }
+    for (let i = 0; i < e.length; i++) e[i] /= sum;
+    return { probs: e, c1: c1, c2: c2, c3: c3, d1: d1 };
+  }
+  const api = { loadModel, predict, forward };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.QDNet = api;
+})(typeof window !== 'undefined' ? window : globalThis);
