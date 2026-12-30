@@ -94,3 +94,22 @@ The site will run on **Cloudflare Workers** as static files. The current site st
 ### Rollback
 
 Move `warisul.com` back to the Pages project, which keeps its last build. Don't delete that project until the new site has proven itself.
+
+## Branches
+
+| Branch | Purpose |
+|---|---|
+| `prod` | The live site |
+| `release/v3.0.0` | This version, until launch |
+| `v2.x` | The current design, kept for fixes and reference |
+
+## Documentation
+
+| File | What is in it |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules and quick start for coding agents |
+| [docs/decisions.md](docs/decisions.md) | What was chosen, what was rejected and why |
+| [docs/scenes.md](docs/scenes.md) | Every scene and what visitors can do |
+| [docs/code.md](docs/code.md) | How the animation works and where to change things |
+| [docs/resources.md](docs/resources.md) | Credits, licences and outside links |
+| [docs/launch.md](docs/launch.md) | What is untested or unfinished |
