@@ -35,7 +35,7 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 - [x] Host the three fonts with the site, so visitors make no request to Google. They live in `public/fonts/` with rules in `src/styles/fonts.css`.
 - [x] Carry over `llms.txt`, `robots.txt` and the sitemap (`src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `public/llms.txt`).
 - [ ] Redirect the old section links (`#software`, `#contact` and so on).
-- [x] Give `qd_model.js` (about 400 KB, loaded only when someone draws) a long cache time in `public/_headers`.
+- [x] Give `qd_model.js` (about 400 KB, loaded only when someone draws) a week-long cache in `public/_headers`.
 - [ ] Shorten the source with a minifier, if size matters. The page is about 240 KB before compression.
 
 ## How to deploy

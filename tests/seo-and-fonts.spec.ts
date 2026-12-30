@@ -699,14 +699,57 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     expect(llmsText).toContain("https://warisul.com/#soft");
     expect(llmsText).toContain("contact@warisul.com");
     expect(llmsText).toContain("https://projects.warisul.com/");
+    expect(llmsText).not.toContain("covered by NDAs");
+    expect(llmsText).not.toContain("stays under NDA");
+
+    const sectionIds = new Set([
+      "hello",
+      "soft",
+      "many",
+      "ai",
+      "web",
+      "apps",
+      "game",
+      "how",
+      "about",
+      "nda",
+      "shelf",
+      "talk",
+    ]);
+    const anchors = [
+      ...llmsText.matchAll(/https:\/\/warisul\.com\/#([a-z0-9-]+)/g),
+    ].map((match) => match[1]);
+    expect(anchors.length).toBeGreaterThan(0);
+    for (const anchor of anchors) {
+      expect(sectionIds.has(anchor), `llms.txt anchor #${anchor}`).toBe(true);
+    }
 
     const headers = await request.get("/_headers");
     expect(headers.status()).toBe(200);
     const headersText = await headers.text();
-    expect(headersText).toContain("/fonts/*");
-    expect(headersText).toContain("Cache-Control: public, max-age=31536000");
-    expect(headersText).toContain("/qd_infer.js");
-    expect(headersText).toContain("/qd_model.js");
+    const maxAge = (path: string): number | undefined => {
+      const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const block = headersText.match(
+        new RegExp(
+          `^${escaped}\\n[ \\t]+Cache-Control: public, max-age=(\\d+)$`,
+          "m",
+        ),
+      );
+      return block ? Number(block[1]) : undefined;
+    };
+    expect(maxAge("/fonts/*")).toBe(2592000);
+    expect(maxAge("/qd_infer.js")).toBe(604800);
+    expect(maxAge("/qd_model.js")).toBe(604800);
+    for (const asset of [
+      "/favicon.svg",
+      "/favicon-32.png",
+      "/favicon.ico",
+      "/apple-touch-icon.png",
+      "/og.png",
+      "/ppic.png",
+    ]) {
+      expect(maxAge(asset), asset).toBe(86400);
+    }
   });
 
   test("fonts are self-hosted and the page makes no Google Fonts requests", async ({

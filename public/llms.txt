@@ -2,11 +2,11 @@
 
 > Personal site of SM Warisul Alam Rafin (SM Warisul A. Rafin): Chief Vision Officer at Orpheus, a software & AI studio, and founder of Athurium, a product lab. Sysadmin first, then DevOps, then full-stack, now AI architect — he builds software, AI and LLM systems, websites and apps that clients own and control.
 
-warisul.com is a single scrolling page. Its sections are listed below as anchors on https://warisul.com/. The main text is readable without JavaScript. Client and employer work is covered by NDAs, so the site shows capabilities, open-source work and his homelab rather than client projects. Facts on this page come from the owner; nothing here should be read as a client list.
+warisul.com is a single scrolling page. Its sections are listed below as anchors on https://warisul.com/. The main text is readable without JavaScript. Facts on this page come from the owner; nothing here should be read as a client list.
 
 ## Who
 
-- [About](https://warisul.com/#about): bio, experience timeline, the work that stays under NDA, open-source repos, homelab and stack.
+- [About](https://warisul.com/#about): bio, career path, experience and links.
 - Current roles: Chief Vision Officer at [Orpheus](https://orpheusit.com) (since Nov 2026; previously Director of the SaaS Department from Sep 2026 and Senior Backend Developer from Jun 2026); founder of [Athurium](https://athurium.com) (since Jul 2025); freelance full-stack developer and systems engineer (since Nov 2023).
 - Previously: Job Notified — Senior Backend Developer (Jan–Apr 2025), Chief Operating Officer (Apr–Jun 2025); a SaaS that brings real-time, personalized gig alerts from freelance platforms into one dashboard.
 
