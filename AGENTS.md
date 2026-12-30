@@ -26,7 +26,7 @@ npm run format    # fix formatting
 | Styles | `src/styles/page.css` |
 | Page shell, head tags, script order | `src/pages/index.astro` |
 
-[docs/code.md](docs/code.md) has the full map and explains how the animation works. Never edit `dist/`. `prototype/` is the original, kept only for comparison: don't change it.
+[docs/code.md](docs/code.md) has the full map and explains how the animation works. Never edit `dist/`.
 
 ## Working rules
 
@@ -57,12 +57,20 @@ Ask the owner before changing how the page looks. [docs/decisions.md](docs/decis
 
 ## Checking drawing changes
 
-Nothing tests the drawing code automatically yet. The tools in `prototype/tools/` load only `prototype/`, so they pass even when `src/` is broken. Until browser tests exist, check by hand with `npm run dev`:
+After `npm run build`, run the automated checks:
 
-- the scenes you touched, at desktop and phone size
-- without the graphics card (add `#plain` to the address, then reload) and with reduced motion
-- the QR code, scanned from the screen with a phone. If you can't, say in the pull request that it wasn't scanned
-- speed (press P on the page), compared with before your change
+```bash
+npm test          # Playwright browser suite against dist/ (Chromium, desktop + phone)
+npm run qr        # CPU-path QR check across four sizes and positions
+npm run cost      # CPU work per frame on the stubbed WebGL path
+npm run smooth    # Walks the page to flag slow frames and sheet/word jumps
+```
+
+A person still needs to check:
+
+- on a real graphics card (CI and headless checks use software WebGL)
+- on a real phone
+- scanning the QR code from the screen with a phone camera (if you can't, say in the pull request that it wasn't scanned)
 
 ## Known traps
 

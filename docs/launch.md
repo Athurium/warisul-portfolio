@@ -4,9 +4,9 @@ Nothing here has been deployed. Deploying needs the owner's go-ahead.
 
 ## Never tested
 
-The prototype has **not been seen in a real browser**. It was checked in code, as still pictures of the scenes, and in a rough layout tool at 1280x800, 1920x1080, 820x1180, 844x390, 390x844 and 360x640. That leaves:
+The site is tested automatically in headless Chromium (software WebGL, `#plain`, reduced motion, `1280x800` and `390x844` with touch), but has not yet been tested across all real devices and browsers. That leaves:
 
-- [ ] any real browser: Chrome, Safari, Firefox, Edge
+- [ ] other browsers: Safari, Firefox, Edge (plus real Chrome on desktop)
 - [ ] a real graphics card. The WebGL code ran only through a software stand-in
 - [ ] a real iPhone and a real Android phone, including touch, the address bar sliding away and rotation
 - [ ] smoothness of live scrolling. Press P and look at "late" and "worst ms" for each part
@@ -19,7 +19,7 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 ## Must be done before launch
 
 - [ ] **The owner confirms the confidentiality wording** in [decisions.md](decisions.md). Also ask what "That section is gated" should point to, because this page has no gated section or link to one.
-- [ ] **Show the Quick, Draw! credit.** The current site has "Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0)". The prototype left it out, and the licence asks for it. Add a small line in the drawing part or the footer.
+- [ ] **Show the Quick, Draw! credit.** The current site has "Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0)". The page leaves it out, and the licence asks for it. Add a small line in the drawing part or the footer.
 - [ ] **Remove the old NDA text.** `W.nda.h` and `W.nda.p` in `src/data/facts.js` are no longer shown, but they still say that all client work is under NDA, and anyone can read them in the page's code. Keep `W.nda.a`, which is in use.
 - [ ] **Decide how messages arrive.** The button copies the message and offers a mail link. Nothing is sent. The current site has a contact form with bot protection, so replacing it as it stands would lose that form.
 - [ ] **Head tags,** now in `src/pages/index.astro`: a real title (now a placeholder), a description, canonical address, Open Graph picture, icons and the `Person` data from the current site.

@@ -1,6 +1,6 @@
 # How the code works
 
-Code now lives in `src/` and `public/`. `prototype/` stays as a reference until browser tests are added. See the [README](../README.md#file-structure).
+Code lives in `src/` and `public/`. See the [README](../README.md#file-structure).
 
 ## Files in `src/` and `public/`
 
@@ -19,7 +19,8 @@ Code now lives in `src/` and `public/`. `prototype/` stays as a reference until 
 | `src/engine/many.js` | The plain of little apps, the QR code, the flock, the conversation and bridge pieces |
 | `src/engine/span.js` | Bridge details, load test, the three boats |
 | `src/engine/isles.js` | The Workshop and homelab piers |
-| `prototype/tools/` | Checks for the reference prototype in `prototype/` |
+| `tests/` | Playwright browser tests against `dist/` |
+| `scripts/` | Non-browser engine checks (`cost.js`, `smooth.js`, `qr.js`) |
 
 The code is written tightly, with short names and long lines, and with plain comments above each idea. The engine files have no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `src/pages/index.astro`: facts, kit, portrait, engine, many, gl, isles, span, world, page.
 
@@ -66,19 +67,15 @@ The code is written tightly, with short names and long lines, and with plain com
 
 ## Checks
 
-For the Astro site, run `npm run check` and `npm run build` from the repo root. Nothing tests the drawing code in `src/` automatically until browser tests are added, so check drawing changes by hand with `npm run dev` (including scanning the QR code).
-
-The tools in `prototype/tools/` test only `prototype/` (not `src/`), after `npm ci` (`index.html` and `src/` in these commands mean `prototype/index.html` and `prototype/src/`):
+Run `npm run check`, `npm run build`, and the test and engine check commands from the repo root:
 
 | Command | What it does |
 |---|---|
-| `npm run check` | `prototype/index.html` matches `prototype/src/`; the page runs at 1280, 390 and with reduced motion, and the main controls are pressed; the QR code is read back at four sizes and four moments |
-| `npm run smooth` | Walks the page and lists slow pictures and sudden jumps. Takes a few minutes. Lists some fast but intended movements too |
-| `npm run cost` | The page's own work per picture. Reference: middle 1.5 ms, 95% 3.8 ms, worst 14.5 ms |
-| `node shot.js cpu out.png 480 300 1 2 6.5 6.9` | Pictures of positions, without a browser: size, scale, columns, positions. Add `,many=.5` or any other state |
-| `xvfb-run -a node shot.js gl …` | The same through WebGL. Needs `gl` and `xvfb` |
-| `node snap.js dir 390 844 a~6.5 b~9.2`, then `python3 snap.py dir out.png 4 .5` | Lays out words and picture together without a browser. Make `dir` first, and run `pip install -r requirements.txt` |
-
-`snap.py` is a rough stand-in for a browser. Ignore these in its pictures: the dial line as a black shape, hero letters on top of each other, an empty portrait, and a missing browser frame. It needs the fonts installed on the machine.
+| `npm run check` | Type checks `.astro` and TS/JS files and runs Biome lint and formatting |
+| `npm run build` | Builds the static site into `dist/` |
+| `npm test` | Runs Playwright Chromium tests against `dist/` at desktop (`1280x800`) and phone (`390x844` with touch), `#plain`, reduced motion, controls, drawing and QR code |
+| `npm run qr` | Renders the QR wall via `ENG.make` at four sizes and four positions and verifies `jsqr` reads `HTTPS://WARISUL.COM` |
+| `npm run cost` | Measures the page's own CPU work per frame on a stubbed WebGL path |
+| `npm run smooth` | Walks the page on the CPU path and lists slow frames, sheet jumps and label jumps |
 
 **In a real browser** the console has `HZ`. `scrollTo(0, HZ.y(6.5))` goes to a position, `scrollTo(0, HZ.y(1, .6))` into the thousand, `HZ.tell()` prints the speed, `HZ.cpu` says whether the graphics card is off.

@@ -10,21 +10,19 @@ One sheet of land carries the whole page. It starts at 5:40 in the morning, fold
 
 ## Status
 
-**In development.** The site now builds from `src/` with Astro into `dist/`. `prototype/` stays as a reference until browser tests are added.
+**In development.** The site builds from `src/` with Astro into `dist/`, with browser tests in `tests/` and engine checks in `scripts/`.
 
-To run the Astro site:
+To run the Astro site and checks:
 
 ```bash
 npm ci
 npm run dev        # local server
 npm run check      # types, lint and formatting
 npm run build      # static build into dist/
-```
-
-To see the prototype:
-
-```bash
-python3 -m http.server 8000 -d prototype   # then open http://localhost:8000
+npm test           # browser tests against dist/
+npm run qr         # QR check on CPU renderer
+npm run cost       # per-frame cost on stubbed WebGL
+npm run smooth     # slow frame and jump scan
 ```
 
 ## Stack
@@ -64,13 +62,11 @@ src/
   assets/                portrait and font files
 public/                  copied as is: icons, share image, llms.txt, _headers, drawing model
 tests/                   browser tests and the QR code check
-scripts/                 speed and smoothness checks
+scripts/                 speed, smoothness and QR checks
 docs/                    decisions, scenes, code notes, launch list
 astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.ts
 package.json  .node-version  .gitignore  AGENTS.md  README.md  CHANGELOG.md
 ```
-
-`prototype/` stays as a reference until browser tests match the Astro build to it. Edit `src/`, not `prototype/`.
 
 ## Deployment
 
