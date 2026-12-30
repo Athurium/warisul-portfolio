@@ -418,3 +418,33 @@ const tg=u=>({u,t:null,r:null,f:g.createFramebuffer()}),T=[tg(0),tg(1)];let city
 const api={g,gl:true,cityBuf:d=>{city={b:buf(d),n:d.length/12}},make:(W,H)=>{for(const t of T){if(t.t)g.deleteTexture(t.t);if(t.r)g.deleteRenderbuffer(t.r);t.t=tex(t.u,W,H,g.RGBA,null);t.r=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,t.r);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_STENCIL,W,H);g.bindFramebuffer(g.FRAMEBUFFER,t.f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t.t,0);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_STENCIL_ATTACHMENT,g.RENDERBUFFER,t.r);if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)throw Error('target')}
 const G=ENG.base(W,H);G.gl=true;let nq=0,cy=null;const wb=new Uint8Array(W),qa=new Float32Array(20),ja=new Float32Array(16),pb=new Uint8Array(pal.buffer);
 G.clear=()=>{G.lamps.length=0;G.nb=0;nq=0;cy=null;G.mir=0};
+G.city=c=>{cy=c};
+G.sheet=(V,M,A,K,mir)=>{if(mir){G.mir=1;return}nq=0;const[ex,ey,ez]=G.e,[sx,sy,sz]=G.sun,L=G.lamps,c8=v=>v<0?0:v>1?255:v*255;
+for(let j=0;j<NV-1;j++)for(let i=0;i<NU-1;i++){const a=j*NU+i;if(K[a])continue;const A3=a*3,B3=A3+3,D3=A3+NU*3,C3=D3+3,ax=V[A3],ay=V[A3+1],az=V[A3+2];const ux=V[C3]-ax,uy=V[C3+1]-ay,uz=V[C3+2]-az,vx=V[D3]-V[B3],vy=V[D3+1]-V[B3+1],vz=V[D3+2]-V[B3+2];let nx=vy*uz-vz*uy,ny=vz*ux-vx*uz,nz=vx*uy-vy*ux;const l=Math.sqrt(nx*nx+ny*ny+nz*nz);if(l<1e-7)continue;const wx=ax-ex,wz=az-ez,f0=nx*wx+nz*wz,o=nq*20,by=nq*80;nx/=l;ny/=l;nz/=l;
+for(let s=0;s<2;s++){const face=f0+ny*l*(ay-(s?-ey:ey)),k=face<0?1:-1,X=nx*k,Y=ny*k,Z=nz*k;let m=M[a];m=face<0?m&15:m>>4;const li=X*sx+Y*sy+Z*sz;let t=G.amb+Y*.55+(li>0?li*G.key:li*.5)+A[a];if(!s)for(let q=0;q<L.length;q++){const l=L[q],x=l[0]-ax,y=l[1]-ay,z=l[2]-az,r=Math.sqrt(x*x+y*y+z*z)+1e-6;if(r<l[3])t+=l[4]*(1-r/l[3])*(.25+Math.max(0,(X*x+Y*y+Z*z)/r))}if(m===4)t=5+A[a];if(s)t-=.6;const T=c8((t+3)/12),id=(j%15)|((i%15)<<4);for(let q=0;q<4;q++){const b=by+q*20+12+s*4;vb[b]=m;vb[b+1]=T;vb[b+2]=id}}
+for(let q=0;q<4;q++){const n=q===0?A3:q===1?B3:q===2?C3:D3,w=o+q*5;vf[w]=V[n];vf[w+1]=V[n+1];vf[w+2]=V[n+2]}nq++}};
+const eye=(p,m)=>{g.useProgram(p);g.uniform3f(p.u('uE'),G.e[0],G.e[1],G.e[2]);const s=Math.sin(G.e[3]),c=Math.cos(G.e[3]);g.uniform4f(p.u('uF'),c,-s,s,c);g.uniform4f(p.u('uV'),G.cx,G.cy,G.f,NEAR);g.uniform2f(p.u('uR'),W,H);g.uniform1f(p.u('uM'),m)};
+const at=(p,n,s,st,o,t=g.FLOAT,nm=false,dv=0)=>{const l=p.a(n);if(l<0)return;g.enableVertexAttribArray(l);g.vertexAttribPointer(l,s,t,nm,st,o);X.vertexAttribDivisorANGLE(l,dv);used.push(l)};let used=[];const off=()=>{for(const l of used){X.vertexAttribDivisorANGLE(l,0);g.disableVertexAttribArray(l)}used=[]};
+const pass=(t,m)=>{g.bindFramebuffer(g.FRAMEBUFFER,t.f);g.viewport(0,0,W,H);g.enable(g.DEPTH_TEST);g.depthFunc(g.LESS);g.depthMask(true);g.clearColor(0,0,0,0);g.clearDepth(1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);if(m<0&&!G.mir)return;
+if(nq){eye(P1,m);g.bindBuffer(g.ARRAY_BUFFER,bS);if(m>0)g.bufferData(g.ARRAY_BUFFER,vb.subarray(0,nq*80),g.STREAM_DRAW);at(P1,'aP',3,20,0);at(P1,'aA',4,20,12,g.UNSIGNED_BYTE,true);at(P1,'aB',4,20,16,g.UNSIGNED_BYTE,true);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ix);g.drawElements(g.TRIANGLES,nq*6,g.UNSIGNED_SHORT,0);off()}
+if(!G.nb&&!cy)return;eye(P2,m);g.uniform3f(P2.u('uS'),...G.sun);g.uniform4f(P2.u('uL'),G.amb,G.key,0,0);
+const go=(b,n,O=0)=>{g.bindBuffer(g.ARRAY_BUFFER,bBox);at(P2,'aP',3,24,0);at(P2,'aN',3,24,12);g.bindBuffer(g.ARRAY_BUFFER,b);at(P2,'iA',4,48,O,g.FLOAT,false,1);at(P2,'iB',4,48,O+16,g.FLOAT,false,1);at(P2,'iC',4,48,O+32,g.FLOAT,false,1);X.drawArraysInstancedANGLE(g.TRIANGLES,0,36,n);off()};
+if(G.nb){g.uniform1f(P2.u('uC'),0);g.bindBuffer(g.ARRAY_BUFFER,bI);if(m>0)g.bufferData(g.ARRAY_BUFFER,G.B.subarray(0,G.nb*12),g.STREAM_DRAW);go(bI,G.nb)}
+if(cy&&city&&m>0){g.uniform1f(P2.u('uC'),1);g.uniform4f(P2.u('uK'),cy.c,cy.R,cy.roll,cy.zs);g.uniform4f(P2.u('uQ'),cy.qx,cy.qz,cy.q,cy.soft);g.uniform4f(P2.u('uH'),cy.hx,cy.hz,cy.ha,0);go(city.b,Math.max(0,cy.b-cy.a),cy.a*48)}};
+G.print=(P,Pw)=>{pass(T[0],1);pass(T[1],-1);g.bindFramebuffer(g.FRAMEBUFFER,G.out3||null);g.viewport(0,0,W,H);g.disable(g.DEPTH_TEST);g.useProgram(P3);const U=P3.u,w=G.win,sx=G.skyx*W,sy=G.skyy*H,S1=Math.min(H,W*1.5),tall=H>W*1.2;
+pal.set(P.subarray(0,104),0);pal.set(Pw.subarray(0,104),128);g.activeTexture(g.TEXTURE2);g.texSubImage2D(g.TEXTURE_2D,0,0,0,128,2,g.RGBA,g.UNSIGNED_BYTE,pb);let wv=0;if(G.wave&&G.wavy){wv=1;for(let i=0;i<W;i++)wb[i]=Math.max(0,Math.min(255,128+G.wave[i]*4));g.activeTexture(g.TEXTURE4);g.texImage2D(g.TEXTURE_2D,0,g.LUMINANCE,W,1,0,g.LUMINANCE,g.UNSIGNED_BYTE,wb)}
+['tA','tB','tP','tN','tW'].forEach((n,i)=>g.uniform1i(U(n),i));g.uniform2f(U('uR'),W,H);g.uniform2f(U('uSh'),G.shore,G.sunk??1);g.uniform4f(U('uSun'),sx,sy,w?w[5]*W:sx,w?w[6]*H:sy);g.uniform4f(U('uNi'),G.night,w?w[4]:0,G.clouds,0);g.uniform4f(U('uMo'),W*(tall?.86:.8),H*(tall?.42:.17),S1*(tall?.034:.045),0);w?g.uniform4f(U('uW'),w[0],w[1],w[2],w[3]):g.uniform4f(U('uW'),-1,-1,-1,-1);g.uniform4f(U('uFg'),G.fogA,G.fogB,G.fogK??.92,0);const pp=G.paper;pp?g.uniform4f(U('uPp'),pp[0],pp[1],pp[2],pp[3]):g.uniform4f(U('uPp'),-1,-1,-1,-1);g.uniform4f(U('uEy'),Math.sin(G.e[3])*30+G.e[0]*.06,0,0,0);const tr=G.trail;tr?g.uniform4f(U('uTr'),tr.a,tr.x,tr.y,tr.m):g.uniform4f(U('uTr'),0,0,0,1);qa.fill(-9);ja.fill(0);G.quiet.slice(0,5).forEach((q,i)=>qa.set(q,i*4));if(tr)tr.j.forEach((q,i)=>ja.set(q,i*4));g.uniform4fv(U('uQt[0]'),qa);g.uniform4fv(U('uJ[0]'),ja);g.uniform1f(U('uCy'),G.cy);g.uniform1f(U('uTm'),G.time%6e5);g.uniform1f(U('uWv'),wv);g.uniform1f(U('uS1'),S1);
+g.bindBuffer(g.ARRAY_BUFFER,bQ);at(P3,'aP',2,8,0);g.drawArrays(g.TRIANGLES,0,3);off()};
+return G}};
+return api};
+}
+
+</script>
+<script>
+/* Two lit piers on the night water. One is the workshop: small works in four states. The other is the rack at home, with its services going out over the sea. */
+{
+const{hash}=ENG,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,PI=Math.PI,back=t=>{const u=cl(t)-1;return 1+2*u*u*u+u*u};
+ENG.ISLE=[-24,24];
+ENG.isles=(G,s,t)=>{const T=t*.001;
+/* a line of lamps on the water leads from one to the other */
+{const u=Math.max(s.isA,s.isB);for(let i=0;i<13;i++){const x=-11+i*1.85,z=5-Math.sin(i/12*PI)*3,y=.25+Math.sin(T*1.2+i*.7)*.1,q=((T*.5-i/13)%1+1)%1;G.put(x,y,z,0,.34*u,.14*u,.34*u,0,6,1.2);G.put(x,y+.5*u,z,0,.05,.4*u,.05,0,3,1);G.put(x,y+1*u,z,0,.16*u,.16*u,.16*u,0,4,q<.16?2:.1)}}
