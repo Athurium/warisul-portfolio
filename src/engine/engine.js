@@ -1,4 +1,4 @@
-/* Living Horizon: one sheet of land and everything needed to print it.
+/* Horizon: one sheet of land and everything needed to print it.
    The sheet is a grid of points. A scene only says where each point goes. No graphics card, no library. */
 {
 const rgb=h=>[0,2,4].map(i=>parseInt(h.substr(i,2),16)),u32=c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0,mix=(a,b,t)=>[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t));

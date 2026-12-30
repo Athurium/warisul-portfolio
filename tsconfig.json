@@ -8,5 +8,5 @@
     }
   ],
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "prototype", "public/qd_*.js"]
+  "exclude": ["dist", "public/qd_*.js"]
 }
