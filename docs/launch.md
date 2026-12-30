@@ -28,3 +28,25 @@ For comparison, version 5 ran at 60 pictures a second in a cloud browser without
 
 ## Worth doing
 
+- [ ] Host the three fonts with the site, so visitors make no request to Google.
+- [ ] Carry over `llms.txt`, `robots.txt`, the sitemap and the old section links (`#software`, `#contact` and so on), or redirect them.
+- [ ] Give `qd_model.js` (about 400 KB, loaded only when someone draws) a long cache time.
+- [ ] Shorten the source with a minifier, if size matters. The page is about 220 KB before compression.
+
+## How to deploy
+
+It is three static files: `index.html`, `qd_infer.js` and `qd_model.js`. Any static host works, and there is no build step on the server. Keep the three together at the same level.
+
+The current site is a Next.js static export on Cloudflare Pages, in its own repo, where the `prod` branch is what visitors see. Two ways in:
+
+1. **Replace it.** Serve the three files as the site, with the icons, headers and `llms.txt` from the old one. Simplest.
+2. **Move it into Next.js.** Put the files in `public/` and serve them at the root, or make the page a client component that loads the scripts in the order given in [code.md](code.md). Choose this only if the site needs more pages.
+
+Either way, use a preview address first and go through the lists above there.
+
+## After launch
+
+- [ ] Check speed on real devices, and compare it with the numbers from the P panel.
+- [ ] Scan the QR code from the live page. It points to warisul.com.
+- [ ] Send a test message.
+- [ ] Watch that both warisul.com links, projects and homelab, answer. This page depends on them.
