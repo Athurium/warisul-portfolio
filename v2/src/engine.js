@@ -28,3 +28,33 @@ const noise=(x,z)=>{const xf=Math.floor(x),zf=Math.floor(z),a=x-xf,b=z-zf,i=xf&2
 /* the land: flat along the way you walk, hills to both sides, water where LAKES says */
 const LAKES=[[-60,40,300],[452,505,300]];
 const height=(x,z)=>{const ax=x<0?-x:x;let m=(ax-15)/55;m=m<0?0:m>1?1:m;m=m*m*(3-2*m);const n=noise(x*.9+31,z*.9);let h=.25+(noise(x*3.1,z*3.1)-.5)*.7+(n-.36)*34*m;if(h<.12&&m>0)h=.12+(h-.12)*.1;for(let k=0;k<2;k++){const L=LAKES[k];if(z>L[0]-14&&z<L[1]+14){let q=Math.min((z-L[0]+14)/14,(L[1]+14-z)/14,1);q*=q;const e=ax>70?Math.max(0,1-(ax-70)/60):1;h=h+(-1.2-h)*q*e}}return h};
+const box={v:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],f:[[[3,7,6,2],0,1,0],[[0,1,5,4],0,-1,0],[[1,2,6,5],1,0,0],[[0,4,7,3],-1,0,0],[[4,5,6,7],0,0,1],[[0,3,2,1],0,0,-1]]};
+const roof={v:[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[-1,1,0],[1,1,0]],f:[[[0,1,5,4],0,.7,-.7],[[3,2,5,4],0,.7,.7],[[0,3,4],-1,0,0],[[1,2,5],1,0,0]]};
+const pyr=(n,top)=>{const v=[],f=[],a=[];for(let i=0;i<n;i++){const t=(i+.5)/n*Math.PI*2;v.push([Math.cos(t),-1,Math.sin(t)])}for(let i=0;i<n;i++)v.push([v[i][0]*top,1,v[i][2]*top]);for(let i=0;i<n;i++)a.push(i);if(top)f.push([a.map(i=>i+n),0,1,0]);f.push([a,0,-1,0]);const s=(1-top)*.5,l=Math.hypot(1,s);for(let i=0;i<n;i++){const j=(i+1)%n,t=(i+1)/n*Math.PI*2;f.push([top?[i,j,j+n,i+n]:[i,j,i+n],Math.cos(t)/l,s/l,Math.sin(t)/l])}return{v,f}};
+const ball={v:[],f:[]};{const n=12,m=8;for(let j=0;j<=m;j++)for(let i=0;i<n;i++){const a=j/m*Math.PI,t=i/n*Math.PI*2;ball.v.push([Math.sin(a)*Math.cos(t),Math.cos(a),Math.sin(a)*Math.sin(t)])}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=(j+.5)/m*Math.PI,t=(i+.5)/n*Math.PI*2;ball.f.push([[j*n+i,j*n+k,j*n+n+k,j*n+n+i],Math.sin(a)*Math.cos(t),Math.cos(a),Math.sin(a)*Math.sin(t)])}}
+const PRIM={box,roof,cyl:pyr(10,1),cone:pyr(8,0),taper:pyr(8,.55),ball};
+const make=(W,H)=>{
+const N=W*H,Z=new Float32Array(N),M=new Uint8Array(N),T=new Float32Array(N),F=new Uint16Array(N),Q=new Uint8Array(N),out=new Uint32Array(N),Lx=new Int32Array(H),Rx=new Int32Array(H),GZ=new Float32Array(N),GM=new Uint8Array(N),GT=new Float32Array(N),top=new Int16Array(W);
+const PX=new Float32Array(120),PY=new Float32Array(120),PZ=new Float32Array(120);
+const G={quiet:[],W,H,out,Z,cx:W/2,cy:H*.6,f:H,near:.25,sun:[.4,.6,-.5],curv:1/1500,amb:2,key:3.4,holes:[],paint:null,win:null,fade:0,wave:null,mask:null,clouds:.5,skyx:.5,skyy:.3,night:0,time:0,lamps:[],fogA:70,fogB:210,edges:1};
+let ex=0,ey=2,ez=0,rx=1,rz=0,fx=0,fz=1,fid=0;
+G.cam=(x,y,z,yaw)=>{ex=x;ey=y;ez=z;fx=Math.sin(yaw);fz=Math.cos(yaw);rx=fz;rz=-fx;G.e=[x,y,z,yaw]};
+G.at=(x,y,z)=>{x-=ex;z-=ez;const d=fx*x+fz*z;if(d<G.near)return null;y-=ey+d*d*G.curv;return[G.cx+G.f*(rx*x+rz*z)/d,G.cy-G.f*y/d,d]};
+G.clear=()=>{Z.fill(0);Q.fill(0);fid=1;G.lamps.length=0};
+G.land=()=>{const{cx,cy,f,curv,holes,paint,wave}=G,sx=G.sun[0],sz=G.sun[2],sy=G.sun[1],hl=holes.length;for(let X=0;X<W;X++){const k=(X+.5-cx)/f,dx=fx+rx*k,dz=fz+rz*k;let yb=H,d=.8,last=0;const wv=wave?wave[X]:0;while(d<300&&yb>0){const px=ex+dx*d,pz=ez+dz*d;let h=height(px,pz),pit=0;if(hl&&d<60)for(const o of holes)if(Math.abs(px-o[0])<o[2]&&Math.abs(pz-o[1])<o[2]){h-=o[3];pit=1}
+let water=h<0&&!pit;if(water)h=0;let yy=cy-f*(h-ey-d*d*curv)/d;if(wv&&d>45)yy+=wv*Math.min(1,(d-45)/50);
+if(yy<yb){let t,m=0;if(water){m=5;t=0}else if(pit){m=6;t=hash(px*3|0,(h*6|0)+(pz*3|0))*2.6}else{const e=d<30?.35:1.6,gx=(height(px+e,pz)-h)/e,gz=(height(px,pz+e)-h)/e;t=2.5+sy*1.3-(gx*sx+gz*sz)*3.4;if(t>6.4)t=6.4;if(t<.7)t=.7;
+const ax=px<0?-px:px;if(d<120){const ci=Math.floor(px/9),cj=Math.floor(pz/9),c=hash(ci,cj);if(ax>9&&c>.35){const v=c>.68?px:pz,w=v*1.35-Math.floor(v*1.35);t+=(w<.45?-.75:.35)*(d<60?1:1-(d-60)/60);t+=(c-.67)*1.6}else if(hash(px*5|0,pz*5|0)<.12)t-=1.1;const co=h*.55-Math.floor(h*.55);if(h>2&&co<.09)t-=1}
+if(paint){const q=paint(px,pz,d);if(q!==undefined){if(q>=100){m=q/100|0;t=q%100}else t+=q}}}
+const y0=Math.max(0,Math.ceil(yy-.5)),dd=1/d,dk=water?0:.55;for(let y=y0,o=y0*W+X;y<yb;y++,o+=W){Z[o]=dd;M[o]=m;T[o]=pit||yb-y0>14&&y>y0+2&&!water&&d<60?t-dk:t;F[o]=0}yb=y0;last=d}d+=Math.max(.1,d*.02)}
+top[X]=last>38?yb:-1}
+GZ.set(Z);GM.set(M);GT.set(T);let y=cy|0;while(y<H&&M[y*W+(W>>1)]!==5)y++;G.shore=y};
+/* one solid: shape, place, turn around the upright, half sizes, material, extra light, kind (1: built inside the window, drawn as a plan outside) */
+G.solid=(P,px,py,pz,yaw,sx,sy,sz,mat,add=0,kind=0,tilt=0)=>{const vx=px-ex,vz=pz-ez,dep=fx*vx+fz*vz,big=Math.max(sx,sy,sz)*1.75;if(dep<G.near+big*.55)return;const vy=py-ey-dep*dep*G.curv,scr=G.f/dep,mx=G.cx+scr*(rx*vx+rz*vz),my=G.cy-scr*vy,rad=big*scr+2;if(mx+rad<0||mx-rad>W||my+rad<0||my-rad>H)return;
+const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt),V=P.v;for(let i=0;i<V.length;i++){const v=V[i];let lx=v[0]*sx,ly=v[1]*sy;const lz=v[2]*sz;if(tilt){const a=lx*ct-ly*st;ly=lx*st+ly*ct;lx=a}const x=vx+c*lx+s*lz,z=vz-s*lx+c*lz,y=vy+ly,d=1/Math.max(G.near,fx*x+fz*z);PX[i]=G.cx+G.f*(rx*x+rz*z)*d;PY[i]=G.cy-G.f*y*d;PZ[i]=d}
+const S=G.sun;for(const f of P.f){let nx=f[1],ny=f[2];const nz=f[3];if(tilt){const a=nx*ct-ny*st;ny=nx*st+ny*ct;nx=a}const wx=c*nx+s*nz,wz=-s*nx+c*nz,w=f[0],n=w.length,v0=V[w[0]];let ax=v0[0]*sx,ay=v0[1]*sy;const az=v0[2]*sz;if(tilt){const a=ax*ct-ay*st;ay=ax*st+ay*ct;ax=a}if(wx*(vx+c*ax+s*az)+ny*(vy+ay)+wz*(vz-s*ax+c*az)>=0)continue;
+let t=G.amb+ny*.7+Math.max(0,wx*S[0]+ny*S[1]+wz*S[2])*G.key;for(const l of G.lamps){const x=l[0]-px,y=l[1]-py,z=l[2]-pz,d=Math.hypot(x,y,z)||1e-6;if(d<l[3])t+=l[4]*(1-d/l[3])*Math.max(.15,(wx*x+ny*y+wz*z)/d)}t=mat===4?5+add:t+add;if(++fid>65000)fid=1;
+const i0=w[0],i1=w[1],i2=w[2],ar=(PX[i1]-PX[i0])*(PY[i2]-PY[i0])-(PX[i2]-PX[i0])*(PY[i1]-PY[i0]);let y0=1e9,y1=-1e9;for(let i=0;i<n;i++){const y=PY[w[i]];if(y<y0)y0=y;if(y>y1)y1=y}const r0=Math.max(0,Math.ceil(y0-.5)),r1=Math.min(H-1,Math.ceil(y1-.5)-1);if(r1<r0)continue;for(let r=r0;r<=r1;r++){Lx[r]=1e9;Rx[r]=-1e9}
+for(let i=0;i<n;i++){let a=w[i],b=w[i+1===n?0:i+1],ya=PY[a],yb=PY[b];if(ya>yb){const q=a;a=b;b=q;ya=PY[a];yb=PY[b]}const s0=Math.max(r0,Math.ceil(ya-.5)),s1=Math.min(r1,Math.ceil(yb-.5)-1);if(s1<s0)continue;const g=(PX[b]-PX[a])/(yb-ya);let x=PX[a]+(s0+.5-ya)*g;for(let r=s0;r<=s1;r++,x+=g){const q=Math.ceil(x-.5);if(q<Lx[r])Lx[r]=q;if(q>Rx[r])Rx[r]=q}}
+let A=0,B=0;if(Math.abs(ar)>.6){A=((PZ[i1]-PZ[i0])*(PY[i2]-PY[i0])-(PZ[i2]-PZ[i0])*(PY[i1]-PY[i0]))/ar;B=((PX[i1]-PX[i0])*(PZ[i2]-PZ[i0])-(PX[i2]-PX[i0])*(PZ[i1]-PZ[i0]))/ar}
+for(let r=r0;r<=r1;r++){const a=Math.max(0,Lx[r]),b=Math.min(W,Rx[r]);let o=r*W+a,z=PZ[i0]+(a+.5-PX[i0])*A+(r+.5-PY[i0])*B;for(let x=a;x<b;x++,o++,z+=A)if(z>Z[o]){Z[o]=z;M[o]=mat;T[o]=t;F[o]=fid;Q[o]=kind}}}};
