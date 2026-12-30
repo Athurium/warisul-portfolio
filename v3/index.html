@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Living horizon</title>
+<meta name="claude:search" content="A personal site for SM Warisul A. Rafin told by one sheet of land. Shape its horizon, and it folds into software, AI, a website, an app and a key as you scroll.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--pa:#fdf4e2;--ik:#262433;--fg:#262433;--ac:#cf4a22;--lo:#f8e3c8;--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%;background:#7f93b4}body{margin:0;color:var(--fg);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;color-scheme:light}
+h1,h2,h3{font:400 1em/1 var(--serif);letter-spacing:-.015em;margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}ul,ol,dl{margin:0;padding:0;list-style:none}a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}button,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--ac);outline-offset:3px}::selection{background:var(--ac);color:var(--pa)}
+#sky{position:fixed;left:0;top:0;z-index:0;image-rendering:pixelated;touch-action:pan-y}
+main{position:relative;z-index:1;pointer-events:none}main a,main button,main textarea,main canvas,.grab,main dl,.sheet{pointer-events:auto}
+header{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:flex-start;padding:16px max(3vw,16px);pointer-events:none}header a,#dial{pointer-events:auto}
+.brand{font:25px/1.15 var(--serif);text-decoration:none;white-space:nowrap}.brand span{display:inline-block;opacity:0}.brand.on span{opacity:1}.go{text-decoration:none;font-size:15px;line-height:30px}.go:hover{text-decoration:underline}
+#dial{position:fixed;left:50%;top:6px;width:176px;margin-left:-88px;touch-action:none;cursor:grab;background:none;border:0;padding:0}#dial svg{display:block;width:100%;overflow:visible}#dial path{fill:none;stroke:var(--fg);stroke-width:1.2;stroke-dasharray:2 4}#dial circle{fill:var(--ac);stroke:var(--fg);stroke-width:1}#dial text{font:14px var(--sans);fill:var(--fg);text-anchor:middle}
+section{position:relative}.st{position:fixed;inset:0;display:none;overflow:clip}.live>.st{display:block}.st>*{position:absolute}
+.ti{left:max(6vw,20px);top:19svh;font-size:clamp(3rem,7.4vw,6.6rem);max-width:8.4em;will-change:transform}.note{left:max(6vw,20px);bottom:9svh;width:min(350px,calc(100vw - 40px));background:var(--pa);color:var(--ik);padding:16px 18px 18px;border-radius:3px;font-size:16px}.note h3{font-size:27px;margin-bottom:6px}#ai .note{bottom:3svh}.note button,.bt{background:none;border:1.5px solid currentColor;border-radius:3px;min-height:42px;padding:0 14px;margin:12px 8px 0 0}.note button:hover,.bt:hover,.note button[aria-pressed=true]{background:var(--ik);color:var(--pa)}.note output{display:block;margin-top:12px;min-height:1.5em}
+.tg{left:0;top:0;white-space:nowrap;background:var(--pa);color:var(--ik);font-size:14px;line-height:1.35;padding:3px 8px;border-radius:2px;will-change:transform}.tg b{font-weight:500;color:var(--ik);text-decoration:underline;text-decoration-color:var(--ac);text-underline-offset:3px}
+/* hello */
+#hello .nm{left:0;right:0;bottom:calc(26svh + 4px);text-align:center;font-size:clamp(3.6rem,9.7vw,11rem);line-height:.86;letter-spacing:-.025em;padding:0 2vw}.nm span{display:inline-block;transform-origin:0 0;white-space:nowrap}.nm i,.brand i{font-style:normal;display:inline-block;overflow-x:clip}.nm .dot{position:absolute;opacity:0}.brand .lam{display:none}
+#hello .pos{left:0;right:0;bottom:11svh;text-align:center;padding:0 20px}#hello .pos span,.lab{background:var(--pa);color:var(--ik);padding:4px 10px;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:2px}
+#cue{left:50%;bottom:3svh;transform:translateX(-50%);background:none;border:0;padding:10px;font-size:15px;white-space:nowrap}
+.pitch{left:max(6vw,20px);top:18svh;max-width:min(820px,90vw)}.pitch h2{font-size:clamp(2.9rem,7vw,6.2rem);perspective:600px}.pitch h2 span{display:inline-block;white-space:nowrap}.pitch h2 i{font-style:normal;display:inline-block;transform-origin:50% 100%}.pitch .ty{font:clamp(1rem,1.7vw,1.35rem)/1.5 var(--mono);margin-top:18px;min-height:1.5em}.pitch .sub{margin-top:14px;max-width:34em}
+/* ai */
+#ed{left:50%;top:30svh;width:min(720px,92vw);margin-left:calc(min(720px,92vw)/-2);background:var(--pa);color:var(--ik);border-radius:4px;padding:26px 28px 40px;font:clamp(1.25rem,2.5vw,1.9rem)/1.4 var(--mono)}#ed span{display:inline-block}#ed i{font-style:normal;opacity:0}#ed i.y{opacity:1}#ed i.g{opacity:.5}#ed kbd{position:absolute;right:18px;bottom:10px;font:14px var(--sans)}#ed kbd button{border:1.5px solid var(--ik);background:none;border-radius:3px;padding:2px 9px;margin-right:4px}
+.ch{left:0;top:0;background:var(--pa);color:var(--ik);font:500 15px/1.2 var(--mono);padding:5px 8px;border:0;border-bottom:3px solid var(--ac);border-radius:2px;text-align:center;white-space:nowrap;will-change:transform}.ch small{display:block;font-size:11px;font-weight:400}.ch.no{opacity:.35!important}
+#ans{right:max(5vw,16px);top:17svh;width:min(400px,44vw)}#ans li{background:var(--pa);color:var(--ik);padding:11px 15px;margin-top:8px;border-radius:3px;min-height:74px}#ans b{font:400 27px/1.1 var(--serif);display:block;min-height:1.1em}#ans p{font-size:15px;line-height:1.35}
