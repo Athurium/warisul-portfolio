@@ -328,3 +328,33 @@ const hide=p>4.215&&p<4.24&&0;if(!hide){G.sheet(B.V,B.M,B.A,B.K,0);if(G.mirror&&
 /* where the words hang */
 if(p>1.2&&p<1.75){const g=mx(.42,ac.gap,s.open);for(let q=0;q<4;q++)tag('l'+q,LF/2+.2,ac.base+(3-q)*g+.2,0);[0,1,2].forEach(q=>tag('r'+q,0,ac.base+2*g+1.5,RULE[q]/36*DP));[.12,.37,.63,.88].forEach((a,q)=>tag('p'+q,(a-.5)*LF,ac.base+1.3,2.2))}
 if(p>2.19&&p<2.7)for(let q=0;q<9;q++){const up=S(p,2.33+q*.007,2.4+q*.007)*(1-S(p,2.46+q*.007,2.52+q*.007));tag('t'+q,tx(q),.5+up*8.6,mx(5,6,up))}
+if(p>2.8&&p<3)[0,1,2].forEach(q=>tag('c'+q,7.1+q*3.1,.6+Math.max(.05,s.bars[q]*8.6),5.6));
+if(p>6.7&&p<7)[[-7,3.6],[0,1.6],[6,1.3]].forEach((v,q)=>{const a=Math.sin(t*.0005)*.5+(s.turn||0);tag('k'+q,v[0]*Math.cos(a)*.92,6.4+v[1],5-v[0]*Math.sin(a)*.92)});
+if(p>6.95&&p<7.45)for(let q=0;q<4;q++)tag('s'+q,(q+1.42-2.5)*SW,.3+(q+1)*SH,3);if(p>7.3&&p<8){for(let q=0;q<4;q++)tag('j'+q,mo(JB[q][0]),.4,10.7-q*2.7);[12,24,36].forEach((m,q)=>tag('y'+q,mo(m),.1,1.4));G.thread([mo(s.month),.2,1.5],[mo(s.month),6.5,1.5],1,5)}
+G.shore=Math.min(G.H-1,Math.max(0,Math.ceil(G.cy+G.f*(G.e[1]-.1)/(LZ+16+(small?6:0)))));
+G.paper=s.paper;G.win=s.win;G.print(P,P2);if(s.sketch)G.sketch(s.sketch,P)};
+/* where on your line a point of the picture is */
+W.uAt=x=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2],X=(x-G.cx)*z/G.f+G.e[0];return X/(LX*(.62+.5*v))+.5};W.hAt=y=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return cl((G.e[1]+(G.cy-y)*z/G.f-.94)/24,.03,1.1)};W.yAt=u=>{const v=.74,z=LZ+v*v*.4*LD+v*.6*LD-G.e[2];return G.cy-G.f*(.94+PR(u)*24-G.e[1])/z};W.N=HN;
+return W};
+}
+
+WORLD.DEF=(()=>{const H=48,c=(v,a,b)=>v<a?a:v>b?b:v;return Float32Array.from({length:H},(_,i)=>{const u=i/(H-1),e=Math.abs(u-.5)*2;return c(c(.1+.62*e**1.5+.13*Math.sin(u*17+1)*e+.09*Math.sin(u*31)*Math.min(1,e*2),0,1),.05,1)})})();
+
+</script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><a class="brand" href="#hello" aria-label="SM Warisul A. Rafin, back to the top"></a><button id="dial" role="slider" aria-label="Time of day: drag the sun to move through the page" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 176 66" aria-hidden="true"><path d=""/><circle r="7"/><text x="88" y="62"></text></svg></button><span class="rt"><a class="go" href="#talk">Start a project</a><button class="go" id="short" type="button">In short</button></span></header>
+<main></main>
+<dialog id="brief" aria-labelledby="bh"></dialog>
+<script>
+{const NMW=['SM','Warisul','Alam','Rafin'];
+$('.brand').innerHTML=['SM','Warisul','A.','Rafin'].map(w=>`<span>${w}</span>`).join(' ');
+const TOK=['What','can','AI','do','for','my','busi','ness','?'],IDS=[3923,649,15837,466,329,1820,26722,1108,30],CT=[['Auto','mation'],['Self-','learn','ing sys','tems'],['Fore','casts'],['AI ','assis','tants'],['Custom',' mod','els']],CD=[['Auto','Process','Work'],['Self-','Adap','Learn'],['Fore','Pre','Trend'],['AI','Chat','Voice'],['Custom','Bespoke','Special']],CP=[[84,9,4],[78,12,6],[81,11,5],[88,7,3],[83,10,4]];
+const CODE=['<u>// request · today, 10:25</u>','<s>const</s> <em class="lw">website</em> = you.<em>build</em>({','  client:  "MDR Developments Ltd.",','  style:   "clean, open space",','  mode:    "dark",  <u>// waiting for the sun</u>','});','','website.<em>menu</em>("Home", "Projects", "Studio");','website.<em>header</em>(<em>video</em>("sunrise.mp4"));','website.<em>render</em>();  <u>// mdr-development.com is live</u>'];
+const BL=[['Townhouse F.','Riverside, 2026'],['Courtyard K.','Old Town, 2025'],['Office M.','Harbourside, 2025'],['Warehouse W.','Eastgate, 2024'],['Campus O.','Northfield, 2024']];
+const ICON='<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#c2451a"/><circle cx="20" cy="19" r="6" fill="#ffe3bd"/><path class="hz" d="" fill="#262433"/></svg>',ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const act=(id,h,c)=>`<section id="${id}" style="height:${h}svh"><div class="st">${c}</div></section>`,red=t=>`<button class="rd" type="button" aria-label="Redacted"><span>${t}</span></button>`;
+$('main').innerHTML=act('hello',270,`<h1 class="nm" aria-label="${W.name}">${NMW.map((w,k)=>`<span class="w" aria-hidden="true">${[...w].map(c=>`<b>${c}</b>`).join('')}${k===2?'<b class="dt">.</b>':''}</span>`).join('')}</h1><p class="lab" id="hint">This horizon is yours. Drag the hills.</p><p class="pos"><span>Currently ${W.role} at ${a(W.org,W.orgUrl)}, ${W.orgNote}</span></p><button id="cue" type="button">Scroll, and watch what it becomes</button><div class="pitch"><h2 aria-label="${W.pitch}">${W.pitch.split(' ').map(w=>`<span aria-hidden="true">${[...w].map(c=>`<i>${c}</i>`).join('')}</span>`).join(' ')}</h2><p class="ty" aria-label="${W.typed}"></p><p class="sub">${W.sub}</p></div>`)+
+act('soft',700,`<h2 class="ti">${W.soft.h}</h2>${W.soft.layers.map((l,i)=>`<span class="tg" data-t="l${i}">${l}</span>`).join('')}${W.soft.rules.map((r,i)=>`<span class="tg" data-t="r${i}">if ${esc(r[0])} <b>${r[1]}</b></span>`).join('')}${W.soft.io.map((r,i)=>`<span class="tg" data-t="p${i}">${r}</span>`).join('')}
+<div class="note" data-b="0"><h3>One strip, four floors.</h3><p>What you see, the rules behind it, what it remembers, and everything it talks to.</p></div><div class="note" data-b="1"><h3>Send something through.</h3><button data-f="0">Order new</button><button data-f="1">Stock under 10</button><button data-f="2">Payment missing</button><output aria-live="polite"></output></div><p id="cap" aria-live="off"><span></span></p>`)+
