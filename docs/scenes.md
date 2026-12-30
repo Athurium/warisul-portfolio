@@ -58,3 +58,10 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack with ten services that light up when picked. It leads to mylab.warisul.com.
 
+**`talk`, write to me.** Each word typed lets more lanterns go. Sending brings the sunrise. The visitor can save a picture of it with their own hills, or start again.
+
+## Phones, small windows and reduced motion
+
+- Under 760 px wide the page uses its phone layout, and the camera stands further back.
+- Low, wide windows (a phone on its side) have their own rules, at `max-height:500px`.
+- With `prefers-reduced-motion` the page draws still pictures as you scroll, and jumps instead of gliding.
