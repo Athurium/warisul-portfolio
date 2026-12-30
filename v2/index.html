@@ -178,3 +178,33 @@ const i0=w[0],i1=w[1],i2=w[2],ar=(PX[i1]-PX[i0])*(PY[i2]-PY[i0])-(PX[i2]-PX[i0])
 for(let i=0;i<n;i++){let a=w[i],b=w[i+1===n?0:i+1],ya=PY[a],yb=PY[b];if(ya>yb){const q=a;a=b;b=q;ya=PY[a];yb=PY[b]}const s0=Math.max(r0,Math.ceil(ya-.5)),s1=Math.min(r1,Math.ceil(yb-.5)-1);if(s1<s0)continue;const g=(PX[b]-PX[a])/(yb-ya);let x=PX[a]+(s0+.5-ya)*g;for(let r=s0;r<=s1;r++,x+=g){const q=Math.ceil(x-.5);if(q<Lx[r])Lx[r]=q;if(q>Rx[r])Rx[r]=q}}
 let A=0,B=0;if(Math.abs(ar)>.6){A=((PZ[i1]-PZ[i0])*(PY[i2]-PY[i0])-(PZ[i2]-PZ[i0])*(PY[i1]-PY[i0]))/ar;B=((PX[i1]-PX[i0])*(PZ[i2]-PZ[i0])-(PX[i2]-PX[i0])*(PZ[i1]-PZ[i0]))/ar}
 for(let r=r0;r<=r1;r++){const a=Math.max(0,Lx[r]),b=Math.min(W,Rx[r]);let o=r*W+a,z=PZ[i0]+(a+.5-PX[i0])*A+(r+.5-PY[i0])*B;for(let x=a;x<b;x++,o++,z+=A)if(z>Z[o]){Z[o]=z;M[o]=mat;T[o]=t;F[o]=fid;Q[o]=kind}}}};
+/* a line through the air, a dot of light */
+G.line=(x0,y0,z0,x1,y1,z1,mat,t,w=1,kind=2)=>{const a=G.at(x0,y0,z0),b=G.at(x1,y1,z1);if(!a||!b)return;const n=Math.ceil(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])));if(n>4000||n<1)return;for(let i=0;i<=n;i++){const q=i/n,x=a[0]+(b[0]-a[0])*q|0,y=a[1]+(b[1]-a[1])*q|0,d=(1/a[2]+(1/b[2]-1/a[2])*q)*1.004;for(let j=0;j<w;j++)for(let k=0;k<w;k++){const X=x+j,Y=y+k;if(X<0||Y<0||X>=W||Y>=H)continue;const o=Y*W+X;if(d>Z[o]){Z[o]=d;M[o]=mat;T[o]=t;F[o]=0;Q[o]=kind}}}};
+G.dot=(x,y,z,r,mat,t,over)=>{const p=G.at(x,y,z);if(!p)return;const R=Math.max(.6,r*G.f/p[2]),d=over?9:1/p[2]*1.01;for(let j=Math.floor(p[1]-R);j<=p[1]+R;j++)for(let i=Math.floor(p[0]-R);i<=p[0]+R;i++){if(i<0||j<0||i>=W||j>=H||(i+.5-p[0])**2+(j+.5-p[1])**2>R*R)continue;const o=j*W+i;if(d>Z[o]){Z[o]=d;M[o]=mat;T[o]=t;F[o]=0;Q[o]=2}}};
+const stars=[...Array(420)].map((_,i)=>[hash(i,1),hash(i,2),hash(i,3)]);
+/* print: every point becomes one of the hour's inks */
+G.print=(P,P2)=>{const cy=G.cy,w=G.win,R2=(H*.62)**2,sx=G.skyx*W,sy=G.skyy*H,sr=(H*.052)**2,t=G.time,cl=G.clouds,ni=G.night;
+const tall=H>W*1.2,mx=W*(tall?.86:.8),my=H*(tall?.42:.17),mr=(H*(tall?.026:.045))**2,ko=1/(G.fogB-G.fogA),ce=Math.sin(G.e[3])*30,mask=G.mask,fade=G.fade;
+const sX=w&&w[5]!==undefined?w[5]*W:sx,sY=w&&w[6]!==undefined?w[6]*H:sy;const sky=(x,y,p,n,sl,iw)=>{let l=y/cy;l=l<0?0:l*l*.55+l*.45;l*=7;const dx=x-(iw?sX:sx),dy=y-(iw?sY:sy),d2=dx*dx+dy*dy;if(n<.98){if(d2<sr)return d2<sr*.86||(x+y&1)?p[85]:p[80];const g=1-d2/R2;if(g>0)l+=g*g*g*5*(1-n)}if(n>.4){const a=x-mx,b=y-my;if(a*a+b*b<mr&&(a+H*.018)**2+(b+H*.01)**2>mr*.8)return p[83]}
+const q=cy-y+5;if(q>5&&cl>0){const c=260/q,u=(x-W/2)*c*.07+ce*2+t*.0016,v=c*2.1;let e=NO[((v|0)&255)<<8|((u|0)&255)]*.62+NO[((v*3|0)&255)<<8|((u*2.6|0)&255)]*.38-.5+cl*.1;if(e>0){e=Math.min(1,e*8)*Math.min(1,q/(H*.07));l+=e*(n>.5?1.6:3.2)*sl}}
+l+=B8[(y&7)<<3|x&7]*1.05;return p[64+(l<0?0:l>11?11:l+.5|0)]};
+for(let y=0,o=0;y<H;y++)for(let x=0;x<W;x++,o++){const inw=w&&x>=w[0]&&x<w[2]&&y>=w[1]&&y<w[3],p=inw?P2:P,n=inw?w[4]:ni;let z=Z[o],m=M[o],tt=T[o],k=Q[o];const b=B8[(y&7)<<3|x&7];
+if(k===1&&!inw&&!G.built||k===3){const f=F[o],e=x<W-1&&F[o+1]!==f||y<H-1&&F[o+W]!==f||x&&Q[o-1]!==k||y&&Q[o-W]!==k;if(e){out[o]=p[k===3?80:18];continue}z=GZ[o];m=GM[o];tt=GT[o];k=0}
+if(!z){let c=sky(x,y,p,n,1,inw);out[o]=c;continue}
+if(m===5){const q=y-cy+1,r=Math.sin(y*1.9+t*.004)*(q*.028+.7)+Math.sin(y*.7-t*.0027+x*.02)*(q*.02),yy=cy-q*1.02|0,xx=x+r|0;let c;const my2=2*G.shore-y-(q*.04|0);if(mask&&my2>=0&&xx>=0&&xx<W&&mask[my2*W+xx]>90&&b<.36)c=p[82];else{const s=Math.abs(xx-(inw?sX:sx))<H*.055*(1+q*.01)&&(hash(x>>2,y+(t*.004|0))>.35+q/H*.4)&&n<.98;c=s?p[85]:hash(x>>3,y*7+(t*.0016|0))<.05?p[83]:sky(xx,yy,p,n,.6,inw);if(b>.16+.2*q/H&&!s)c=p[42]}out[o]=c;continue}
+const d=1/z;if(fade&&!inw&&k!==2){if(b+.5<fade){out[o]=p[64+6];continue}}
+let fg=(d-G.fogA)*ko;if(m!==4&&fg>0&&k!==2&&b+.5<fg*.92){out[o]=p[70+(b>0?1:0)];continue}
+if(m===4){tt+=b;out[o]=p[32+(tt<0?0:tt>7?7:tt+.5|0)];continue}
+if(F[o]&&d<75){const f=F[o];if(x<W-1&&F[o+1]!==f&&(Z[o+1]<z*1.02)&&Q[o+1]!==2||y<H-1&&F[o+W]!==f&&Z[o+W]<z*1.02&&Q[o+W]!==2)tt=d<40?.2:tt-1.6;else if(y&&F[o-W]!==f&&Z[o-W]<=z)tt+=.7}
+tt+=b*1.15;out[o]=p[m*8+(tt<0?0:tt>7?7:tt+.5|0)]}
+/* the horizon itself: one drawn line */
+for(let x=0;x<W;x++){const y=top[x];if(y<1||y>=H)continue;const o=y*W+x;if(GZ[o]===Z[o]){const inw=w&&x>=w[0]&&x<w[2]&&y>=w[1]&&y<w[3];out[o]=(inw?P2:P)[80];if(H>330&&y+1<H&&Z[o+W]===GZ[o+W])out[o+W]=(inw?P2:P)[80]}}
+const st=(n,p,inn)=>{const c=420*n|0;for(let i=0;i<c;i++){const s=stars[i],x=s[0]*W|0,y=s[1]*cy|0,o=y*W+x;if(Z[o]||G.quiet.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3])||Math.sin(t*.002+i*3)<-.86)continue;const iw=w&&x>=w[0]&&x<w[2]&&y>=w[1]&&y<w[3];if(!!iw!==inn)continue;out[o]=p[s[2]>.8?80:83];if(s[2]>.93&&x+1<W&&y+1<H){out[o+1]=out[o+W]=out[o+W+1]=p[83]}}};if(ni>.02)st(ni,P,false);if(w&&w[4]>.02)st(w[4],P2,true)};
+/* a drawing left in the sky */
+G.sketch=(S,P)=>{let v=0;const px=(x,y,c)=>{x|=0;y|=0;if(x<0||y<0||x>=W||y>=H||Z[y*W+x])return;out[y*W+x]=c};for(const l of S)for(let i=0;i<l.length;i++){const a=l[i],b=l[i+1];if(b){const n=Math.max(Math.abs(a[0]-b[0])*W,Math.abs(a[1]-b[1])*H)|0;for(let k=0;k<n;k++){const q=k/n;px((a[0]+(b[0]-a[0])*q)*W,(a[1]+(b[1]-a[1])*q)*H,P[80])}}if(v++%6===0||i===l.length-1){const x=a[0]*W|0,y=a[1]*H|0,s=Math.sin(G.time*.003+v)>.2?1:0;px(x,y,P[83]);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])px(x+i,y+j,P[83]);if(s)for(const[i,j]of[[2,0],[-2,0],[0,2],[0,-2]])px(x+i,y+j,P[80])}}};
+G.top=top;return G};
+window.ENG={make,PRIM,inks,at,height,hash,noise,rgb,LAKES};
+}
+
+</script>
+<script>
