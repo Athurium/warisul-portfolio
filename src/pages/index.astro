@@ -1,14 +1,83 @@
 ---
+import meUri from "../assets/me.webp?inline";
+import factsJs from "../data/facts.js?raw";
+import engineJs from "../engine/engine.js?raw";
+import glJs from "../engine/gl.js?raw";
+import islesJs from "../engine/isles.js?raw";
+import kitJs from "../engine/kit.js?raw";
+import manyJs from "../engine/many.js?raw";
+import pageJs from "../engine/page.js?raw";
+import spanJs from "../engine/span.js?raw";
+import worldJs from "../engine/world.js?raw";
+import pageCss from "../styles/page.css?raw";
+
+const meJs = `window.ME="${meUri}"`;
 ---
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Warisul's Portfolio</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    >
+    <style is:inline set:html={pageCss} />
+    <script is:inline set:html={factsJs} />
+    <script is:inline set:html={kitJs} />
+    <script is:inline set:html={meJs} />
+    <script is:inline set:html={engineJs} />
+    <script is:inline set:html={manyJs} />
+    <script is:inline set:html={glJs} />
+    <script is:inline set:html={islesJs} />
+    <script is:inline set:html={spanJs} />
+    <script is:inline set:html={worldJs} />
   </head>
   <body>
-    <h1>Warisul's Portfolio</h1>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <a
+        class="brand"
+        href="#hello"
+        aria-label="SM Warisul A. Rafin, back to the top"
+      ></a><button
+        id="dial"
+        role="slider"
+        aria-label="Time of day: drag the sun to move through the page"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <svg viewBox="0 0 176 66" aria-hidden="true">
+          <path d="" />
+          <circle r="7" />
+          <text x="88" y="62"></text>
+        </svg>
+      </button><span class="rt"
+        ><a class="go" href="#talk">Start a project</a
+        ><button class="go" id="all" type="button" aria-haspopup="dialog">
+          See all
+        </button><button
+          class="go"
+          id="short"
+          type="button"
+          aria-haspopup="dialog"
+        >
+          In short
+        </button></span
+      >
+    </header>
+    <main></main>
+    <div id="pace" hidden>
+      <span></span><br><button type="button" data-c>Copy these numbers</button
+      ><button type="button" data-x>Close</button>
+    </div>
+    <button id="stop" type="button" hidden>Stop playing</button>
+    <dialog id="brief" aria-labelledby="bh"></dialog>
+    <dialog id="map" aria-labelledby="mh"></dialog>
+    <div id="cut" aria-hidden="true"></div>
+    <script is:inline set:html={pageJs} />
   </body>
 </html>
