@@ -58,3 +58,33 @@
       out[(oy * OW + ox) * C + c] = mx;
     }
     return { data: out, dims: { h: OH, w: OW, c: C } };
+  }
+  function dense(x, w, ws, b, relu) {
+    const [inD, outD] = ws, out = new Float32Array(outD);
+    for (let o = 0; o < outD; o++) { let s = b[o]; for (let i = 0; i < inD; i++) s += x[i] * w[i * outD + o]; out[o] = relu && s < 0 ? 0 : s; }
+    return out;
+  }
+  function predict(model, input28) {         // input28: Float32Array(784), 0..1
+    let t = conv(input28, { h: 28, w: 28, c: 1 }, model.L.c1.w, model.L.c1.shape, model.L.c1.b); t = pool(t.data, t.dims);
+    t = conv(t.data, t.dims, model.L.c2.w, model.L.c2.shape, model.L.c2.b); t = pool(t.data, t.dims);
+    t = conv(t.data, t.dims, model.L.c3.w, model.L.c3.shape, model.L.c3.b); t = pool(t.data, t.dims);
+    let v = dense(t.data, model.L.d1.w, model.L.d1.shape, model.L.d1.b, model.d1relu);
+    v = dense(v, model.L.d2.w, model.L.d2.shape, model.L.d2.b, false);
+    let mx = -Infinity; for (const z of v) if (z > mx) mx = z;
+    let sum = 0; const e = new Array(v.length);
+    for (let i = 0; i < v.length; i++) { e[i] = Math.exp(v[i] - mx); sum += e[i]; }
+    for (let i = 0; i < e.length; i++) e[i] /= sum;
+    return e;
+  }
+  // like predict, but also returns the intermediate activations for the
+  // visualization (c1/c2/c3 = conv feature maps after relu, d1 = FC layer)
+  function forward(model, input28) {
+    const c1 = conv(input28, { h: 28, w: 28, c: 1 }, model.L.c1.w, model.L.c1.shape, model.L.c1.b);
+    let t = pool(c1.data, c1.dims);
+    const c2 = conv(t.data, t.dims, model.L.c2.w, model.L.c2.shape, model.L.c2.b);
+    t = pool(c2.data, c2.dims);
+    const c3 = conv(t.data, t.dims, model.L.c3.w, model.L.c3.shape, model.L.c3.b);
+    t = pool(c3.data, c3.dims);
+    const d1 = dense(t.data, model.L.d1.w, model.L.d1.shape, model.L.d1.b, model.d1relu);
+    let v = dense(d1, model.L.d2.w, model.L.d2.shape, model.L.d2.b, false);
+    let mx = -Infinity; for (const z of v) if (z > mx) mx = z;
