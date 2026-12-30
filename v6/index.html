@@ -808,3 +808,13 @@ let rs=0;addEventListener('resize',()=>{if(small&&document.documentElement.clien
 const PC=$('#pace'),part=()=>s.many>0?'many':ids[Math.min(10,s.pos|0)],LOG={},note=(g,d)=>{const l=LOG[part()]||={n:0,g:0,w:0,l:0,d:0};l.n++;l.g+=g;l.d+=d;if(g>l.w)l.w=g;if(g>base*1.7)l.l++};let base=16.7,gs=[],slow=0,want=0,at=-1,said=0;
 const tell=()=>`Living horizon 6, ${cx?'without':'with'} the graphics card, ${G.W} x ${G.H} dots, dot ${Z.toFixed(2)}, screen ${devicePixelRatio}, detail ${lv}\npart     pictures/s  worst ms  late  work ms\n`+Object.entries(LOG).map(([k,l])=>k.padEnd(9)+String(Math.round(1000*l.n/l.g)).padStart(6)+String(Math.round(l.w)).padStart(12)+String(l.l).padStart(7)+(l.d/l.n).toFixed(1).padStart(9)).join('\n');
 const pace=v=>{PC.hidden=!v;if(v)PC.firstChild.textContent=tell()};PC.onclick=e=>{if(e.target.closest('[data-x]'))pace(0);else if(e.target.closest('[data-c]')){const x=tell(),b=e.target;(navigator.clipboard?.writeText(x)||Promise.reject()).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(PC.firstChild);b.textContent='Selected, now copy'})}};addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!/TEXTAREA|INPUT/.test(e.target.tagName))pace(PC.hidden)});if(location.hash==='#pace')pace(1);
+const DRY=[];for(let p=.5;p<10.9;p+=.07)DRY.push([p,0]);for(let m=.05;m<1;m+=.12)DRY.push([1.999999,m]);
+if(calm)onScroll(()=>draw(9000));else{let last=0;const go=t=>{requestAnimationFrame(go);if(document.hidden){last=0;return}const g=last?t-last:0;last=t;if(g>0&&g<250)step+=(g-step)*.2;const a=performance.now();roll(g?Math.min(60,g):16);draw(t);const d=performance.now()-a;ft+=(d-ft)*.06;
+if(g&&g<400){note(g,d);gs.push(g);if(gs.length>=90){const o=[...gs].sort((x,y)=>x-y),mid=o[45];gs=[];if(base>mid)base=Math.max(6,mid);/* two slow stretches in a row, not one hiccup */slow=mid>25||cx&&ft>13?slow+1:0;if(slow>1&&lv<2&&!DRY.length){want=lv+1;slow=-1}}}
+if(want&&li!==at&&at>=0&&!hold){lv=want;want=0;low=1;build(dotAt(lv));measure()}at=li;
+if(!PC.hidden&&t-said>500){said=t;PC.firstChild.textContent=tell()}
+/* while the first picture stands still, run through the rest once */if(DRY.length&&fn>20&&(s.pos<.02||fn%3===0)){const b=performance.now();do{const q=DRY.shift();WD.dry(s,q[0],q[1])}while(DRY.length&&performance.now()-b<3&&s.pos<.02)}};requestAnimationFrame(go)}
+window.HZ={s,draw,TH,get G(){return G},get WD(){return WD},tops:()=>tops,jump,get ft(){return ft},get lv(){return lv},LOG,tell,DRY,get Z(){return Z},get cpu(){return!!cx},y:(p,m)=>{const i=Math.min(10,p|0);return m?lerp(mTop,tops[2],m):lerp(tops[i],endOf(i),WARPS[i]?bend(p-i,1,0,i):p-i)}}}
+</script>
+</body>
+</html>
