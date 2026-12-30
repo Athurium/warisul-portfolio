@@ -1,8 +1,0 @@
-/* The current site's own colours and type, light and dark. Used by the ten improved versions. */
-:root{color-scheme:light dark;--bg:light-dark(#ebeae8,#161513);--panel:light-dark(#fff,#201e1b);--panel2:light-dark(#f6f4f0,#1b1a17);--fg:light-dark(#161513,#ece9e3);--dim:light-dark(#44413c,#c8c3ba);--mute:light-dark(#66615a,#a29c92);--acc:light-dark(#b5470b,#e07a3f);--earth:light-dark(#a04a28,#8f4524);--ochre:light-dark(#a3780a,#d6a43c);--line:light-dark(#16151329,#ece9e324);--on:light-dark(#faf9f7,#161513);--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.02;letter-spacing:-.012em;margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}ul,ol{margin:0;padding:0;list-style:none}
-a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px;text-decoration-color:var(--mute)}a:hover{text-decoration-color:var(--acc);color:var(--acc)}
-button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:3px}::selection{background:var(--acc);color:var(--bg)}

@@ -20,7 +20,7 @@ You are looking at a finished design for **warisul.com**, the personal site of S
 ## Five-minute start
 
 ```bash
-cd portfolio-designs/02-living-horizon/v6
+cd v6
 python3 -m http.server 8000      # then open http://localhost:8000
 ```
 

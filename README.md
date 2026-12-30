@@ -15,15 +15,14 @@ AI agents and developers: start with [AGENTS.md](AGENTS.md).
 | `AGENTS.md` | The entry point: state, rules, quick start |
 | `docs/` | Decisions, scenes, code, resources, launch list |
 | `v6/` | The locked page, its source, and the tools that build and check it |
-| `v1/` to `v5/` | Earlier versions, kept for reference |
 
 ## How it got here
 
-- `v1/`: one of 20 first looks, and the only one the owner wanted to go on with.
-- `v2/`: one walk from 5:40 AM to the next sunrise.
-- `v3/`: rebuilt on one idea. A single sheet of land folds into every scene, and the hills a visitor draws come back later.
-- `v4/`: a flock of small pieces joins the sheet, and "One craft. A thousand applications." becomes a plain of 2,880 little apps that curls overhead. Drawn on the graphics card.
-- `v5/`: made to run smoothly. The bridge replaces the pillar and the key, the QR code gets time, and two lit piers lead to the workshop and the homelab.
-- `v6/`: the full list from the owner. A smooth way out of the twelve layers, a bigger AI part, a voice message as the conversation, a fuller bridge, three boats, "See all", an interactive "In short", and new confidentiality wording.
+- Version 1: one of 20 first looks, and the only one the owner wanted to go on with.
+- Version 2: one walk from 5:40 AM to the next sunrise.
+- Version 3: rebuilt on one idea. A single sheet of land folds into every scene, and the hills a visitor draws come back later.
+- Version 4: a flock of small pieces joins the sheet, and "One craft. A thousand applications." becomes a plain of 2,880 little apps that curls overhead. Drawn on the graphics card.
+- Version 5: made to run smoothly. The bridge replaces the pillar and the key, the QR code gets time, and two lit piers lead to the workshop and the homelab.
+- Version 6: the full list from the owner. A smooth way out of the twelve layers, a bigger AI part, a voice message as the conversation, a fuller bridge, three boats, "See all", an interactive "In short", and new confidentiality wording.
 
-Versions 2 to 5 have a `src/` folder for reading. Only version 6 comes with its build tools.
+Only version 6 is kept here. Versions 1 to 5 are in the git history, at commit `750e281`.
