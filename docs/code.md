@@ -1,25 +1,27 @@
 # How the code works
 
-Paths here are inside `prototype/`, until the code moves to `src/` in the Astro build. See the [README](../README.md#file-structure).
+Code now lives in `src/` and `public/`. `prototype/` stays as a reference until browser tests are added. See the [README](../README.md#file-structure).
 
-## Files in `prototype/`
+## Files in `src/` and `public/`
 
 | File | What it holds |
 |---|---|
-| `index.html` | The built page. Don't edit it by hand |
-| `qd_infer.js`, `qd_model.js` | The drawing network and its weights, loaded only when someone draws |
-| `src/kit.js` | Facts (`window.W`: name, jobs, links, texts) and small helpers. Also `Pad` (drawing game) and `Letter` (message) |
-| `src/me.webp` | The portrait, put into the page as text by the build |
-| `src/page.html` | Styles, HTML, words, scrolling, all controls. The largest file |
-| `src/world.js` | The scenes, the timeline, the camera, the hours |
-| `src/engine.js` | The eye, light, inks and the drawing without a graphics card |
-| `src/gl.js` | The same picture made by the graphics card (WebGL) |
-| `src/many.js` | The plain of little apps, the QR code, the flock, the conversation and bridge pieces |
-| `src/span.js` | Bridge details, load test, the three boats |
-| `src/isles.js` | The Workshop and homelab piers |
-| `tools/` | Build and checks |
+| `src/pages/index.astro` | The page shell, head tags, fonts, and the script and style load order |
+| `public/qd_infer.js`, `public/qd_model.js` | The drawing network and its weights, loaded only when someone draws |
+| `src/data/facts.js` | Facts (`globalThis.W`: name, jobs, links, texts) |
+| `src/engine/kit.js` | Small helpers, `Pad` (drawing game) and `Letter` (message) |
+| `src/assets/me.webp` | The portrait, put into `window.ME` as a data URI by the build |
+| `src/styles/page.css` | Page styles |
+| `src/engine/page.js` | Words, scrolling, all controls. The largest file |
+| `src/engine/world.js` | The scenes, the timeline, the camera, the hours |
+| `src/engine/engine.js` | The eye, light, inks and the drawing without a graphics card |
+| `src/engine/gl.js` | The same picture made by the graphics card (WebGL) |
+| `src/engine/many.js` | The plain of little apps, the QR code, the flock, the conversation and bridge pieces |
+| `src/engine/span.js` | Bridge details, load test, the three boats |
+| `src/engine/isles.js` | The Workshop and homelab piers |
+| `prototype/tools/` | Checks for the reference prototype in `prototype/` |
 
-The code is written tightly, with short names and long lines, and with plain comments above each idea. It has no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `tools/build.py`: kit, portrait, engine, many, gl, isles, span, world, page.
+The code is written tightly, with short names and long lines, and with plain comments above each idea. The engine files have no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `src/pages/index.astro`: facts, kit, portrait, engine, many, gl, isles, span, world, page.
 
 ## The main ideas
 
@@ -31,7 +33,7 @@ The code is written tightly, with short names and long lines, and with plain com
 - `CAM`: where the eye is. Columns are position, x, y, z, turn, centre across, height of the horizon, zoom, extra steps back on a phone.
 - `HRS`: the hour of the day, which picks the inks.
 
-**Position.** `pos` runs from 0 to 11. The whole number is the part, the rest is how far through it you are. `posOf()` in `page.html` works it out from the scroll. `WARPS` stretches the AI and app parts so that important moments get more road. `many` is a section of its own on the page, but not a whole number in the story: there `pos` stays at 1.999999 and `s.many` runs from 0 to 1.
+**Position.** `pos` runs from 0 to 11. The whole number is the part, the rest is how far through it you are. `posOf()` in `src/engine/page.js` works it out from the scroll. `WARPS` stretches the AI and app parts so that important moments get more road. `many` is a section of its own on the page, but not a whole number in the story: there `pos` stays at 1.999999 and `s.many` runs from 0 to 1.
 
 | Part | 0 | 1 | many | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -40,9 +42,9 @@ The code is written tightly, with short names and long lines, and with plain com
 
 **The flock.** Thousands of small boxes in `many.js`, with their own list of scenes. They make the cloud at the start, the AI answers, the strokes, the bridge and the lanterns.
 
-**Words.** `UI` in `page.html` has one function per part. It places the words by position, using `vis()` for showing and hiding and `tagAt()` for labels that hang on something in the scene.
+**Words.** `UI` in `src/engine/page.js` has one function per part. It places the words by position, using `vis()` for showing and hiding and `tagAt()` for labels that hang on something in the scene.
 
-**State.** `s` in `page.html` is handed to the world for every picture. It holds the position, what the visitor pressed, and the measured places of the redacted strips and windows.
+**State.** `s` in `src/engine/page.js` is handed to the world for every picture. It holds the position, what the visitor pressed, and the measured places of the redacted strips and windows.
 
 **Smooth scrolling.** The page follows the scroll on a damped spring. If a device stays slow, the dots get coarser, but only at a change of part, so nobody sees a jump. All scenes are run once in the background after load, so none is new to the machine when it appears.
 
@@ -50,21 +52,23 @@ The code is written tightly, with short names and long lines, and with plain com
 
 | To change | Go to |
 |---|---|
-| Name, jobs, links, most texts | `W` in `src/kit.js` |
-| Job arcs in the sky | `JB` in `src/world.js`, in months since January 2023, and `lerp(10,48.3,…)` in both `page.html` and `world.js` for "today" |
-| Confidentiality lines | `const NDA` in `src/page.html` |
-| Services in the homelab | `W.lab.tools` in `kit.js`, and the rack in `isles.js` |
-| Stops of "See all" | `const MAP` in `src/page.html` |
-| Choices of "In short" | `const NEED` and `STEP` in `src/page.html` |
-| Client website demo | `CODE`, `BL` and the `#fr` block in `src/page.html` |
-| Length of a part | the number in its `act('id', height, …)` in `src/page.html` |
-| Inks through the day | `HOURS` in `src/engine.js` |
-| What the QR code says | the code rows in `src/many.js`. It is a version 1-M code (21 by 21), made for `HTTPS://WARISUL.COM` |
-| Page title, fonts, head tags | `tools/build.py` |
+| Name, jobs, links, most texts | `W` in `src/data/facts.js` |
+| Job arcs in the sky | `JB` in `src/engine/world.js`, in months since January 2023, and `lerp(10,48.3,…)` in both `src/engine/page.js` and `src/engine/world.js` for "today" |
+| Confidentiality lines | `const NDA` in `src/engine/page.js` |
+| Services in the homelab | `W.lab.tools` in `src/data/facts.js`, and the rack in `src/engine/isles.js` |
+| Stops of "See all" | `const MAP` in `src/engine/page.js` |
+| Choices of "In short" | `const NEED` and `STEP` in `src/engine/page.js` |
+| Client website demo | `CODE`, `BL` and the `#fr` block in `src/engine/page.js` |
+| Length of a part | the number in its `act('id', height, …)` in `src/engine/page.js` |
+| Inks through the day | `HOURS` in `src/engine/engine.js` |
+| What the QR code says | the code rows in `src/engine/many.js`. It is a version 1-M code (21 by 21), made for `HTTPS://WARISUL.COM` |
+| Page title, fonts, head tags | `src/pages/index.astro` |
 
 ## Checks
 
-Run from `prototype/tools`, after `npm ci`.
+For the Astro site, run `npm run check` and `npm run build` from the repo root.
+
+The prototype checks still run against `prototype/` from `prototype/tools`, after `npm ci`:
 
 | Command | What it does |
 |---|---|
