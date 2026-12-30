@@ -5,7 +5,7 @@
 | What | Where from | Licence |
 |---|---|---|
 | Words, facts, portrait | The owner's current site | The owner's |
-| Drawing network (`qd_infer.js`, `qd_model.js`) | The owner's current site. Trained on Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) data | Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **The credit must be visible, and version 6 doesn't show it yet.** See [launch.md](launch.md) |
+| Drawing network (`qd_infer.js`, `qd_model.js`) | The owner's current site. Trained on Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) data | Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **The credit must be visible, and the prototype doesn't show it yet.** See [launch.md](launch.md) |
 | [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [Inter](https://fonts.google.com/specimen/Inter), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Google Fonts, loaded from Google | SIL Open Font Licence 1.1 |
 | All other code, shapes and pictures | Written for this page | The owner's |
 
@@ -42,14 +42,14 @@ There are no libraries, trackers or stock pictures. The only outside request is 
 
 Ideas only. No code was taken.
 
-**Version 3**
+**One world, one sheet**
 
 - [The Emotion Agency site](https://tympanus.net/codrops/2026/12/18/emotion-agency/): one world for a whole site, and a page that lowers its own detail on slow devices.
 - [More Than a Portfolio](https://tympanus.net/codrops/2026/04/28/more-than-a-portfolio-building-a-scroll-driven-3d-world-with-something-to-say/): a portfolio told as one place you travel through.
 - [The Miura fold](https://www.emergentmind.com/visualizations/miura-fold), also at [Wolfram](https://demonstrations.wolfram.com/MiuraMapFoldingAndUnfolding/): the map that folds into the phone.
 - [Origamic architecture](https://en.wikipedia.org/wiki/Origamic_architecture), begun by Masahiro Chatani: buildings that stand up from one page.
 
-**Version 4**
+**The plain, the flock and the sky**
 
 - [Inception City](https://github.com/msavastano/Inception-City): a flat city that is bent only at the moment it is drawn.
 - [The O'Neill cylinder](https://en.wikipedia.org/wiki/O%27Neill_cylinder): a land on the inside of a cylinder.
@@ -57,10 +57,10 @@ Ideas only. No code was taken.
 - [Murmuration](https://github.com/cmillsap/Murmuration): starling flocks on the graphics card.
 - [Star trails](https://en.wikipedia.org/wiki/Star_trail): time shown as arcs in the sky.
 
-**Version 5**
+**The bridge, the ridges and smooth motion**
 
 - [Leonardo's self-supporting bridge](https://en.wikipedia.org/wiki/Da_Vinci%27s_self_supporting_bridge): loose pieces that hold with no nails.
 - [Ridgeline plots](https://www.wikiwand.com/en/Ridgeline_plot): many lines, one behind another.
 - [Critically damped spring smoothing](https://mathproofs.blogspot.com/2013/07/critically-damped-spring-smoothing.html?m=1): how the page follows the scroll.
 
-**Version 6** adds two everyday pictures, a voice message's strokes and an opening flower. No outside source was used.
+The voice message's strokes and the opening flower are everyday pictures. No outside source was used.
