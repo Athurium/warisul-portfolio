@@ -15,6 +15,7 @@ interface NotFoundWindow {
       w: number[];
     };
     step: (dt: number) => void;
+    draw: () => void;
     G: { out: Uint32Array };
     Z: number;
     mode: number;
@@ -25,8 +26,6 @@ interface NotFoundWindow {
   __wheelDone?: boolean;
   __keyDone?: boolean;
 }
-
-const BASE_URL = "http://127.0.0.1:4322";
 
 async function waitForWorld(page: Page) {
   await page.waitForFunction(() => {
@@ -75,7 +74,9 @@ async function pressArrow(page: Page, key: "ArrowLeft" | "ArrowRight") {
 test.describe("404 page (the little world)", () => {
   test("loads at a nested address, shows it as plain text, and links back", async ({
     page,
+    baseURL,
   }) => {
+    if (!baseURL) throw new Error("Playwright baseURL is not configured");
     const tracker = trackErrors(page, { allowDocument404: true });
     const response = await page.goto("/a/b/c");
     expect(response?.status()).toBe(404);
@@ -128,13 +129,13 @@ test.describe("404 page (the little world)", () => {
     const [navResponse] = await Promise.all([
       page.waitForResponse(
         (res) =>
-          res.url() === `${BASE_URL}/` &&
+          res.url() === `${baseURL}/` &&
           res.request().resourceType() === "document",
       ),
       page.locator("#home").click(),
     ]);
     expect(navResponse.status()).toBe(200);
-    await page.waitForURL(`${BASE_URL}/`);
+    await page.waitForURL(`${baseURL}/`);
     await expect(page).toHaveTitle("Warisul's Portfolio");
   });
 
@@ -228,12 +229,14 @@ test.describe("404 page (the little world)", () => {
     expect(deltaA).toBeLessThan(-0.2);
     expect(deltaA).toBeGreaterThan(-1.5);
     expect(dragged.v).toBeLessThan(0);
+    await page.waitForTimeout(120);
     await page.mouse.up();
     await expect(page.locator("body")).not.toHaveClass(/held/);
 
     // Wheel adds a push and the world carries on turning.
     const beforeWheel = await page.evaluate(() => {
       const hl = (window as unknown as NotFoundWindow).HL;
+      hl.s.v = 0;
       return { a: hl.s.a, v: hl.s.v };
     });
     await wheelWorld(page, 300);
@@ -252,6 +255,7 @@ test.describe("404 page (the little world)", () => {
     await page.locator("#sky").focus();
     const beforeKey = await page.evaluate(() => {
       const hl = (window as unknown as NotFoundWindow).HL;
+      hl.s.v = 0;
       return { a: hl.s.a, v: hl.s.v };
     });
     await pressArrow(page, "ArrowLeft");
@@ -267,9 +271,11 @@ test.describe("404 page (the little world)", () => {
       )
       .toBeGreaterThan(beforeKey.a + 0.05);
 
-    const beforeRight = await page.evaluate(
-      () => (window as unknown as NotFoundWindow).HL.s.v,
-    );
+    const beforeRight = await page.evaluate(() => {
+      const hl = (window as unknown as NotFoundWindow).HL;
+      hl.s.v = 0;
+      return hl.s.v;
+    });
     await pressArrow(page, "ArrowRight");
     const afterRight = await page.evaluate(
       () => (window as unknown as NotFoundWindow).HL.s.v,
@@ -297,12 +303,24 @@ test.describe("404 page (the little world)", () => {
     const advanced = await page.evaluate(() => {
       const hl = (window as unknown as NotFoundWindow).HL;
       let steps = 0;
+      let drewMid = false;
+      let drewLate = false;
       while ((hl.mode < 3 || hl.s.un < 0.999) && steps < 4000) {
         hl.step(0.05);
+        if (!drewMid && hl.s.un >= 0.35) {
+          drewMid = true;
+          hl.draw();
+        }
+        if (!drewLate && hl.s.un >= 0.7) {
+          drewLate = true;
+          hl.draw();
+        }
         steps++;
       }
       return {
         steps,
+        drewMid,
+        drewLate,
         mode: hl.mode,
         left: hl.left,
         un: hl.s.un,
@@ -311,6 +329,8 @@ test.describe("404 page (the little world)", () => {
         w: hl.s.w.slice(),
       };
     });
+    expect(advanced.drewMid).toBe(true);
+    expect(advanced.drewLate).toBe(true);
     expect(advanced.mode).toBe(3);
     expect(advanced.left).toBe(0);
     expect(advanced.un).toBeGreaterThan(0.999);
@@ -435,12 +455,18 @@ test.describe("404 page (the little world)", () => {
     tracker.assertClean();
   });
 
-  test("works without JavaScript", async ({ browser, viewport, hasTouch }) => {
+  test("works without JavaScript", async ({
+    browser,
+    viewport,
+    hasTouch,
+    baseURL,
+  }) => {
+    if (!baseURL) throw new Error("Playwright baseURL is not configured");
     const context = await browser.newContext({
       javaScriptEnabled: false,
       viewport: viewport ?? undefined,
       hasTouch: hasTouch ?? false,
-      baseURL: BASE_URL,
+      baseURL,
     });
     const page = await context.newPage();
     const response = await page.goto("/a/b/c");
@@ -468,13 +494,13 @@ test.describe("404 page (the little world)", () => {
     const [navResponse] = await Promise.all([
       page.waitForResponse(
         (res) =>
-          res.url() === `${BASE_URL}/` &&
+          res.url() === `${baseURL}/` &&
           res.request().resourceType() === "document",
       ),
       page.locator("#home").click(),
     ]);
     expect(navResponse.status()).toBe(200);
-    await page.waitForURL(`${BASE_URL}/`);
+    await page.waitForURL(`${baseURL}/`);
     await expect(page).toHaveTitle("Warisul's Portfolio");
     await context.close();
   });
