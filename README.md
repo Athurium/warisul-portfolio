@@ -35,3 +35,30 @@ python3 -m http.server 8000 -d prototype   # then open http://localhost:8000
 The animation is plain JavaScript on a canvas, with its own scrolling. There is no UI framework, CSS framework or animation library, and no Cloudflare adapter, because the site is fully static.
 
 Type checking runs with `npx tsc --noEmit --runExternalCode`. The content mapper must also be registered in `tsconfig.json`. Without that, the command passes and skips `.astro` files.
+
+## File structure
+
+The target layout:
+
+```text
+src/
+  pages/
+    index.astro          the page
+    404.astro            not-found page
+    robots.txt.ts        for search engines
+    sitemap.xml.ts       for search engines
+  layouts/Base.astro     head tags, share image, structured data
+  components/            readable text for each section, contact form
+  data/facts.js          name, jobs, links and texts, all in one place
+  engine/                the animation: kit, engine, many, gl, isles, span, world, page
+  styles/                page styles and fonts
+  assets/                portrait and font files
+public/                  copied as is: icons, share image, llms.txt, _headers, drawing model
+tests/                   browser tests and the QR code check
+scripts/                 speed and smoothness checks
+docs/                    decisions, scenes, code notes, launch list
+astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.ts
+package.json  .node-version  .gitignore  AGENTS.md  README.md  CHANGELOG.md
+```
+
+`prototype/` holds the working design today. Its code moves into `src/`, and the folder goes once the new build matches it in browser tests.
