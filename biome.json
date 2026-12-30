@@ -13,7 +13,9 @@
       "!!**/.astro",
       "!!**/docs",
       "!!**/src/engine",
+      "!!**/src/404",
       "!!**/src/styles/page.css",
+      "!!**/src/styles/404.css",
       "!!**/public/qd_*.js"
     ]
   },
@@ -59,6 +61,16 @@
             "useAnchorContent": "off",
             "useAriaPropsForRole": "off",
             "useButtonType": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/pages/404.astro"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noInteractiveElementToNoninteractiveRole": "off"
           }
         }
       }

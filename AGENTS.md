@@ -25,6 +25,13 @@ npm run format    # fix formatting
 | Scenes, camera and time of day | `src/engine/world.js` |
 | Styles | `src/styles/page.css` |
 | Page shell, head tags, script order | `src/pages/index.astro` |
+| 404 page words and controls | `src/404/page.js` |
+| 404 page scenes, places and ending | `src/404/world.js` |
+| 404 page drawing | `src/404/engine.js` |
+| 404 page styles | `src/styles/404.css` |
+| 404 page shell and head tags | `src/pages/404.astro` |
+
+The 404 page ("The little world") is kept apart from the main page. `src/404/engine.js` is intentionally a separate copy of `src/engine/engine.js` (not shared): it has additions the main page does not use, such as a separate sky-glow height (`hc`), a fading crescent moon, staggered water glints, `G.stars`, and stars drawn with `TR`. Sharing one file would change the main page. The 404 page's design is locked; the files in `src/404/` and `src/styles/404.css` are verbatim copies and are excluded from Biome.
 
 [docs/code.md](docs/code.md) has the full map and explains how the animation works. Never edit `dist/`.
 
@@ -77,7 +84,8 @@ A person still needs to check:
 - **Types can pass without checking.** `tsc` skips `.astro` files unless the content mapper is registered in `tsconfig.json` and the command has `--runExternalCode`. Keep both. `astro check` doesn't support TypeScript 7.
 - **The dev server can keep running.** When an agent starts `astro dev`, it may go into the background by itself. Stop it when you finish.
 - **One build per folder at a time.** Use separate worktrees for parallel work.
-- **Script order matters.** The engine files share `window.W`, `window.ENG` and `window.WORLD`, and load in the order set in `index.astro`. Biome doesn't check them.
+- **Script order matters.** The engine files share `window.W`, `window.ENG` and `window.WORLD`, and load in the order set in `index.astro`. Biome doesn't check them. The 404 page loads `engine`, `world`, `page` in that order from `src/pages/404.astro`.
+- **The 404 ending matches the opening hills.** If the opening hills of the main page change, change `DEF` and `land` in `src/404/world.js` too, or the flock at the end of the 404 page no longer matches the main page.
 - **Whitespace matters in `index.astro`.** `page.js` uses `firstChild` in places.
 - **Story position is not scroll distance.** `pos` runs from 0 to 11. The `many` part sits at position 1.999999 and has its own counter, `s.many`.
 - **Depth restarts.** After position 2.765, depth values count from a new start (`SPL` and `SHF` in `world.js`).

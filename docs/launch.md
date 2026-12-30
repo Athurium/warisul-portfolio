@@ -9,6 +9,9 @@ The site is tested automatically in headless Chromium (software WebGL, `#plain`,
 - [ ] other browsers: Safari, Firefox, Edge (plus real Chrome on desktop)
 - [ ] a real graphics card. The WebGL code ran only through a software stand-in
 - [ ] a real iPhone and a real Android phone, including touch, the address bar sliding away and rotation
+- [ ] the 404 page on a real phone: a finger flick, a slow drag, and turning the phone halfway
+- [ ] the 404 page on an older phone: whether it takes larger dots by itself soon enough when drawing is slow
+- [ ] the 404 page on a high refresh rate screen
 - [ ] smoothness of live scrolling. Press P and look at "late" and "worst ms" for each part
 - [ ] scanning the QR code with a phone camera. It was read by software only
 - [ ] saving the sunrise picture
@@ -25,6 +28,7 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 - [ ] **Head tags,** now in `src/pages/index.astro`: a real title (now a placeholder), a description, canonical address, Open Graph picture, icons and the `Person` data from the current site.
 - [ ] **Words without scripts.** All words are made by JavaScript, so search engines, link previews and visitors without scripts get an empty page. Put the main text into the HTML, or build it ahead of time.
 - [ ] **Look at job dates.** They run to December 2026. "Present" stops at month 48, so the star trails need a new end date in 2027.
+- [ ] **Serve the 404 page with status 404.** Cloudflare setup comes with issue 23; check that a missing address such as `/a/b/c` returns status 404 and shows the page, not a redirect.
 
 ## Worth doing
 

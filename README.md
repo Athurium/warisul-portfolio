@@ -51,17 +51,18 @@ The target layout:
 src/
   pages/
     index.astro          the page
-    404.astro            not-found page
+    404.astro            not-found page ("The little world")
     robots.txt.ts        for search engines
     sitemap.xml.ts       for search engines
   layouts/Base.astro     head tags, share image, structured data
   components/            readable text for each section, contact form
   data/facts.js          name, jobs, links and texts, all in one place
   engine/                the animation: kit, engine, many, gl, isles, span, world, page
-  styles/                page styles and fonts
+  404/                   the 404 page: engine, world, page
+  styles/                page styles (page.css, 404.css)
   assets/                portrait and font files
 public/                  copied as is: icons, share image, llms.txt, _headers, drawing model
-tests/                   browser tests and the QR code check
+tests/                   browser tests (including not-found.spec.ts) and the QR code check
 scripts/                 speed, smoothness and QR checks
 docs/                    decisions, scenes, code notes, launch list
 astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.ts
