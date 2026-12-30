@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "warisul-portfolio",
+  "compatibility_date": "2026-12-17",
+  // Preview worker only: warisul.com stays on Cloudflare Pages until launch.
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

@@ -28,7 +28,8 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 - [x] **Head tags.** Built in `src/layouts/Base.astro` from `src/lib/seo.ts`: title, description, canonical address, Open Graph and Twitter tags, icons, `theme-color` and JSON-LD (`Person`, `Orpheus`, `Athurium`, `Job Notified`, `WebSite`) matching the current site.
 - [x] **Words without scripts.** `src/components/Readable.astro` puts the main text into `<main>` from `facts.js`; a `<noscript>` style shows it when scripts are off, and `src/engine/page.js` replaces `<main>` when scripts run.
 - [ ] **Look at job dates.** They run to December 2026. "Present" stops at month 48, so the star trails need a new end date in 2027.
-- [ ] **Serve the 404 page with status 404.** Cloudflare setup comes with issue 23; check that a missing address such as `/a/b/c` returns status 404 and shows the page, not a redirect.
+- [x] **Serve the 404 page with status 404.** `wrangler.jsonc` sets `not_found_handling: "404-page"`; checked locally with `wrangler dev`, where `/a/b/c` returns status 404 with the 404 page and no redirect. Check again on the first Cloudflare deploy.
+- [x] **Keep the `workers.dev` preview out of search results.** `public/_headers` sends `X-Robots-Tag: noindex, nofollow` for `workers.dev` hosts only, leaving `warisul.com` untouched. Check the header on the first Cloudflare deploy.
 
 ## Worth doing
 

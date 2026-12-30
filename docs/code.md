@@ -14,7 +14,8 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/lib/seo.ts` | Title, description, share image, keywords and the JSON-LD `@graph`; career dates are derived from `facts.js` |
 | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` | Generated `/robots.txt` and `/sitemap.xml` endpoints |
 | `public/fonts/` | Self-hosted Latin `.woff2` files: Instrument Serif regular and italic, Inter and JetBrains Mono variable |
-| `public/llms.txt`, `public/_headers` | Assistant summary and Cloudflare cache headers, copied into `dist/` |
+| `public/llms.txt`, `public/_headers` | Assistant summary, Cloudflare cache headers and the `workers.dev` noindex rule, copied into `dist/` |
+| `wrangler.jsonc` | Cloudflare Workers preview: serves `dist/` as static assets with a 404 page, no `warisul.com` routes |
 | `public/favicon.*`, `public/apple-touch-icon.png`, `public/og.png`, `public/ppic.png` | Icons, share image and portrait URL, copied from the current site |
 | `public/qd_infer.js`, `public/qd_model.js` | The drawing network and its weights, loaded only when someone draws |
 | `src/data/facts.js` | Facts (`globalThis.W`: name, jobs, links, texts) |
@@ -34,7 +35,7 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/404/page.js` | 404 page words, controls, spin weight and end timing |
 | `src/404/world.js` | 404 page scene: hours, ground, things, five places, searchers, unrolling, flock |
 | `src/404/engine.js` | 404 page drawing: an extended, separate copy of `src/engine/engine.js` |
-| `tests/` | Playwright browser tests against `dist/`, including `not-found.spec.ts` for the 404 page and `seo-and-fonts.spec.ts` for readable HTML, metadata and fonts |
+| `tests/` | Playwright browser tests against `dist/`, including `not-found.spec.ts` for the 404 page, `seo-and-fonts.spec.ts` for readable HTML, metadata and fonts, and `cloudflare.spec.ts` for the Worker config and `workers.dev` noindex |
 | `scripts/` | Non-browser engine checks (`cost.js`, `smooth.js`, `qr.js`) |
 
 The code is written tightly, with short names and long lines, and with plain comments above each idea. The engine files have no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `src/pages/index.astro`: facts, kit, portrait, engine, many, gl, isles, span, world, page.
@@ -95,6 +96,7 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 | Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |
 | `robots.txt`, `sitemap.xml` | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` |
 | `llms.txt`, cache headers | `public/llms.txt`, `public/_headers` |
+| Cloudflare Worker preview, `workers.dev` noindex | `wrangler.jsonc`, `public/_headers` |
 
 ## Checks
 

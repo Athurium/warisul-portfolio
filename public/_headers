@@ -3,6 +3,12 @@
 # moderate cache times: browsers keep a cached copy until max-age ends, and
 # only then check for a replacement.
 
+# Keep the preview workers.dev address out of search results without touching
+# warisul.com. Host placeholders exclude dots, so the worker and account labels
+# are matched separately; only one "*" splat is allowed per rule.
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex, nofollow
+
 /fonts/*
   Cache-Control: public, max-age=2592000
 
