@@ -1,6 +1,8 @@
 # How the code works
 
-## Files in `v6/`
+Paths here are inside `prototype/`, until the code moves to `src/` in the Astro build. See the [README](../README.md#file-structure).
+
+## Files in `prototype/`
 
 | File | What it holds |
 |---|---|
@@ -62,7 +64,7 @@ The code is written tightly, with short names and long lines, and with plain com
 
 ## Checks
 
-Run from `v6/tools`, after `npm ci`.
+Run from `prototype/tools`, after `npm ci`.
 
 | Command | What it does |
 |---|---|
