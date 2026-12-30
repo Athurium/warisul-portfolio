@@ -238,3 +238,33 @@ l+=b*1.05;out[o]=p[64+(l<0?0:l>11?11:l+.5|0)];continue}
 const xx=x+r1+Math.sin(y*.7-t*.0027+x*.02)*(q*.02)|0,xc=xx<0?0:xx>=W?W-1:xx,oo=y*W+xc;if(RZ[oo]){const m=RC[oo];let tt=RT[oo]+b*1.15;if(b>.1+.25*q/H){out[o]=p[86];continue}tt=tt<0?0:tt>7?7:tt+.5|0;out[o]=p[m*8+tt];continue}
 if(mask&&my2>=0&&my2<H&&mask[my2*W+xc]>90&&b<.36){out[o]=p[82];continue}
 const s=nn<.98&&Math.abs(xc-(inw?sX:sx))<S1*.055*(1+q*.01)&&hash(x>>2,y+(t*.004|0))>.35+q/H*.62;if(s){out[o]=p[85];continue}if(hash(x>>3,y*7+(t*.0016|0))<.05){out[o]=p[83];continue}if(b>.16+.2*q/H){out[o]=p[86];continue}
+const i=xc>>2,a=SK[yo+i],l=a+(SK[yo+i+1]-a)*(xc&3)*.25+b*1.05;out[o]=p[64+(l<0?0:l>11?11:l+.5|0)];continue}
+const m=C[o];let tt=T[o];
+if(m===4){tt+=b;out[o]=p[32+(tt<0?0:tt>7?7:tt+.5|0)];continue}
+const fg=(1/z-G.fogA)*ko;if(fg>0&&b+.5<fg*.92){out[o]=p[70+(b>0?1:0)];continue}
+if(F[o]){const id=F[o];/* the horizon line: wherever the sheet meets the air above it */
+if(y){const u=o-W,zu=Z[u];if(!zu||zu<z*.82){const du=F[u]-id;if(!zu&&m!==6){out[o]=p[80];continue}if(du>NU*2||du<-NU*2||du>-NU+4&&du<-4||du>4&&du<NU-4)tt+=1.4}}
+if(x<W-1){const u=Z[o+1];if(u<z*.86)tt-=1.7}if(x){const u=Z[o-1];if(u<z*.86)tt-=1.1}if(y<H-1){const zd=Z[o+W];if(zd<z*.9)tt-=2.2}}
+tt+=b*1.15;out[o]=p[m*8+(tt<0?0:tt>7?7:tt+.5|0)]}}
+/* the far line, where the sea ends. It can be plucked */
+if(cyi>0&&cyi<H)for(let x=0;x<W;x++){const y=cyi-(wave?Math.round(wave[x]):0);topY[x]=y;if(y<0||y>=H)continue;const o=y*W+x;if(!Z[o]&&!(pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3])){const inw=w&&x>=wx0&&x<wx1&&y>=wy0&&y<wy1;out[o]=(inw?P2:P)[80]}}
+const st=(n,p,inn)=>{const c=420*n|0;for(let i=0;i<c;i++){const s=stars[i],x=s[0]*W|0,y=s[1]*cy|0,o=y*W+x;if(y<0||y>=H||Z[o]||pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3]||G.quiet.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3])||Math.sin(t*.002+i*3)<-.86)continue;const iw=w&&x>=wx0&&x<wx1&&y>=wy0&&y<wy1;if(!!iw!==inn)continue;out[o]=p[s[2]>.8?80:83];if(s[2]>.93&&x+1<W&&y+1<H){out[o+1]=out[o+W]=out[o+W+1]=p[83]}}};if(n>.02&&!TR)st(n,P,false);if(w&&n2>.02)st(n2,P2,true)};
+return G};
+window.ENG={make,base,inks,at,hash,noise,rgb,NU,NV,NP};
+}
+
+</script>
+<script>
+/* The countless things. A plain of applications that has no end, and a flock that goes with you.
+   Both are lists of boxes, so the graphics card can hold tens of thousands of them. */
+{
+const{hash}=ENG,PI=Math.PI,TP=PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,mx=(a,b,t)=>a+(b-a)*t,S=(p,a,b)=>{const t=cl((p-a)/(b-a));return t*t*(3-2*t)};
+/* the code on the wall is real: it says HTTPS://WARISUL.COM */
+const QS=21,QR='18prz mts1 wqjh wt3x wti5 mypt 18prz 4cg ojqx gejm w4ml a5uq k1zn 5ss 18qap mtxu wsrq wq7j wqrw mw9l 18rln'.split(' ').map(r=>parseInt(r,36));ENG.qr=(x,y)=>x<0||y<0||x>=QS||y>=QS?-1:Math.floor(QR[y]/2**(QS-1-x))%2;
+/* ---- the plain */
+const R=150,LP=TP*R,NX=40,DX=LP/NX,DZ=20,K0=-5,K1=66,ROOF=6.4,LOTB=[-LP/2,685];
+const WHAT=['Planning','Reports','Invoices','Deliveries','A shop','A support desk','Check-in','Sensors','Timesheets','A stock room'],WHO=['a clinic','a bakery','a school','a port','a farm','a hotel','a courier','a museum','a garage','a law firm','a choir','a print shop','a vineyard','a pharmacy','a cinema','a builder','a tailor','a ferry line','a library'];
+const A=[],lots=[];const put=(L,x,h,z,sx,sy,sz,m,a)=>A.push(L[0]+x,h,L[1]+z,0,sx,sy,sz,0,m,a,L[0],L[1]);
+for(let k=K0;k<=K1;k++)for(let i=0;i<NX;i++){const L=[(i-NX/2)*DX,k*DZ+5],r=n=>hash(i*7+n*13,k*11+n),own=k===0&&i===NX/2||k===34&&i===0,kind=r(1)*10|0;lots.push([L[0],L[1],kind,r(2)*WHO.length|0,own]);
+put(L,0,.2,0,10.6,.2,9,own?1:3,own?.2:-.9+r(3)*.5);const w=own?8.7:5.4+r(4)*3.2,d=own?5.4:4+r(5)*3,ca=[0,1,2,3][r(6)*4|0],cb=[2,0,3,1][r(7)*4|0],n=own?3:2+(r(8)*r(9)*6|0),g=own?1.55:1.2+r(10)*1.1;let y=.4;
+put(L,(r(11)-.5)*4,y+n*g/2,(r(12)-.5)*2,w*.34,n*g/2,d*.42,6,1.4);for(let q=0;q<n;q++){const s=1-(own?0:q*.07*r(13));put(L,0,y+g*(q+1)-.22,0,w*s,.22+(q===n-1?.12:0),d*s,q%2?cb:ca,q===n-1?.4:0)}y+=n*g+.12;if(own){put(L,0,ROOF-.35,0,8.7,.18,5.4,3,0);continue}
