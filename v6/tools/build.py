@@ -28,3 +28,6 @@ out=f'''<!DOCTYPE html>
 '''
 f=V/'index.html'
 if '--check' in sys.argv:
+    ok=f.read_text(encoding='utf-8')==out
+    print('index.html matches src/' if ok else 'index.html does NOT match src/: run python3 tools/build.py');sys.exit(not ok)
+f.write_text(out,encoding='utf-8');print('wrote',f,len(out.encode()),'bytes')
