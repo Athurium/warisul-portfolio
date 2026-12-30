@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Living horizon</title>
+<meta name="claude:search" content="A personal site set on one dotted horizon. Scrolling walks through a whole day, from sunrise to a night sky, and the sun can be dragged.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="house.css">
+<style>
+body{--bg:#efe0d6;--fg:#161513;--acc:#b5470b;background:var(--bg);color:var(--fg);color-scheme:light;font-size:17px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
+header{position:absolute;inset:0 0 auto;z-index:9;display:flex;justify-content:space-between;align-items:flex-start;padding:16px max(4vw,16px);pointer-events:none}header a{pointer-events:auto;text-decoration:none}.b{font:25px/1.2 var(--serif)}
+#dial{pointer-events:auto;position:fixed;z-index:9;left:50%;top:10px;width:190px;margin-left:-95px;touch-action:none;cursor:grab;background:none;border:0;padding:0}#dial svg{background:radial-gradient(closest-side,var(--bg) 60%,transparent);display:block;width:100%;overflow:visible}#dial path{fill:none;stroke:var(--fg);stroke-width:1.2;stroke-dasharray:2 4}#dial circle{fill:var(--acc)}#dial text{font:15px var(--sans);fill:var(--fg);text-anchor:middle}
+section{min-height:175svh;padding:0 max(6vw,20px)}section>div{position:sticky;top:0;min-height:100svh;padding:120px 0 34svh;display:flex;flex-direction:column;justify-content:center;max-width:560px}
+section.long>div{position:static;padding:140px 0;min-height:0}section.long{min-height:0;padding-bottom:40svh}
+h1{font-size:clamp(3.2rem,8vw,6.2rem)}h2{font-size:clamp(2.6rem,5.6vw,4.6rem)}p{margin-top:18px;max-width:34em}.big{font:clamp(1.4rem,2.2vw,1.9rem)/1.3 var(--serif)}
+a{text-decoration-color:currentColor}.sheet{background:var(--bg);padding:6px 22px 22px;margin:26px -22px 0}dl{margin:0}dt{font:24px/1.2 var(--serif);margin-top:18px}dd{margin:2px 0 0;font-size:16px}dd span{display:flex;justify-content:space-between;gap:14px}dd time{white-space:nowrap;flex:none}
+.pad{width:min(100%,420px);aspect-ratio:1.25;border:1.5px solid var(--fg);background:color-mix(in srgb,var(--bg) 82%,transparent);margin-top:20px;cursor:crosshair;display:block}
+.bt{border:1.5px solid var(--fg);background:var(--bg);padding:0 18px;height:44px;margin:14px 8px 0 0}.bt:hover{background:var(--fg);color:var(--bg)}
+ol.st li{margin-top:26px}ol.st b{font:400 clamp(1.7rem,3vw,2.5rem)/1.1 var(--serif)}ol.st p{margin-top:6px}
+textarea{width:100%;background:none;border:0;border-bottom:2px solid var(--acc);font:clamp(1.8rem,3.4vw,2.8rem)/1.2 var(--serif);resize:none;outline:0;min-height:3.2em;margin-top:14px}textarea::placeholder{color:var(--fg);opacity:.62}
+#talk{min-height:100svh}#talk>div{padding-bottom:120px}footer{padding:0 0 64px;font-size:15px}
+@media(max-width:700px){#dial{width:120px;margin:0;left:auto;right:16px;top:14px}header nav{display:none}section{min-height:160svh}section>div{justify-content:flex-start;padding-top:110px}.b{max-width:8em}}
+</style>
+<script src="kit.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
