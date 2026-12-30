@@ -28,3 +28,33 @@
     // against m.predict; depending on the version, the loaded .keras computes d1 linearly)
     return { L, cats: json.cats, d1relu: !!json.d1relu, prompts: json.prompts || null };
   }
+  function conv(x, dims, ker, ks, bias) {   // 3x3 'same' pad1 stride1 + relu
+    const [kh, kw, inC, outC] = ks, H = dims.h, W = dims.w, pad = 1;
+    const out = new Float32Array(H * W * outC);
+    for (let oy = 0; oy < H; oy++) for (let ox = 0; ox < W; ox++) {
+      for (let oc = 0; oc < outC; oc++) {
+        let sum = bias[oc];
+        for (let ky = 0; ky < kh; ky++) {
+          const iy = oy + ky - pad; if (iy < 0 || iy >= H) continue;
+          for (let kx = 0; kx < kw; kx++) {
+            const ix = ox + kx - pad; if (ix < 0 || ix >= W) continue;
+            const xb = (iy * W + ix) * inC, wb = ((ky * kw + kx) * inC) * outC + oc;
+            for (let ic = 0; ic < inC; ic++) sum += x[xb + ic] * ker[wb + ic * outC];
+          }
+        }
+        out[(oy * W + ox) * outC + oc] = sum > 0 ? sum : 0;
+      }
+    }
+    return { data: out, dims: { h: H, w: W, c: outC } };
+  }
+  function pool(x, dims) {                   // max 2x2 stride2 valid
+    const H = dims.h, W = dims.w, C = dims.c, OH = H >> 1, OW = W >> 1;
+    const out = new Float32Array(OH * OW * C);
+    for (let oy = 0; oy < OH; oy++) for (let ox = 0; ox < OW; ox++) for (let c = 0; c < C; c++) {
+      let mx = -Infinity;
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+        const v = x[(((oy * 2 + dy) * W) + (ox * 2 + dx)) * C + c]; if (v > mx) mx = v;
+      }
+      out[(oy * OW + ox) * C + c] = mx;
+    }
+    return { data: out, dims: { h: OH, w: OW, c: C } };
