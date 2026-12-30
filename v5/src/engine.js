@@ -88,3 +88,8 @@ if(y){const u=o-W,zu=Z[u];if(!zu||zu<z*.82){const du=F[u]-id;if(!zu&&m!==6){out[
 if(x<W-1){const u=Z[o+1];if(u<z*.86)tt-=1.7}if(x){const u=Z[o-1];if(u<z*.86)tt-=1.1}if(y<H-1){const zd=Z[o+W];if(zd<z*.9)tt-=2.2}}
 tt+=b*1.15;out[o]=p[m*8+(tt<0?0:tt>7?7:tt+.5|0)]}}
 /* the far line, where the sea ends. It can be plucked */
+if(cyi>0&&cyi<H)for(let x=0;x<W;x++){const y=cyi-(wave?Math.round(wave[x]):0);topY[x]=y;if(y<0||y>=H)continue;const o=y*W+x;if(!Z[o]&&!(pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3])){const inw=w&&x>=wx0&&x<wx1&&y>=wy0&&y<wy1;out[o]=(inw?P2:P)[80]}}
+const st=(n,p,inn)=>{const c=420*n|0;for(let i=0;i<c;i++){const s=stars[i],x=s[0]*W|0,y=s[1]*cy|0,o=y*W+x;if(y<0||y>=H||Z[o]||pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3]||G.quiet.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3])||Math.sin(t*.002+i*3)<-.86)continue;const iw=w&&x>=wx0&&x<wx1&&y>=wy0&&y<wy1;if(!!iw!==inn)continue;out[o]=p[s[2]>.8?80:83];if(s[2]>.93&&x+1<W&&y+1<H){out[o+1]=out[o+W]=out[o+W+1]=p[83]}}};if(n>.02&&!TR)st(n,P,false);if(w&&n2>.02)st(n2,P2,true)};
+return G};
+window.ENG={make,base,inks,at,hash,noise,rgb,NU,NV,NP};
+}
