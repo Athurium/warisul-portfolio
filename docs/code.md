@@ -7,11 +7,13 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | File | What it holds |
 |---|---|
 | `src/pages/index.astro` | The page shell, head tags, fonts, and the script and style load order |
+| `src/pages/404.astro` | The 404 page shell, head tags, fonts, and the script and style load order |
 | `public/qd_infer.js`, `public/qd_model.js` | The drawing network and its weights, loaded only when someone draws |
 | `src/data/facts.js` | Facts (`globalThis.W`: name, jobs, links, texts) |
 | `src/engine/kit.js` | Small helpers, `Pad` (drawing game) and `Letter` (message) |
 | `src/assets/me.webp` | The portrait, put into `window.ME` as a data URI by the build |
 | `src/styles/page.css` | Page styles |
+| `src/styles/404.css` | 404 page styles |
 | `src/engine/page.js` | Words, scrolling, all controls. The largest file |
 | `src/engine/world.js` | The scenes, the timeline, the camera, the hours |
 | `src/engine/engine.js` | The eye, light, inks and the drawing without a graphics card |
@@ -19,10 +21,21 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/engine/many.js` | The plain of little apps, the QR code, the flock, the conversation and bridge pieces |
 | `src/engine/span.js` | Bridge details, load test, the three boats |
 | `src/engine/isles.js` | The Workshop and homelab piers |
-| `tests/` | Playwright browser tests against `dist/` |
+| `src/404/page.js` | 404 page words, controls, spin weight and end timing |
+| `src/404/world.js` | 404 page scene: hours, ground, things, five places, searchers, unrolling, flock |
+| `src/404/engine.js` | 404 page drawing: an extended, separate copy of `src/engine/engine.js` |
+| `tests/` | Playwright browser tests against `dist/`, including `not-found.spec.ts` for the 404 page |
 | `scripts/` | Non-browser engine checks (`cost.js`, `smooth.js`, `qr.js`) |
 
 The code is written tightly, with short names and long lines, and with plain comments above each idea. The engine files have no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `src/pages/index.astro`: facts, kit, portrait, engine, many, gl, isles, span, world, page.
+
+## The 404 page ("The little world")
+
+`src/pages/404.astro` builds to `dist/404.html`; its scripts load in `engine`, `world`, `page` order, as on the main page. It has its own files under `src/404/` because it is a separate, locked design: the horizon is rolled into a small world that the visitor turns, with its own engine additions and ending. `src/404/engine.js` is intentionally separate from `src/engine/engine.js`: it is an extended copy with a separate height for the sky glow (`hc`), a fading crescent moon, staggered water glints, `G.stars`, and stars drawn with `TR`. Merging the two files would change the main page. The files in `src/404/` and `src/styles/404.css` are verbatim copies and are excluded from Biome; `src/pages/404.astro` is still checked.
+
+**Important:** the 404 ending unrolls into the flock over the opening hills of the main page. If those opening hills change, change `DEF` and `land` in `src/404/world.js` too, or the 404 ending no longer matches the main page.
+
+The missing address is read from `location.pathname`, decoded and inserted as plain text so nothing in an address can run as code. `window.HL` exposes the state for tests (`HL.s`, `HL.step`, `HL.mode`, `HL.left`). Reduced motion shows still pictures, one place at a time; without scripts the words and links remain.
 
 ## The main ideas
 
@@ -63,6 +76,10 @@ The code is written tightly, with short names and long lines, and with plain com
 | Length of a part | the number in its `act('id', height, …)` in `src/engine/page.js` |
 | Inks through the day | `HOURS` in `src/engine/engine.js` |
 | What the QR code says | the code rows in `src/engine/many.js`. It is a version 1-M code (21 by 21), made for `HTTPS://WARISUL.COM` |
+| 404 page words and controls | `src/404/page.js` |
+| 404 page world, places and ending | `src/404/world.js` (keep `DEF` and `land` in step with the opening hills of the main page) |
+| 404 page styles | `src/styles/404.css` |
+| 404 page head tags | `src/pages/404.astro` |
 | Page title, fonts, head tags | `src/pages/index.astro` |
 
 ## Checks
@@ -73,7 +90,7 @@ Run `npm run check`, `npm run build`, and the test and engine check commands fro
 |---|---|
 | `npm run check` | Type checks `.astro` and TS/JS files and runs Biome lint and formatting |
 | `npm run build` | Builds the static site into `dist/` |
-| `npm test` | Runs Playwright Chromium tests against `dist/` at desktop (`1280x800`) and phone (`390x844` with touch), `#plain`, reduced motion, controls, drawing and QR code |
+| `npm test` | Runs Playwright Chromium tests against `dist/` at desktop (`1280x800`) and phone (`390x844` with touch), `#plain`, reduced motion, controls, drawing, the 404 page and QR code |
 | `npm run qr` | Renders the QR wall via `ENG.make` at four sizes and four positions and verifies `jsqr` reads `HTTPS://WARISUL.COM` |
 | `npm run cost` | Measures the page's own CPU work per frame on a stubbed WebGL path |
 | `npm run smooth` | Walks the page on the CPU path and lists slow frames, sheet jumps and label jumps |
