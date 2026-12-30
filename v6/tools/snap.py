@@ -28,3 +28,6 @@ for n in names:
     ex=f"[data-btn]{{display:inline-block}}@page{{size:{W}px {H}px;margin:0}}html,body{{margin:0;background:#445}}body{{position:relative;width:{W}px;height:{H}px;overflow:hidden}}section{{position:absolute!important;inset:0;height:auto!important}}.st{{position:absolute!important;height:{H}px}}img.cv{{width:100%;image-rendering:pixelated;display:block}}.ta{{font-family:'Instrument Serif';font-size:40px;border-bottom:2px solid;min-height:2.4em;opacity:.7}}#ndx{{background:#ebe5d6!important}}.rd{{background:#141318}}header{{position:absolute!important}}#map header{{position:static!important}}dialog{{display:block;position:absolute!important;color:#262433}}"+("#brief{left:0;right:0;margin:20px auto}" if d['dg'] else '')
     h=f"<html style=\"{d['rs']}\"><head><style>{css}\n{ex}</style></head><body>{unb(d['b'])}</body></html>"
     p=pf.PdfDocument(weasyprint.HTML(string=h).write_pdf())[0].render(scale=sc*4/3).to_pil().convert('RGB');ims.append(p)
+w=max(i.width for i in ims);h=max(i.height for i in ims);R=-(-len(ims)//cols);S=Image.new('RGB',(cols*(w+6),R*(h+6)),'#fff')
+for k,i in enumerate(ims):S.paste(i,(k%cols*(w+6),k//cols*(h+6)))
+S.save(out)
