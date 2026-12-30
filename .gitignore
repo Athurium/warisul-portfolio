@@ -12,6 +12,9 @@ out/
 
 # Production
 build/
+dist/
+.astro/
+.wrangler/
 
 # Misc
 .DS_Store
