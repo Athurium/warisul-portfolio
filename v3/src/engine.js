@@ -58,3 +58,25 @@ for(let j=0;j<gh;j++){const y=j*2;if(y>cy+3)break;for(let i=0;i<gw;i++){const x=
 for(let y=0,o=0;y<H;y++){const by=(y&7)<<3;const jr=(y<cyi?y:0)>>1,sk0=jr*gw,sf=(y&1)*.5;const inY=w&&y>=wy0&&y<wy1;let q=0,r1=0,my2=0,ym=0,yo=0;if(y>=cyi){q=y-cy+1;r1=Math.sin(y*1.9+t*.004)*(q*.028+.7);my2=(2*G.shore-y-(q*.04|0))|0;ym=Math.max(0,Math.min(cyi-1,cy-q*1.02|0));yo=(ym>>1)*gw}
 for(let x=0;x<W;x++,o++){const inw=inY&&x>=wx0&&x<wx1,p=inw?P2:P,b=B8[by|x&7];const z=Z[o];
 if(!z){if(pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3]){out[o]=pp[4];continue}const nn=inw?n2:n;if(y<cyi){const i=x>>2,fr=(x&3)*.25,a=SK[sk0+i],c=SK[sk0+i+1];let l=a+(c-a)*fr;if(sf){const e=SK[sk0+gw+i],f=SK[sk0+gw+i+1];l=l*.5+(e+(f-e)*fr)*.5}
+if(nn<.98){const dx=x-(inw?sX:sx),dy=y-(inw?sY:sy),d2=dx*dx+dy*dy;if(d2<sr){out[o]=d2<sr*.86||(x+y&1)?p[85]:p[80];continue}}if(nn>.4){const a=x-mx,c=y-my;if(a*a+c*c<mr&&(a+S1*.018)**2+(c+S1*.01)**2>mr*.8){out[o]=p[83];continue}}
+l+=b*1.05;out[o]=p[64+(l<0?0:l>11?11:l+.5|0)];continue}
+/* water: the sky upside down, and the sheet upside down in it */
+const xx=x+r1+Math.sin(y*.7-t*.0027+x*.02)*(q*.02)|0,xc=xx<0?0:xx>=W?W-1:xx,oo=y*W+xc;if(RZ[oo]){const m=RC[oo];let tt=RT[oo]+b*1.15;if(b>.1+.25*q/H){out[o]=p[86];continue}tt=tt<0?0:tt>7?7:tt+.5|0;out[o]=p[m*8+tt];continue}
+if(mask&&my2>=0&&my2<H&&mask[my2*W+xc]>90&&b<.36){out[o]=p[82];continue}
+const s=nn<.98&&Math.abs(xc-(inw?sX:sx))<S1*.055*(1+q*.01)&&hash(x>>2,y+(t*.004|0))>.35+q/H*.62;if(s){out[o]=p[85];continue}if(hash(x>>3,y*7+(t*.0016|0))<.05){out[o]=p[83];continue}if(b>.16+.2*q/H){out[o]=p[86];continue}
+const i=xc>>2,a=SK[yo+i],l=a+(SK[yo+i+1]-a)*(xc&3)*.25+b*1.05;out[o]=p[64+(l<0?0:l>11?11:l+.5|0)];continue}
+const m=C[o];let tt=T[o];
+if(m===4){tt+=b;out[o]=p[32+(tt<0?0:tt>7?7:tt+.5|0)];continue}
+const fg=(1/z-G.fogA)*ko;if(fg>0&&b+.5<fg*.92){out[o]=p[70+(b>0?1:0)];continue}
+if(F[o]){const id=F[o];/* the horizon line: wherever the sheet meets the air above it */
+if(y){const u=o-W,zu=Z[u];if(!zu||zu<z*.82){const du=F[u]-id;if(!zu&&m!==6){out[o]=p[80];continue}if(du>NU*2||du<-NU*2||du>-NU+4&&du<-4||du>4&&du<NU-4)tt+=1.4}}
+if(x<W-1){const u=Z[o+1];if(u<z*.86)tt-=1.7}if(x){const u=Z[o-1];if(u<z*.86)tt-=1.1}if(y<H-1){const zd=Z[o+W];if(zd<z*.9)tt-=2.2}}
+tt+=b*1.15;out[o]=p[m*8+(tt<0?0:tt>7?7:tt+.5|0)]}}
+/* the far line, where the sea ends. It can be plucked */
+if(cyi>0&&cyi<H)for(let x=0;x<W;x++){const y=cyi-(wave?Math.round(wave[x]):0);topY[x]=y;if(y<0||y>=H)continue;const o=y*W+x;if(!Z[o]&&!(pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3])){const inw=w&&x>=wx0&&x<wx1&&y>=wy0&&y<wy1;out[o]=(inw?P2:P)[80]}}
+const st=(n,p,inn)=>{const c=420*n|0;for(let i=0;i<c;i++){const s=stars[i],x=s[0]*W|0,y=s[1]*cy|0,o=y*W+x;if(y<0||y>=H||Z[o]||pp&&x>=pp[0]&&x<pp[2]&&y>=pp[1]&&y<pp[3]||G.quiet.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3])||Math.sin(t*.002+i*3)<-.86)continue;const iw=w&&x>=wx0&&x<wx1&&y>=wy0&&y<wy1;if(!!iw!==inn)continue;out[o]=p[s[2]>.8?80:83];if(s[2]>.93&&x+1<W&&y+1<H){out[o+1]=out[o+W]=out[o+W+1]=p[83]}}};if(n>.02)st(n,P,false);if(w&&n2>.02)st(n2,P2,true)};
+/* a drawing left in the sky */
+G.sketch=(S,P)=>{let v=0;const px=(x,y,c)=>{x|=0;y|=0;if(x<0||y<0||x>=W||y>=H||Z[y*W+x])return;out[y*W+x]=c};for(const l of S)for(let i=0;i<l.length;i++){const a=l[i],b=l[i+1];if(b){const n=Math.max(Math.abs(a[0]-b[0])*W,Math.abs(a[1]-b[1])*H)|0;for(let k=0;k<n;k++){const q=k/n;px((a[0]+(b[0]-a[0])*q)*W,(a[1]+(b[1]-a[1])*q)*H,P[80])}}if(v++%6===0||i===l.length-1){const x=a[0]*W|0,y=a[1]*H|0,s=Math.sin(G.time*.003+v)>.2?1:0;px(x,y,P[83]);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])px(x+i,y+j,P[83]);if(s)for(const[i,j]of[[2,0],[-2,0],[0,2],[0,-2]])px(x+i,y+j,P[80])}}};
+return G};
+window.ENG={make,inks,at,hash,noise,rgb,NU,NV,NP};
+}
