@@ -31,7 +31,7 @@ npm run format    # fix formatting
 ## Working rules
 
 - **Git:** the default branch is `release/v3.0.0`. Branch from it (`feat/…`, `fix/…`, `docs/…`, `build/…`), open a pull request back into it, and merge with a merge commit. Don't commit, push, merge, tag or deploy unless the owner asked for it.
-- **Leave alone:** `prod` is the live site and `v2.x` is its archive.
+- **Leave alone:** `prod` is the live site, and `v2.x` keeps its current design.
 - **Packages:** pin exact versions and use the latest stable release. Don't add a dependency without asking. There is no UI framework, CSS framework or animation library, on purpose.
 - **Public text:** never write a bare `@name` in commits, issues or pull requests, because GitHub notifies whoever has that name. Put package names in backticks.
 - **Docs:** update them in the same pull request that makes them wrong.
@@ -60,8 +60,8 @@ Ask the owner before changing how the page looks. [docs/decisions.md](docs/decis
 Nothing tests the drawing code automatically yet. The tools in `prototype/tools/` load only `prototype/`, so they pass even when `src/` is broken. Until browser tests exist, check by hand with `npm run dev`:
 
 - the scenes you touched, at desktop and phone size
-- without the graphics card (add `#plain` to the address) and with reduced motion
-- the QR code, scanned from the screen with a phone
+- without the graphics card (add `#plain` to the address, then reload) and with reduced motion
+- the QR code, scanned from the screen with a phone. If you can't, say in the pull request that it wasn't scanned
 - speed (press P on the page), compared with before your change
 
 ## Known traps
