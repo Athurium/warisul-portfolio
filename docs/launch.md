@@ -20,9 +20,9 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 
 - [ ] **The owner confirms the confidentiality wording** in [decisions.md](decisions.md). Also ask what "That section is gated" should point to, because this page has no gated section or link to one.
 - [ ] **Show the Quick, Draw! credit.** The current site has "Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0)". The prototype left it out, and the licence asks for it. Add a small line in the drawing part or the footer.
-- [ ] **Remove the old NDA text.** `W.nda.h` and `W.nda.p` in `src/kit.js` are no longer shown, but they still say that all client work is under NDA, and anyone can read them in the page's code. Keep `W.nda.a`, which is in use.
+- [ ] **Remove the old NDA text.** `W.nda.h` and `W.nda.p` in `src/data/facts.js` are no longer shown, but they still say that all client work is under NDA, and anyone can read them in the page's code. Keep `W.nda.a`, which is in use.
 - [ ] **Decide how messages arrive.** The button copies the message and offers a mail link. Nothing is sent. The current site has a contact form with bot protection, so replacing it as it stands would lose that form.
-- [ ] **Head tags,** now in `prototype/tools/build.py`: a real title (now a placeholder), a description, canonical address, Open Graph picture, icons and the `Person` data from the current site. Remove the `claude:search` tag, which is only for the private preview.
+- [ ] **Head tags,** now in `src/pages/index.astro`: a real title (now a placeholder), a description, canonical address, Open Graph picture, icons and the `Person` data from the current site.
 - [ ] **Words without scripts.** All words are made by JavaScript, so search engines, link previews and visitors without scripts get an empty page. Put the main text into the HTML, or build it ahead of time.
 - [ ] **Look at job dates.** They run to December 2026. "Present" stops at month 48, so the star trails need a new end date in 2027.
 

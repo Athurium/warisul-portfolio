@@ -39,7 +39,7 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 
 ## Confidentiality wording
 
-**Status: written from the owner's brief, not yet confirmed by the owner.** Ask before launch. The text is `const NDA` in `prototype/src/page.html`.
+**Status: written from the owner's brief, not yet confirmed by the owner.** Ask before launch. The text is `const NDA` in `src/engine/page.js`.
 
 - **Direct clients:** "When you hire me directly, outside my regular workplace, I personally guarantee strict confidentiality."
 - **Enterprise:** "Most of my work with major enterprise clients, who put privacy first, stays protected under NDAs."

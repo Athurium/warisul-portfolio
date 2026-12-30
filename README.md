@@ -10,7 +10,7 @@ One sheet of land carries the whole page. It starts at 5:40 in the morning, fold
 
 ## Status
 
-**In development.** The design works as a prototype in `prototype/`. The Astro scaffold is set up with a placeholder page, checks and CI; the site itself is not migrated yet.
+**In development.** The site now builds from `src/` with Astro into `dist/`. `prototype/` stays as a reference until browser tests are added.
 
 To run the Astro site:
 
@@ -70,7 +70,7 @@ astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.t
 package.json  .node-version  .gitignore  AGENTS.md  README.md  CHANGELOG.md
 ```
 
-`prototype/` holds the working design today. Its code moves into `src/`, and the folder goes once the new build matches it in browser tests.
+`prototype/` stays as a reference until browser tests match the Astro build to it. Edit `src/`, not `prototype/`.
 
 ## Deployment
 
