@@ -29,6 +29,7 @@ npm run format    # fix formatting
 | Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |
 | Self-hosted fonts | `src/styles/fonts.css` and `public/fonts/` |
 | `robots.txt`, `sitemap.xml`, `llms.txt`, cache headers | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `public/llms.txt`, `public/_headers` |
+| Cloudflare Workers preview | `wrangler.jsonc` (serves `dist/`, 404 page) and `public/_headers` (`workers.dev` noindex) |
 | 404 page words and controls | `src/404/page.js` |
 | 404 page scenes, places and ending | `src/404/world.js` |
 | 404 page drawing | `src/404/engine.js` |
@@ -98,6 +99,7 @@ A person still needs to check:
 - **The blocks beside the QR code shrink on purpose.** Larger ones stop scanners from reading it.
 - **The drawing game fails quietly** if the two `qd_` files are missing from `public/`.
 - **Job dates live in two places:** `W.jobs` in `facts.js` and `JB` in `world.js`.
+- **`wrangler.jsonc` is preview-only.** It serves `dist/` as static assets with `not_found_handling: "404-page"` and has no routes, so `warisul.com` stays on Cloudflare Pages until launch. Workers Static Assets rejects `https://*.workers.dev/*` in `_headers` because a rule may only have one `*`; the rule uses `https://:worker.:account.workers.dev/*` instead.
 
 ## More to read
 
