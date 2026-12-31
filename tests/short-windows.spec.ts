@@ -275,4 +275,124 @@ test.describe("short windows", () => {
       await context.close();
     }
   });
+
+  test("dialogs: In short buttons and See all first card fit", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+
+    // In short at 320x568: the button row takes at most a quarter of the dialog.
+    {
+      const { context, page, tracker } = await openAt(browser, 320, 568);
+      await page.locator("#all").click();
+      await expect(page.locator("#map")).toHaveAttribute("open", "");
+      await page.locator("#map [data-short]").click();
+      await expect(page.locator("#brief")).toHaveAttribute("open", "");
+      const measure = () =>
+        page.evaluate(() => {
+          const dialog = document.querySelector<HTMLElement>("#brief");
+          const row = document.querySelector<HTMLElement>("#brief .bs");
+          if (!dialog || !row) throw new Error("In short parts missing");
+          return {
+            dialog: dialog.getBoundingClientRect().height,
+            row: row.getBoundingClientRect().height,
+          };
+        });
+      let m = await measure();
+      expect(
+        m.row / m.dialog,
+        "In short buttons on open take at most 25% of the dialog",
+      ).toBeLessThanOrEqual(0.25);
+      await page.locator('#nd button[data-n="0"]').click();
+      await expect(page.locator("#brief [data-see]")).toBeVisible();
+      m = await measure();
+      expect(
+        m.row / m.dialog,
+        "In short buttons after a choice take at most 25% of the dialog",
+      ).toBeLessThanOrEqual(0.25);
+      tracker.assertClean();
+      await context.close();
+    }
+
+    // See all at 720x450: the first card is fully visible on open and when
+    // reached by keyboard, below the sticky header.
+    {
+      const W = 720;
+      const H = 450;
+      const { context, page, tracker } = await openAt(browser, W, H);
+      await page.locator("#all").click();
+      await expect(page.locator("#map")).toHaveAttribute("open", "");
+      await page.waitForTimeout(200);
+      const check = (label: string) =>
+        page.evaluate(
+          ({ label, W: vw, H: vh }) => {
+            const header = document
+              .querySelector<HTMLElement>("#map header")
+              ?.getBoundingClientRect();
+            const card = document
+              .querySelector<HTMLElement>("#map ol li")
+              ?.getBoundingClientRect();
+            if (!header || !card) throw new Error("See all parts missing");
+            return {
+              label,
+              topGap: card.top - header.bottom,
+              bottomGap: vh - card.bottom,
+              leftGap: card.left,
+              rightGap: vw - card.right,
+            };
+          },
+          { label, W, H },
+        );
+      let r = await check("open");
+      expect(
+        r.topGap,
+        "first card clears the sticky header on open",
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        r.leftGap,
+        "first card starts inside the screen",
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        r.rightGap,
+        "first card fits inside the screen",
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        r.bottomGap,
+        "first card fits below the fold on open",
+      ).toBeGreaterThanOrEqual(0);
+
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press("Tab");
+        const first = await page.evaluate(() => {
+          const link = document.querySelector<HTMLElement>("#map ol li a");
+          return document.activeElement === link;
+        });
+        if (first) break;
+      }
+      const focused = await page.evaluate(() => {
+        const link = document.querySelector<HTMLElement>("#map ol li a");
+        return document.activeElement === link;
+      });
+      expect(focused, "keyboard reaches the first card").toBe(true);
+      r = await check("keyboard");
+      expect(
+        r.topGap,
+        "first card clears the sticky header by keyboard",
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        r.leftGap,
+        "first card starts inside the screen by keyboard",
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        r.rightGap,
+        "first card fits inside the screen by keyboard",
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        r.bottomGap,
+        "first card fits below the fold by keyboard",
+      ).toBeGreaterThanOrEqual(0);
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
