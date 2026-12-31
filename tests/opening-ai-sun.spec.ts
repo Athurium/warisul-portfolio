@@ -226,4 +226,207 @@ test.describe("opening and AI sun fixes", () => {
     tracker.assertClean();
     await context.close();
   });
+
+  test("AI answers do not cover the sun on phones (#76)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const sizes = [
+      [320, 568],
+      [360, 800],
+      [390, 844],
+      [412, 783],
+      [430, 932],
+    ];
+    const clear = (
+      sun: { x: number; y: number; r: number },
+      rect: Rect,
+    ): boolean => {
+      const x = Math.max(rect.left, Math.min(sun.x, rect.right));
+      const y = Math.max(rect.top, Math.min(sun.y, rect.bottom));
+      return Math.hypot(sun.x - x, sun.y - y) > sun.r + 1;
+    };
+    for (const [width, height] of sizes) {
+      const label = `${width}x${height}`;
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+      await page.waitForTimeout(100);
+
+      for (let card = 0; card < 5; card++) {
+        const p = 2 + 0.815 + ((card + 0.6) / 5) * 0.157;
+        const data = await page.evaluate((p) => {
+          const hz = (
+            window as unknown as {
+              HZ: {
+                y: (p: number) => number;
+                draw: (t: number) => void;
+                Z: number;
+                G: {
+                  W: number;
+                  H0: number;
+                  H: number;
+                  skyx: number;
+                  skyy: number;
+                };
+              };
+            }
+          ).HZ;
+          window.scrollTo({ top: hz.y(p), behavior: "instant" });
+          hz.draw(9000);
+          const shown = (el: Element): boolean => {
+            let opacity = 1;
+            for (let n: Element | null = el; n; n = n.parentElement) {
+              const cs = getComputedStyle(n);
+              if (cs.display === "none" || cs.visibility === "hidden") {
+                return false;
+              }
+              opacity *= Number(cs.opacity);
+            }
+            return opacity > 0.05;
+          };
+          const toRect = (r: DOMRect): Rect => ({
+            left: r.left,
+            top: r.top,
+            right: r.right,
+            bottom: r.bottom,
+          });
+          const texts: Array<{ tag: string; text: string; rect: Rect }> = [];
+          for (const el of document.querySelectorAll(
+            "#ai .ti, #ans li > b, #ans li > p",
+          )) {
+            if (!shown(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 1) continue;
+            texts.push({
+              tag: el.tagName,
+              text: (el.textContent ?? "").slice(0, 24),
+              rect: toRect(r),
+            });
+          }
+          const header: Rect[] = [];
+          for (const el of document.querySelectorAll(
+            "header .brand, header #dial, header .go",
+          )) {
+            if (!shown(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 1) continue;
+            header.push(toRect(r));
+          }
+          const G = hz.G;
+          const S1 = Math.min(G.H0 || G.H, G.W * 1.5);
+          return {
+            sun: {
+              x: G.skyx * G.W * hz.Z,
+              y: G.skyy * (G.H0 || G.H) * hz.Z,
+              r: S1 * 0.052 * hz.Z,
+            },
+            texts,
+            header,
+          };
+        }, p);
+        expect(
+          data.texts.map((x) => x.tag),
+          `${label} card ${card}: heading and description visible`,
+        ).toEqual(expect.arrayContaining(["B", "P"]));
+        for (const t of data.texts) {
+          expect(
+            clear(data.sun, t.rect),
+            `${label} card ${card}: sun ${JSON.stringify(data.sun)} clears ${t.tag} "${t.text}" ${JSON.stringify(t.rect)}`,
+          ).toBe(true);
+        }
+        for (const h of data.header) {
+          expect(
+            clear(data.sun, h),
+            `${label} card ${card}: sun clears header ${JSON.stringify(h)}`,
+          ).toBe(true);
+        }
+      }
+      tracker.assertClean();
+      await context.close();
+    }
+  });
+
+  test("phone AI sun moves smoothly with the scene and time (#76)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const context = await browser.newContext({
+      viewport: { width: 412, height: 783 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await page.evaluate(() => document.fonts?.ready);
+    await page.waitForTimeout(100);
+
+    const result = await page.evaluate(() => {
+      const hz = (
+        window as unknown as {
+          HZ: {
+            s: Record<string, unknown>;
+            Z: number;
+            WD: { draw: (s: Record<string, unknown>) => void };
+            G: {
+              W: number;
+              H0: number;
+              H: number;
+              skyx: number;
+              skyy: number;
+            };
+          };
+        }
+      ).HZ;
+      const sample = (p: number) => {
+        hz.WD.draw({ ...hz.s, pos: p, t: 9000 });
+        const G = hz.G;
+        return [G.skyx * G.W * hz.Z, G.skyy * (G.H0 || G.H) * hz.Z] as const;
+      };
+      // Entering the answers, the scene edge, an answer change, leaving.
+      const pairs: Array<[number, number]> = [
+        [2.72, 2.7205],
+        [2.7275, 2.7285],
+        [2.7995, 2.8005],
+        [2.844, 2.848],
+        [2.846, 2.847],
+        [2.9845, 2.9855],
+        [2.9995, 3.0005],
+        [3.0795, 3.0805],
+      ];
+      const steps = pairs.map(([a, b]) => {
+        const x = sample(a);
+        const y = sample(b);
+        return { a, b, dx: y[0] - x[0], dy: y[1] - x[1] };
+      });
+      const start = sample(2.84);
+      const end = sample(2.98);
+      return {
+        steps,
+        moved: Math.hypot(end[0] - start[0], end[1] - start[1]),
+      };
+    });
+    for (const s of result.steps) {
+      const step = Math.hypot(s.dx, s.dy);
+      expect(
+        step,
+        `no sun jump from p ${s.a} to ${s.b} (${step.toFixed(1)} px)`,
+      ).toBeLessThan(6);
+    }
+    expect(result.moved, "sun moves with the time of day").toBeGreaterThan(5);
+
+    tracker.assertClean();
+    await context.close();
+  });
 });
