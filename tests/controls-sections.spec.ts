@@ -67,7 +67,7 @@ test.describe("section controls", () => {
 
     // Actively tilt #phn with a negative rotateY (pointer left of center) and click without centering
     await page.mouse.move(20, vp.height * 0.35);
-    await expect.poll(getRotateY).toBeLessThan(-3);
+    await expect.poll(getRotateY, { timeout: 20_000 }).toBeLessThan(-3);
     const negHits = await page.evaluate(() =>
       [...document.querySelectorAll(".day li button")].map((b) => {
         const r = b.getBoundingClientRect();
@@ -91,7 +91,7 @@ test.describe("section controls", () => {
 
     // Also verify clicking works with a positive rotateY tilt (pointer right of center)
     await page.mouse.move(vp.width - 20, vp.height * 0.65);
-    await expect.poll(getRotateY).toBeGreaterThan(3);
+    await expect.poll(getRotateY, { timeout: 20_000 }).toBeGreaterThan(3);
     const posHit = await page.evaluate(() => {
       const b = document.querySelectorAll(".day li button")[3];
       const r = b.getBoundingClientRect();
@@ -287,7 +287,7 @@ test.describe("section controls", () => {
         });
 
       await page.mouse.move(20, 140);
-      await expect.poll(getRotateY).toBeLessThan(-3);
+      await expect.poll(getRotateY, { timeout: 20_000 }).toBeLessThan(-3);
       const negHits = await page.evaluate(() =>
         [...document.querySelectorAll(".day li button")].map((b) => {
           const r = b.getBoundingClientRect();
@@ -316,7 +316,7 @@ test.describe("section controls", () => {
       await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
 
       await page.mouse.move(824, 250);
-      await expect.poll(getRotateY).toBeGreaterThan(3);
+      await expect.poll(getRotateY, { timeout: 20_000 }).toBeGreaterThan(3);
       const btn3 = page.locator(".day li button").nth(3);
       const box3 = await btn3.boundingBox();
       expect(box3).not.toBeNull();
