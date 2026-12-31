@@ -67,7 +67,9 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Section | hello | soft | many | ai | web | apps | game | how | about | nda | shelf | talk |
 | Desktop height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1500 | 560 | 400 | 960 | by content |
-| Phone height (svh, <= 760 px) | 270 | 500 | 540 | 980 | 740 | 840 | 190 | 680 | 260 | 130 | 420 | by content |
+| Phone height (svh, <= 760 px) | 270 | 500 | 540 | 980 | 740 | 840 | 190 | 680 | 380 | 130 | 420 | by content |
+
+On phones, every main text in the shortened sections stays still for at least one swipe (416 px at 412x783), and the shelf hides its doors before the contact heading scrolls into view.
 
 **The flock.** Thousands of small boxes in `many.js`, with their own list of scenes. They make the cloud at the start, the AI answers, the strokes, the bridge and the lanterns.
 

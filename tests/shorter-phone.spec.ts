@@ -24,7 +24,7 @@ const PHONE_SVH: Record<string, number> = {
   apps: 840,
   game: 190,
   how: 680,
-  about: 260,
+  about: 380,
   nda: 130,
   shelf: 420,
 };
@@ -139,8 +139,8 @@ test.describe("shorter phone sections (#82)", () => {
       bounds.tops[8],
       H * 0.7,
     );
-    expect(aboutSwipes, "about swipes at 412x783").toBeGreaterThanOrEqual(6);
-    expect(aboutSwipes, "about swipes at 412x783").toBeLessThanOrEqual(9);
+    expect(aboutSwipes, "about swipes at 412x783").toBeGreaterThanOrEqual(10);
+    expect(aboutSwipes, "about swipes at 412x783").toBeLessThanOrEqual(14);
 
     const shelfSwipes = await countSwipes(
       bounds.tops[9],
@@ -228,6 +228,82 @@ test.describe("shorter phone sections (#82)", () => {
       ).toBeLessThanOrEqual(1);
     }
 
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  test("shortened phone texts still keep at least one swipe at 412x783", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    const W = 412;
+    const H = 783;
+    const ctx = await browser.newContext({
+      viewport: { width: W, height: H },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    const STILLS: {
+      name: string;
+      pos: [number, number];
+      many?: [number, number];
+      min: number;
+    }[] = [
+      { name: "about heading", pos: [7.07, 7.3], min: 416 },
+      { name: "Freelance", pos: [7.435, 7.58], min: 416 },
+      { name: "Job Notified", pos: [7.625, 7.655], min: 416 },
+      { name: "Athurium", pos: [7.7, 7.795], min: 416 },
+      { name: "Orpheus", pos: [7.84, 7.95], min: 0.8 * H },
+      { name: "soft note 0", pos: [1.258, 1.355], min: 416 },
+      { name: "soft note 1", pos: [1.398, 1.535], min: 416 },
+      { name: "soft tags", pos: [1.37, 1.52], min: 416 },
+      { name: "many ms", many: [0.55, 0.71], pos: [0, 0], min: 416 },
+      { name: "many mt span 0", many: [0.08, 0.45], pos: [0, 0], min: 416 },
+      { name: "many mt span 1", many: [0.18, 0.45], pos: [0, 0], min: 416 },
+      { name: "ai prompt", pos: [2.1, 2.2], min: 416 },
+      { name: "ai tokens", pos: [2.272, 2.575], min: 416 },
+      { name: "ai layer", pos: [2.665, 2.755], min: 416 },
+      { name: "ai note 1", pos: [2.363, 2.435], min: 416 },
+      { name: "ai note 2", pos: [2.488, 2.57], min: 416 },
+      { name: "ai answers", pos: [2.812, 2.978], min: 416 },
+      { name: "web code", pos: [3.225, 3.44], min: 416 },
+      { name: "web projects", pos: [3.72, 3.905], min: 416 },
+      { name: "apps title", pos: [4.03, 4.1], min: 416 },
+      { name: "apps card 0", pos: [4.31, 4.425], min: 416 },
+      { name: "apps card 3", pos: [4.75, 4.86], min: 416 },
+      { name: "how block 0", pos: [6.085, 6.215], min: 416 },
+      { name: "how block 1", pos: [6.305, 6.565], min: 416 },
+      { name: "how block 2", pos: [6.815, 6.945], min: 416 },
+      { name: "how button", pos: [6.465, 6.56], min: 416 },
+      { name: "nda card", pos: [8.2, 8.88], min: 416 },
+      { name: "shelf door 0", pos: [9.1, 9.38], min: 416 },
+      { name: "shelf door 1", pos: [9.6, 9.86], min: 416 },
+    ];
+    const widths = await page.evaluate((items) => {
+      const w = window as unknown as {
+        HZ: { y: (p: number, m?: number) => number };
+      };
+      return items.map((it) => {
+        const y = (v: number) =>
+          it.many ? w.HZ.y(1.999999, v) : w.HZ.y(it.pos[0] + (v - it.pos[0]));
+        if (it.many) {
+          return w.HZ.y(1.999999, it.many[1]) - w.HZ.y(1.999999, it.many[0]);
+        }
+        return Math.abs(y(it.pos[1]) - y(it.pos[0]));
+      });
+    }, STILLS);
+    for (let i = 0; i < STILLS.length; i++) {
+      expect(
+        widths[i],
+        `${STILLS[i].name} still range in pixels`,
+      ).toBeGreaterThanOrEqual(STILLS[i].min);
+    }
     tracker.assertClean();
     await ctx.close();
   });
