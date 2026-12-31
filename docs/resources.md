@@ -5,7 +5,8 @@
 | What | Where from | Licence |
 |---|---|---|
 | Words, facts, portrait | The owner's current site | The owner's |
-| Icons, share image (`favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `og.png`) | The owner's current site | The owner's |
+| Icons (`favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`) | The owner's current site | The owner's |
+| Share image (`og.png`) | Created for this version (Horizon) | The owner's |
 | Drawing network (`qd_infer.js`, `qd_model.js`) | The owner's current site. Trained on Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) data | Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **The credit must be visible, and the page doesn't show it yet.** See [launch.md](launch.md) |
 | [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [Inter](https://fonts.google.com/specimen/Inter), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Self-hosted Latin `.woff2` files in `public/fonts/`, declared in `src/styles/fonts.css`. Files came from the current site's `scripts/og/fonts/` and Google Fonts | SIL Open Font Licence 1.1 |
 | All other code, shapes and pictures | Written for this page | The owner's |

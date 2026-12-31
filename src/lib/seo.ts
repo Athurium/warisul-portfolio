@@ -10,7 +10,7 @@ export const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  alt: "SM Warisul Alam Rafin — Chief Vision Officer at Orpheus, founder of Athurium, AI architect",
+  alt: "SM Warisul Alam Rafin — AI Architect. Your idea. Your language. Your rules. Sysadmin + DevOps + Full-Stack + AI.",
 };
 export const KEYWORDS = [
   "SM Warisul Alam Rafin",

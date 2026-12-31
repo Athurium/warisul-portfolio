@@ -5,7 +5,7 @@ const TITLE = "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect";
 const DESCRIPTION =
   "SM Warisul Alam Rafin is Chief Vision Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
 const OG_ALT =
-  "SM Warisul Alam Rafin — Chief Vision Officer at Orpheus, founder of Athurium, AI architect";
+  "SM Warisul Alam Rafin — AI Architect. Your idea. Your language. Your rules. Sysadmin + DevOps + Full-Stack + AI.";
 
 const FONT_FACES = [
   {

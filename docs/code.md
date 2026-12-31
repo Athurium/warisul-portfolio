@@ -16,7 +16,9 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `public/fonts/` | Self-hosted Latin `.woff2` files: Instrument Serif regular and italic, Inter and JetBrains Mono variable |
 | `public/llms.txt`, `public/_headers` | Assistant summary, Cloudflare cache headers and the `workers.dev` noindex rule, copied into `dist/` |
 | `wrangler.jsonc` | Cloudflare Workers preview: serves `dist/` as static assets with a 404 page, no `warisul.com` routes |
-| `public/favicon.*`, `public/apple-touch-icon.png`, `public/og.png`, `public/ppic.png` | Icons, share image and portrait URL, copied from the current site |
+| `public/favicon.*`, `public/apple-touch-icon.png`, `public/ppic.png` | Icons and portrait URL, copied from the current site |
+| `public/og.png` | OpenGraph share image for this version (Horizon), copied as is into `dist/` |
+| `docs/banner.png` | README banner for Horizon v3.0.0 (not copied into `dist/`) |
 | `public/qd_infer.js`, `public/qd_model.js` | The drawing network and its weights, loaded only when someone draws |
 | `src/data/facts.js` | Facts (`globalThis.W`: name, jobs, links, texts) |
 | `src/engine/kit.js` | Small helpers, `Pad` (drawing game) and `Letter` (message) |
