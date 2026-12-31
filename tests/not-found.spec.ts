@@ -16,15 +16,82 @@ interface NotFoundWindow {
     };
     step: (dt: number) => void;
     draw: () => void;
-    G: { out: Uint32Array };
+    G: { out: Uint32Array; W: number; H: number };
     Z: number;
     mode: number;
     left: number;
-    W: { mid: () => [number, number, number] };
+    W: { mid: () => [number, number, number]; settle?: (s: unknown) => void };
   };
   __xss?: number;
   __wheelDone?: boolean;
   __keyDone?: boolean;
+}
+
+function srgbToLinear(c: number): number {
+  const n = c / 255;
+  return n < 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(r: number, g: number, b: number): number {
+  return (
+    0.2126 * srgbToLinear(r) +
+    0.7152 * srgbToLinear(g) +
+    0.0722 * srgbToLinear(b)
+  );
+}
+
+function contrastRatio(l1: number, l2: number): number {
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function parseRgb(cssColor: string): [number, number, number] {
+  const m = cssColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!m) throw new Error(`Unexpected CSS color: ${cssColor}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+async function sampleElementContrast(page: Page, selector: string) {
+  const raw = await page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) throw new Error(`Missing element: ${sel}`);
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const hl = (window as unknown as NotFoundWindow).HL;
+    const Z = hl.Z;
+    const o = hl.G.out;
+    const W = hl.G.W;
+    const H = hl.G.H;
+    const x0 = Math.max(0, Math.floor(r.left / Z));
+    const y0 = Math.max(0, Math.floor(r.top / Z));
+    const x1 = Math.min(W, Math.ceil(r.right / Z));
+    const y1 = Math.min(H, Math.ceil(r.bottom / Z));
+    let sumL = 0;
+    let n = 0;
+    const LIN = Float32Array.from({ length: 256 }, (_, i) => {
+      const c = i / 255;
+      return c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const c = o[y * W + x];
+        sumL +=
+          LIN[c & 255] * 0.2126 +
+          LIN[(c >>> 8) & 255] * 0.7152 +
+          LIN[(c >>> 16) & 255] * 0.0722;
+        n++;
+      }
+    }
+    return {
+      color: cs.color,
+      day: document.body.classList.contains("day"),
+      meanL: sumL / (n || 1),
+    };
+  }, selector);
+  const [r, g, b] = parseRgb(raw.color);
+  return {
+    ...raw,
+    contrast: contrastRatio(relativeLuminance(r, g, b), raw.meanL),
+  };
 }
 
 async function waitForWorld(page: Page) {
@@ -509,5 +576,166 @@ test.describe("404 page (the little world)", () => {
       "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
     );
     await context.close();
+  });
+
+  test("reduced motion updates day ink and contrast immediately with no transition delay", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const tracker = trackErrors(page, { allowDocument404: true });
+    const response = await page.goto("/a/b/c");
+    expect(response?.status()).toBe(404);
+    await waitForWorld(page);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+
+    const durations = await page.evaluate(() => {
+      const dur = (sel: string) => {
+        const el = document.querySelector(sel);
+        if (!el) throw new Error(`Missing element: ${sel}`);
+        return getComputedStyle(el).transitionDuration;
+      };
+      return {
+        main: dur("main"),
+        brand: dur(".brand"),
+        say: dur("#say"),
+        nav: dur("nav a"),
+      };
+    });
+    expect(durations).toEqual({
+      main: "0s",
+      brand: "0s",
+      say: "0s",
+      nav: "0s",
+    });
+
+    const checkContrast = async (expectedDay: boolean) => {
+      const say = await sampleElementContrast(page, "#say");
+      const brand = await sampleElementContrast(page, ".brand");
+      expect(say.day).toBe(expectedDay);
+      expect(say.contrast).toBeGreaterThanOrEqual(4.5);
+      expect(brand.contrast).toBeGreaterThanOrEqual(4.5);
+    };
+
+    await checkContrast(false);
+
+    await page.locator("#sky").focus();
+    const expectedDays = [
+      false, // Fair (night)
+      true, // Sea (dawn/day)
+      true, // Mountains (day)
+      true, // Woods (day)
+    ];
+    for (let i = 0; i < expectedDays.length; i++) {
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() =>
+          page.evaluate(() => (window as unknown as NotFoundWindow).HL.left),
+        )
+        .toBe(4 - i);
+      await checkContrast(expectedDays[i]);
+    }
+
+    const box = await page.locator("#sky").boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      await page.mouse.click(
+        box.x + box.width * 0.85,
+        box.y + box.height * 0.5,
+      );
+    }
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as NotFoundWindow).HL.mode),
+      )
+      .toBe(3);
+    await checkContrast(true);
+    tracker.assertClean();
+  });
+
+  test("settled scenes and rapid 180° to 0° spin maintain readable ink without lingering dark-on-dark", async ({
+    page,
+  }) => {
+    const tracker = trackErrors(page, { allowDocument404: true });
+    const response = await page.goto("/a/b/c");
+    expect(response?.status()).toBe(404);
+    await waitForWorld(page);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+
+    const settleAt = async (deg: number) => {
+      await page.evaluate((d) => {
+        const hl = (window as unknown as NotFoundWindow).HL;
+        hl.s.a = (-d * Math.PI) / 180;
+        hl.s.v = 0;
+        hl.W.settle?.(hl.s);
+        hl.draw();
+      }, deg);
+      await page.waitForTimeout(220);
+    };
+
+    // Settled fair (60°) -> night, light ink
+    await settleAt(60);
+    const fairSay = await sampleElementContrast(page, "#say");
+    const fairBrand = await sampleElementContrast(page, ".brand");
+    expect(fairSay.day).toBe(false);
+    expect(fairSay.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(fairBrand.contrast).toBeGreaterThanOrEqual(4.5);
+
+    // Settled bright daylight (180°) -> day, dark ink
+    await settleAt(180);
+    const daySay = await sampleElementContrast(page, "#say");
+    const dayBrand = await sampleElementContrast(page, ".brand");
+    expect(daySay.day).toBe(true);
+    expect(daySay.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(dayBrand.contrast).toBeGreaterThanOrEqual(4.5);
+
+    // Rapid 180° -> 0° transition flips body.day on first draw and recovers contrast promptly
+    const immediateDay = await page.evaluate(() => {
+      const hl = (window as unknown as NotFoundWindow).HL;
+      hl.s.a = 0;
+      hl.s.v = 0;
+      hl.draw();
+      return document.body.classList.contains("day");
+    });
+    expect(immediateDay).toBe(false);
+
+    await page.waitForTimeout(180);
+    const recoveredSay = await sampleElementContrast(page, "#say");
+    const recoveredBrand = await sampleElementContrast(page, ".brand");
+    expect(recoveredSay.day).toBe(false);
+    expect(recoveredSay.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(recoveredBrand.contrast).toBeGreaterThanOrEqual(4.5);
+
+    tracker.assertClean();
+  });
+
+  test("brand and message both meet WCAG AA contrast at 280° dusk", async ({
+    page,
+  }) => {
+    const tracker = trackErrors(page, { allowDocument404: true });
+    const response = await page.goto("/a/b/c");
+    expect(response?.status()).toBe(404);
+    await waitForWorld(page);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+
+    await page.evaluate(() => {
+      const hl = (window as unknown as NotFoundWindow).HL;
+      hl.s.a = (-280 * Math.PI) / 180;
+      hl.s.v = 0;
+      hl.W.settle?.(hl.s);
+      hl.draw();
+    });
+    await page.waitForTimeout(220);
+
+    const say = await sampleElementContrast(page, "#say");
+    const brand = await sampleElementContrast(page, ".brand");
+    expect(say.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(brand.contrast).toBeGreaterThanOrEqual(4.5);
+    tracker.assertClean();
   });
 });
