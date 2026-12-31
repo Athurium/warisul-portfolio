@@ -48,4 +48,4 @@ The plan is in the [README](../README.md#deployment).
 - [ ] Check speed on real devices, and compare it with the numbers from the P panel.
 - [ ] Scan the QR code from the live page. It points to warisul.com.
 - [ ] Send a test message.
-- [ ] Watch that both warisul.com links, projects and homelab, answer. This page depends on them.
+- [ ] Watch that both links, projects.warisul.com and homelab.athurium.com, answer. This page depends on them.

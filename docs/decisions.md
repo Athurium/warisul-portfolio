@@ -9,7 +9,7 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 ## What the page has to do
 
 1. Show, rather than claim, that the owner builds software, AI, websites and apps.
-2. Send people to <https://projects.warisul.com/> and <https://mylab.warisul.com/>.
+2. Send people to <https://projects.warisul.com/> and <https://homelab.athurium.com/>.
 3. Get a first message written.
 4. Say honestly why client work is not shown.
 

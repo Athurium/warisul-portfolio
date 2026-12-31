@@ -121,7 +121,7 @@ globalThis.W = {
   gh: "https://github.com/wari-sul",
   lab: {
     p: "Self-hosted at home on Proxmox, LXC and Docker Compose.",
-    url: "https://mylab.warisul.com",
+    url: "https://homelab.athurium.com",
     tools: [
       "Proxmox",
       "Docker",
