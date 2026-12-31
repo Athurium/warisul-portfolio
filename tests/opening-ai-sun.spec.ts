@@ -429,4 +429,72 @@ test.describe("opening and AI sun fixes", () => {
     tracker.assertClean();
     await context.close();
   });
+
+  test("W.dry restores the camera and shared drawing state (#101)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const hash of ["", "#plain"]) {
+      const mode = hash || "webgl";
+      const context = await browser.newContext({
+        viewport: { width: 412, height: 783 },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto(`/${hash}`);
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+      const state = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              s: Record<string, unknown>;
+              draw: (t: number) => void;
+              Z: number;
+              G: {
+                e: number[];
+                cx: number;
+                cy: number;
+                f: number;
+                skyx: number;
+                skyy: number;
+              };
+              WD: {
+                dry: (
+                  s: Record<string, unknown>,
+                  pos: number,
+                  many: number,
+                ) => void;
+                tags: Record<string, number[] | null>;
+              };
+            };
+          }
+        ).HZ;
+        hz.draw(9000);
+        const snap = () => ({
+          e: [...hz.G.e],
+          cx: hz.G.cx,
+          cy: hz.G.cy,
+          f: hz.G.f,
+          skyx: hz.G.skyx,
+          skyy: hz.G.skyy,
+          tags: Object.fromEntries(
+            Object.entries(hz.WD.tags).map(([k, v]) => [k, v ? [...v] : null]),
+          ),
+        });
+        const before = snap();
+        hz.WD.dry(hz.s, 2.9, 0);
+        const after = snap();
+        return { before, after };
+      });
+      expect(state.after, `${mode}: W.dry leaves state unchanged`).toEqual(
+        state.before,
+      );
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
