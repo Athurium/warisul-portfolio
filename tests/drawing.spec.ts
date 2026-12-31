@@ -313,6 +313,8 @@ test.describe("drawing game", () => {
           const { G, Z } = w.HZ;
           for (let i = 0; i < G.nb; i++) {
             const o = i * 12;
+            // Skip ambient background stars (fixed at z=70 in F.stars)
+            if (Math.abs(G.B[o + 2] - 70) < 0.05) continue;
             const pt = G.at(G.B[o], G.B[o + 1], G.B[o + 2]);
             if (!pt) continue;
             const x = pt[0] * Z;
