@@ -1,3 +1,8 @@
+const END_M = Math.max(
+  48,
+  (new Date().getFullYear() - 2023) * 12 + new Date().getMonth() + 1,
+);
+
 globalThis.W = {
   name: "SM Warisul Alam Rafin",
   short: "SM Warisul A. Rafin",
@@ -59,55 +64,50 @@ globalThis.W = {
     bio: "I started on servers, then DevOps, then full-stack, and now I design AI systems. I still do all of it, because one is never enough. A small rack at home runs my own services; most ideas get tested there before anyone else sees them.",
   },
   /* months count from Jan 2023 = 0 */
-  jobs: (() => {
-    const NOW_M = Math.max(
-      48,
-      (new Date().getFullYear() - 2023) * 12 + new Date().getMonth() + 1,
-    );
-    return [
-      {
-        org: "Orpheus",
-        url: "https://orpheusit.com",
-        kind: "a software & AI studio",
-        roles: [
-          ["Chief Vision Officer", "Nov 2026", "present", 46, NOW_M],
-          ["Director of the SaaS Department", "Sep 2026", "Nov 2026", 44, 46],
-          ["Senior Backend Developer", "Jun 2026", "Sep 2026", 41, 44],
+  end: END_M,
+  jobs: [
+    {
+      org: "Orpheus",
+      url: "https://orpheusit.com",
+      kind: "a software & AI studio",
+      roles: [
+        ["Chief Vision Officer", "Nov 2026", "present", 46, END_M],
+        ["Director of the SaaS Department", "Sep 2026", "Nov 2026", 44, 46],
+        ["Senior Backend Developer", "Jun 2026", "Sep 2026", 41, 44],
+      ],
+      text: "We build SaaS and agentic AI products for clients. My job is keeping two things honest: the product fits the way the client actually works, and the AI earns its keep.",
+    },
+    {
+      org: "Athurium",
+      url: "https://athurium.com",
+      kind: "a product lab",
+      roles: [["Founder", "Jul 2025", "present", 30, END_M]],
+      text: "My own product lab: software products, open source, datasets, LLM experiments, model training and fine-tuning.",
+    },
+    {
+      org: "Job Notified",
+      kind: "a SaaS for freelancers",
+      roles: [
+        ["Chief Operating Officer", "Apr 2025", "Jun 2025", 27, 30],
+        ["Senior Backend Developer", "Jan 2025", "Apr 2025", 24, 27],
+      ],
+      text: "A SaaS that brings real-time, personalized gig alerts from freelance platforms into one dashboard.",
+    },
+    {
+      org: "Freelance",
+      kind: "independent client work",
+      roles: [
+        [
+          "Full-Stack Developer & Systems Engineer",
+          "Nov 2023",
+          "present",
+          10,
+          END_M,
         ],
-        text: "We build SaaS and agentic AI products for clients. My job is keeping two things honest: the product fits the way the client actually works, and the AI earns its keep.",
-      },
-      {
-        org: "Athurium",
-        url: "https://athurium.com",
-        kind: "a product lab",
-        roles: [["Founder", "Jul 2025", "present", 30, NOW_M]],
-        text: "My own product lab: software products, open source, datasets, LLM experiments, model training and fine-tuning.",
-      },
-      {
-        org: "Job Notified",
-        kind: "a SaaS for freelancers",
-        roles: [
-          ["Chief Operating Officer", "Apr 2025", "Jun 2025", 27, 30],
-          ["Senior Backend Developer", "Jan 2025", "Apr 2025", 24, 27],
-        ],
-        text: "A SaaS that brings real-time, personalized gig alerts from freelance platforms into one dashboard.",
-      },
-      {
-        org: "Freelance",
-        kind: "independent client work",
-        roles: [
-          [
-            "Full-Stack Developer & Systems Engineer",
-            "Nov 2023",
-            "present",
-            10,
-            NOW_M,
-          ],
-        ],
-        text: "",
-      },
-    ];
-  })(),
+      ],
+      text: "",
+    },
+  ],
   nda: {
     a: "Ask what I can share",
   },

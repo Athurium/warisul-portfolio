@@ -22,7 +22,7 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 ## Must be done before launch
 
 - [ ] **The owner confirms the confidentiality wording** in [decisions.md](decisions.md). Also ask what "That section is gated" should point to, because this page has no gated section or link to one.
-- [x] **Show the Quick, Draw! credit.** Added `Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0).` inside `#gm` in `src/engine/page.js` and inside `#game` in `src/components/Readable.astro`.
+- [x] **Show the Quick, Draw! credit.** Added a `?` toggle button (`#gmi` / `#gmt`) inside `#gm` in `src/engine/page.js` showing `Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0).`, and plain text inside `#game` in `src/components/Readable.astro`.
 - [x] **Remove the old NDA text.** Removed `W.nda.h` and `W.nda.p` from `src/data/facts.js` (they were no longer shown, yet still claimed all client work was under NDA in the page source); kept `W.nda.a`, which is in use.
 - [ ] **Decide how messages arrive.** The button copies the message and offers a mail link. Nothing is sent. The current site has a contact form with bot protection, so replacing it as it stands would lose that form.
 - [x] **Head tags.** Built in `src/layouts/Base.astro` from `src/lib/seo.ts`: title, description, canonical address, Open Graph and Twitter tags, icons, `theme-color` and JSON-LD (`Person`, `Orpheus`, `Athurium`, `Job Notified`, `WebSite`) matching the current site.

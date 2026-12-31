@@ -99,16 +99,37 @@ function headerBoxes(page: Page): Promise<Box[]> {
   return visibleBoxes(page, "header .brand, header #dial, header .go");
 }
 
+async function expectReadableStop(page: Page, selector: string, label: string) {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate((sel) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (!el) return 0;
+          const cs = getComputedStyle(el);
+          if (cs.display === "none" || cs.visibility === "hidden") return 0;
+          let op = 1;
+          for (let n: HTMLElement | null = el; n; n = n.parentElement) {
+            op *= Number(getComputedStyle(n).opacity);
+          }
+          const r = el.getBoundingClientRect();
+          return r.width > 1 && r.height > 1 ? op : 0;
+        }, selector),
+      { timeout: 10_000, message: `${label}: ${selector} opacity > 0.5` },
+    )
+    .toBeGreaterThan(0.5);
+}
+
 const CREDIT_TEXT =
   "Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0).";
 
 const ANCHOR_ALIASES = [
-  ["hero", "hello", 0],
-  ["software", "soft", 1],
-  ["websites", "web", 3],
-  ["how-it-works", "how", 6],
-  ["about-nda", "nda", 8],
-  ["contact", "talk", 10],
+  ["hero", "hello", 0, 0, "#hint"],
+  ["software", "soft", 1, 0.42, '#soft .note[data-b="1"]'],
+  ["websites", "web", 3, 0.6, "#fc button"],
+  ["how-it-works", "how", 6, 0.14, "#how .how"],
+  ["about-nda", "nda", 8, 0.45, "#ndx .rd"],
+  ["contact", "talk", 10, 0.9, "#tk h2"],
 ] as const;
 
 async function openAt(
@@ -136,7 +157,7 @@ async function openAt(
 }
 
 test.describe("pre-launch features (#39)", () => {
-  test("Quick, Draw! CC BY 4.0 credit is visible without overlap across desktop, phone, landscape, and no-JS", async ({
+  test("Quick, Draw! credit sits behind a ? toggle without overlap across desktop, phone, small phone, landscape, and no-JS", async ({
     browser,
     baseURL,
   }, testInfo) => {
@@ -144,6 +165,7 @@ test.describe("pre-launch features (#39)", () => {
     const views = [
       { width: 1280, height: 800, touch: false },
       { width: 390, height: 844, touch: true },
+      { width: 375, height: 667, touch: true },
       { width: 844, height: 390, touch: true },
     ];
     for (const v of views) {
@@ -152,13 +174,17 @@ test.describe("pre-launch features (#39)", () => {
         touch: v.touch,
       });
       await goToPos(page, 5.4);
-      const credit = page.locator("#gm .cr");
-      await expect(credit, `${label}: credit visible`).toBeVisible();
-      await expect(credit, `${label}: credit text`).toHaveText(CREDIT_TEXT);
+
+      const toggle = page.locator("#gmi");
+      const popover = page.locator("#gmt");
+      await expect(toggle, `${label}: ? button visible`).toBeVisible();
+      await expect(toggle).toHaveText("?");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(popover, `${label}: credit hidden initially`).toBeHidden();
 
       const gmChildren = await visibleBoxes(
         page,
-        "#gm h2, #gm p, #gm output, #gm button, #gm .cr",
+        "#gm h2, #gm p, #gm output, #gm button",
       );
       const pad = await visibleBoxes(page, "#padw");
       const header = await headerBoxes(page);
@@ -171,6 +197,31 @@ test.describe("pre-launch features (#39)", () => {
       expectClear(gmChildren, header, `${label}: #gm vs header`);
       expectSelfClear(gmChildren, `${label}: #gm children`);
       expectInViewport([...gmChildren, ...pad], v.width, v.height, label);
+
+      // Open via click/tap
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(popover, `${label}: popover opens`).toBeVisible();
+      await expect(popover).toContainText("Quick, Draw!");
+      await expect(popover).toContainText("CC BY 4.0");
+      const popBox = await visibleBoxes(page, "#gmt");
+      expect(popBox.length, `${label}: popover box`).toBe(1);
+      expectInViewport(popBox, v.width, v.height, `${label}: popover`);
+
+      // Close via Escape
+      await page.keyboard.press("Escape");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(popover, `${label}: Escape closes popover`).toBeHidden();
+
+      // Re-open and close via outside click
+      await toggle.click();
+      await expect(popover).toBeVisible();
+      await page.locator("#pad").click({ position: { x: 10, y: 10 } });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(
+        popover,
+        `${label}: outside click closes popover`,
+      ).toBeHidden();
 
       tracker.assertClean();
       await context.close();
@@ -191,30 +242,35 @@ test.describe("pre-launch features (#39)", () => {
     await noJsContext.close();
   });
 
-  test("legacy v2 section anchors redirect cleanly on initial load and hashchange without breaking v3 anchors or #plain/#pace", async ({
+  test("legacy v2 section anchors land on readable stops on initial load and hashchange, preserving query", async ({
     browser,
     baseURL,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "runs once on desktop");
 
-    for (const [alias, target, index] of ANCHOR_ALIASES) {
+    for (const [alias, target, index, offset, probe] of ANCHOR_ALIASES) {
       const context = await browser.newContext({
         viewport: { width: 1280, height: 800 },
       });
       const page = await context.newPage();
       const tracker = trackErrors(page);
       await page.goto("/");
-      await page.goto(`/#${alias}`);
+      await page.goto(`/?ref=v2#${alias}`);
       await waitForReady(page, tracker);
 
       await expect
         .poll(() => new URL(page.url()).hash, { timeout: 5000 })
         .toBe(`#${target}`);
+      expect(new URL(page.url()).search).toBe("?ref=v2");
       await expect(page.locator(`section#${target}`)).toHaveClass(/live/);
       const pos = await page.evaluate(
         () => (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
       );
-      expect(Math.floor(pos), `/#${alias} -> #${target} pos`).toBe(index);
+      expect(pos, `/?ref=v2#${alias} -> #${target} pos`).toBeCloseTo(
+        index + offset,
+        1,
+      );
+      await expectReadableStop(page, probe, `initial #${alias}`);
 
       // Back navigation does not get trapped in a redirect loop.
       await page.goBack();
@@ -231,11 +287,12 @@ test.describe("pre-launch features (#39)", () => {
       width: 1280,
       height: 800,
     });
-    for (const [alias, target, index] of [
-      ["software", "soft", 1],
-      ["contact", "talk", 10],
-      ["hero", "hello", 0],
-    ] as const) {
+    for (const [alias, target, index, offset, probe] of [
+      ANCHOR_ALIASES[1],
+      ANCHOR_ALIASES[4],
+      ANCHOR_ALIASES[5],
+      ANCHOR_ALIASES[0],
+    ]) {
       await page.evaluate((h) => {
         window.location.hash = `#${h}`;
       }, alias);
@@ -251,18 +308,9 @@ test.describe("pre-launch features (#39)", () => {
             ),
           { timeout: 10_000 },
         )
-        .toBeGreaterThanOrEqual(index);
-      await expect
-        .poll(
-          () =>
-            page.evaluate(
-              () =>
-                (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
-            ),
-          { timeout: 10_000 },
-        )
-        .toBeLessThan(index + 1);
+        .toBeCloseTo(index + offset, 1);
       await expect(page.locator(`section#${target}`)).toHaveClass(/live/);
+      await expectReadableStop(page, probe, `hashchange #${alias}`);
     }
 
     // Valid v3 anchor stays untouched (fresh navigation so initial hash load runs)
@@ -315,7 +363,7 @@ test.describe("pre-launch features (#39)", () => {
     await noJsContext.close();
   });
 
-  test("job star trails and Present dates stay at 2026 in Dec 2026 and extend cleanly into 2027+", async ({
+  test("job star trails and Present dates stay at 2026 in Dec 2026 and extend cleanly into Jan & Jun 2027+", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
@@ -332,7 +380,10 @@ test.describe("pre-launch features (#39)", () => {
       await page.waitForTimeout(400);
       const info = await page.evaluate(() => {
         const w = window as unknown as {
-          W: { jobs: { roles: [string, string, string, number, number][] }[] };
+          W: {
+            end: number;
+            jobs: { roles: [string, string, string, number, number][] }[];
+          };
           HZ: { s: { month: number } };
         };
         const ends = w.W.jobs
@@ -346,8 +397,9 @@ test.describe("pre-launch features (#39)", () => {
               Number(getComputedStyle(e).opacity) > 0.05,
           )
           .map((e) => e.textContent?.trim());
-        return { ends, month: w.HZ.s.month, tags };
+        return { end: w.W.end, ends, month: w.HZ.s.month, tags };
       });
+      expect(info.end).toBe(48);
       expect(info.ends).toEqual([48, 48, 48]);
       expect(info.month).toBeCloseTo(48.3, 1);
       expect(info.tags).not.toContain("2027");
@@ -357,7 +409,39 @@ test.describe("pre-launch features (#39)", () => {
       await context.close();
     }
 
-    // 2) Mid-2027 (2027-06-15 -> END_M = 54): 2027 tag appears with zero overlap in WebGL & #plain
+    // 2) Jan 2027 (2027-01-15 -> END_M = 49): 2027 must be visible on desktop without overlap
+    {
+      const { context, page, tracker } = await openAt(
+        browser,
+        { width: 1280, height: 800 },
+        { mockDate: new Date("2027-01-15T12:00:00Z") },
+      );
+      await assertWebglActive(page);
+      await goToPos(page, 7.9);
+      await page.waitForTimeout(500);
+
+      const header = await headerBoxes(page);
+      const jobs = await visibleBoxes(page, "#about .job");
+      const jobTags = await visibleBoxes(page, "#about .tg");
+      expect(jobs.length, "Jan 2027: job card").toBe(1);
+      expect(
+        jobTags.some((b) => b.t === "2027"),
+        "Jan 2027: 2027 tag is visible on desktop",
+      ).toBe(true);
+      expect(
+        jobTags.some((b) => b.t.includes("Freelance")),
+        "Jan 2027: Freelance tag is visible",
+      ).toBe(true);
+      expectSelfClear(jobTags, "Jan 2027: job tags");
+      expectClear(jobTags, jobs, "Jan 2027: job tags vs card");
+      expectClear(jobTags, header, "Jan 2027: job tags vs header");
+      expectInViewport([...jobTags, ...jobs], 1280, 800, "Jan 2027");
+
+      tracker.assertClean();
+      await context.close();
+    }
+
+    // 3) Mid-2027 (2027-06-15 -> END_M = 54): 2027 tag + exact JB/W.jobs arc endpoint parity
     const mock2027 = new Date("2027-06-15T12:00:00Z");
     const views = [
       { width: 1280, height: 800, touch: false, plain: false },
@@ -384,48 +468,99 @@ test.describe("pre-launch features (#39)", () => {
       await goToPos(page, 7.9);
       await page.waitForTimeout(500);
 
-      const state = await page.evaluate(() => {
-        const w = window as unknown as {
-          W: { jobs: { roles: [string, string, string, number, number][] }[] };
-          HZ: { s: { month: number } };
-        };
-        const ends = w.W.jobs
-          .flatMap((j) => j.roles)
-          .filter((r) => r[2] === "present")
-          .map((r) => r[4]);
-        return {
-          ends,
-          month: w.HZ.s.month,
-        };
-      });
-      expect(state.ends, `${label}: present ends`).toEqual([54, 54, 54]);
-      expect(state.month, `${label}: s.month`).toBeCloseTo(54.3, 1);
+      let trailData: {
+        end: number;
+        ends: number[];
+        month: number;
+        actualEnds: number[];
+        expectedEnds: number[];
+        sweeps: number[];
+      } = {
+        end: 0,
+        ends: [],
+        month: 0,
+        actualEnds: [],
+        expectedEnds: [],
+        sweeps: [],
+      };
 
-      let trailSw: number[] = [];
       await expect
         .poll(
           async () => {
-            trailSw = await page.evaluate(() => {
-              const tr = (
-                window as unknown as {
-                  HZ: {
-                    G: {
-                      trail?: { j: [number, number, number, number][] } | null;
-                    };
+            trailData = await page.evaluate(() => {
+              const w = window as unknown as {
+                W: {
+                  end: number;
+                  jobs: {
+                    roles: [string, string, string, number, number][];
+                  }[];
+                };
+                HZ: {
+                  s: { month: number };
+                  G: {
+                    trail?: {
+                      m: number;
+                      j: [number, number, number, number][];
+                    } | null;
                   };
-                }
-              ).HZ.G.trail;
-              return tr ? tr.j.map((arc) => arc[3] - arc[2]) : [];
+                };
+              };
+              const end = w.W.end;
+              const ends = w.W.jobs
+                .flatMap((j) => j.roles)
+                .filter((r) => r[2] === "present")
+                .map((r) => r[4]);
+              const tr = w.HZ.G.trail;
+              if (!tr) {
+                return {
+                  end,
+                  ends,
+                  month: w.HZ.s.month,
+                  actualEnds: [],
+                  expectedEnds: [],
+                  sweeps: [],
+                };
+              }
+              const A = (Math.PI * 2 * 0.86) / (end - 10 + 0.3);
+              const th = (m: number) => Math.PI * 0.62 + (m - 10) * A;
+              // Order in JB: [Freelance (3), Job Notified (2), Athurium (1), Orpheus (0)]
+              const expectedJobs = [3, 2, 1, 0].map((idx) => {
+                const roles = w.W.jobs[idx].roles;
+                return {
+                  start: Math.min(...roles.map((r) => r[3])),
+                  end: Math.max(...roles.map((r) => r[4])),
+                };
+              });
+              const expectedEnds = expectedJobs.map((jb) =>
+                th(Math.min(jb.end + 0.3, Math.max(jb.start, w.HZ.s.month))),
+              );
+              return {
+                end,
+                ends,
+                month: w.HZ.s.month,
+                actualEnds: tr.j.map((arc) => arc[3]),
+                expectedEnds,
+                sweeps: tr.j.map((arc) => arc[3] - arc[2]),
+              };
             });
-            return trailSw.length;
+            return trailData.actualEnds.length;
           },
           { timeout: 10_000 },
         )
         .toBe(4);
-      for (const sw of trailSw) {
-        expect(sw, `${label}: arc sweep stays < 2*PI`).toBeLessThan(
-          Math.PI * 2 * 0.9,
-        );
+
+      expect(trailData.end, `${label}: W.end`).toBe(54);
+      expect(trailData.ends, `${label}: present ends`).toEqual([54, 54, 54]);
+      expect(trailData.month, `${label}: s.month`).toBeCloseTo(54.3, 1);
+      for (let i = 0; i < 4; i++) {
+        expect(
+          trailData.actualEnds[i],
+          `${label}: arc ${i} end angle matches W.jobs`,
+        ).toBeCloseTo(trailData.expectedEnds[i], 5);
+        expect(
+          trailData.sweeps[i],
+          `${label}: arc ${i} sweep < 2*PI`,
+        ).toBeLessThan(Math.PI * 2 * 0.9);
       }
 
       const header = await headerBoxes(page);

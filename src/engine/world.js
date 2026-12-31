@@ -62,7 +62,7 @@ Q.voices=o=>{const T=t*.001,tk=.5+.5*Math.tanh(Math.sin(T*.9)*4),q0=1-s.br;for(l
 /* four steps up */
 const SH=1.3,SW=5.6;Q.stairs=o=>{for(let i=0;i<NU;i++){const q=i/36,k=Math.min(4,q|0),f=q-k,run=f<.74?f/.74:1,ri=f<.74?0:(f-.74)/.26,x=(k+run-2.5)*SW,y=.3+(Math.min(4,k)+(k<4?ri:0))*SH;for(let j=0;j<NV;j++){const n=j*NU+i,v=j/36,on=s.step>=k-1;set(o,n,x,y,3+v*7);const rise=f>=.74&&k<4;o.M[n]=rise?(on&&s.step>=k&&j%6>1&&j%6<5?0x14:0x13):0x10;o.A[n]=(rise?0:.5)+(on?.7:-1.2)+(j<2?.8:0);o.K[n]=0}}};
 /* four jobs, by the months they lasted. They are the long arcs in the sky */
-const END_M=Math.max(48,(new Date().getFullYear()-2023)*12+new Date().getMonth()+1),JB=[[10,END_M],[24,30],[30,END_M],[41,END_M]];
+const END_M=globalThis.W?.end??Math.max(48,(new Date().getFullYear()-2023)*12+new Date().getMonth()+1),JB=[[10,END_M],[24,30],[30,END_M],[41,END_M]];
 /* five black strips that fly onto the page. s.slab holds five boxes in points of the picture */
 Q.slabs=o=>{const L=s.slab||[],d=9,e=G.e,f=d/G.f,cs=Math.cos(e[3]),sn=Math.sin(e[3]);for(let j=0,n=0;j<NV;j++)for(let i=0;i<NU;i++,n++){const k=Math.min(4,i/36|0),b=L[k]||[0,0,1,1],q=(i-k*36)/35,lf=(s.lift&&s.lift[k])||0,cx0=b[0]+b[2]/2,cy0=b[1]+b[3]/2,sc=1-lf,an=-.0873*lf,ca=Math.cos(an),sa=Math.sin(an),dx=b[2]*(q-.5),dy=b[3]*(.5-j/36),sx=cx0+(dx*ca-dy*sa)*sc,sy=cy0+(dx*sa+dy*ca)*sc-lf*b[3]*.35,x=(sx-G.cx)*f,y=(G.cy-sy)*f,z=d;set(o,n,e[0]+cs*x+sn*z,e[1]+y,e[2]-sn*x+cs*z);o.M[n]=0x66;o.A[n]=-2;o.K[n]=i%36===35||i===180?1:0}};
 /* ---- when: from pos a to b the sheet walks to the named scene. how: which points set off first */

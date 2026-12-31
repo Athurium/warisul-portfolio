@@ -40,6 +40,7 @@ export interface Facts {
   game: { h: string; p: string };
   how: [string, string][];
   about: { h: string; path: string[]; bio: string };
+  end: number;
   jobs: Job[];
   nda: { a: string };
   shop: { n: string; url: string; t: string };

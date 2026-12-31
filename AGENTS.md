@@ -98,7 +98,7 @@ A person still needs to check:
 - **Depth restarts.** After position 2.765, depth values count from a new start (`SPL` and `SHF` in `world.js`).
 - **The blocks beside the QR code shrink on purpose.** Larger ones stop scanners from reading it.
 - **The drawing game fails quietly** if the two `qd_` files are missing from `public/`.
-- **Job dates live in two places:** `W.jobs` in `facts.js` and `JB` in `world.js`.
+- **Job dates live in two places:** `W.jobs` and `W.end` in `facts.js` (driving dynamic "present" dates across `facts.js`, `world.js`, and `page.js`) and `JB` in `world.js`.
 - **`wrangler.jsonc` is preview-only.** It serves `dist/` as static assets with `not_found_handling: "404-page"` and has no routes, so `warisul.com` stays on Cloudflare Pages until launch. Workers Static Assets rejects `https://*.workers.dev/*` in `_headers` because a rule may only have one `*`; the rule uses `https://:worker.:account.workers.dev/*` instead.
 
 ## More to read
