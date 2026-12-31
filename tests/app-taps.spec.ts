@@ -80,38 +80,29 @@ async function pickVisibleApps(page: Page, count: number): Promise<AppPoint[]> {
   }, count);
 }
 
-async function getShownTip(page: Page): Promise<{
-  text: string;
-  visible: boolean;
-  ptr: number[] | null;
-  t: number;
-  lastDown: number;
-}> {
-  return page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>("#many .nt.pt");
+// Draw at an exact offset after the last pointer event so slow software WebGL
+// frames cannot expire the 2.6 s window before the assertion runs.
+async function drawAtOffset(
+  page: Page,
+  offsetMs: number,
+): Promise<{ text: string; visible: boolean; ptr: number[] | null }> {
+  return page.evaluate((dt) => {
     const w = window as unknown as {
-      HZ: { s: { ptr: number[] | null; t: number } };
-      __lastDown?: number;
+      HZ: { draw: (t: number) => void; s: { ptr: number[] | null } };
+      __lastPtr?: number;
     };
-    if (!el) {
-      return {
-        text: "",
-        visible: false,
-        ptr: w.HZ.s.ptr,
-        t: w.HZ.s.t,
-        lastDown: w.__lastDown ?? 0,
-      };
-    }
+    const t = (w.__lastPtr ?? performance.now()) + dt;
+    w.HZ.draw(t);
+    const el = document.querySelector<HTMLElement>("#many .nt.pt");
+    if (!el) return { text: "", visible: false, ptr: w.HZ.s.ptr };
     return {
       text: (el.textContent ?? "").trim(),
       visible:
         getComputedStyle(el).visibility !== "hidden" &&
         Number(getComputedStyle(el).opacity) > 0.05,
       ptr: w.HZ.s.ptr,
-      t: w.HZ.s.t,
-      lastDown: w.__lastDown ?? 0,
     };
-  });
+  }, offsetMs);
 }
 
 test.describe("app taps in A thousand applications (#71)", () => {
@@ -132,8 +123,6 @@ test.describe("app taps in A thousand applications (#71)", () => {
       await page.goto("/");
       await waitForReady(page, tracker);
       await goToPos(page, 1, 0.6);
-      await page.waitForTimeout(300);
-
       await page.waitForFunction(
         () =>
           Boolean(
@@ -144,19 +133,28 @@ test.describe("app taps in A thousand applications (#71)", () => {
         { timeout: 10_000 },
       );
 
+      await page.evaluate(() => {
+        const w = window as unknown as {
+          __lastPtr?: number;
+          __leaves?: string[];
+        };
+        w.__leaves = [];
+        for (const n of ["pointerdown", "pointermove"]) {
+          addEventListener(
+            n,
+            () => {
+              w.__lastPtr = performance.now();
+            },
+            { passive: true },
+          );
+        }
+        document.documentElement.addEventListener("pointerleave", (e) => {
+          w.__leaves?.push(e.pointerType);
+        });
+      });
+
       const apps = await pickVisibleApps(page, 2);
       expect(apps.length, "Need two distinct visible apps").toBe(2);
-
-      await page.evaluate(() => {
-        const w = window as unknown as { __lastDown?: number };
-        addEventListener(
-          "pointerdown",
-          () => {
-            w.__lastDown = performance.now();
-          },
-          { passive: true },
-        );
-      });
 
       // First tap: touchStart + touchEnd triggers pointerleave on touch release.
       await cdp.send("Input.dispatchTouchEvent", {
@@ -169,22 +167,25 @@ test.describe("app taps in A thousand applications (#71)", () => {
         touchPoints: [],
       });
 
-      // Must still be visible after finger lift (and well past pointerleave).
-      await page.waitForTimeout(350);
-      const afterFirst = await getShownTip(page);
-      expect(
-        afterFirst.ptr,
-        "touch pointer stays set after lift",
-      ).not.toBeNull();
-      expect(afterFirst.visible, "app name stays visible after tap").toBe(true);
-      expect(afterFirst.text.length).toBeGreaterThan(0);
-      const firstText = afterFirst.text;
-      expect(
-        afterFirst.t - afterFirst.lastDown,
-        "frame still inside 2.6s window",
-      ).toBeLessThan(2600);
+      const leaves = await page.evaluate(
+        () => (window as unknown as { __leaves?: string[] }).__leaves ?? [],
+      );
+      expect(leaves, "real touch release sends pointerleave").toContain(
+        "touch",
+      );
 
-      // Second tap on another app switches to it and resets the 2.6s timer.
+      // Must remain visible after lift and through the 2.6 s window.
+      const at500 = await drawAtOffset(page, 500);
+      expect(at500.ptr, "touch pointer stays set after lift").not.toBeNull();
+      expect(at500.visible, "app name stays visible after tap").toBe(true);
+      expect(at500.text.length).toBeGreaterThan(0);
+      const firstText = at500.text;
+
+      const at2500 = await drawAtOffset(page, 2500);
+      expect(at2500.ptr, "touch pointer still active at 2.5s").not.toBeNull();
+      expect(at2500.visible, "app name still visible at 2.5s").toBe(true);
+
+      // Second tap on another app switches to it and resets the 2.6 s timer.
       const freshApps = await pickVisibleApps(page, 2);
       const second = freshApps.find((a) => a.name !== firstText) ?? apps[1];
       await cdp.send("Input.dispatchTouchEvent", {
@@ -197,27 +198,18 @@ test.describe("app taps in A thousand applications (#71)", () => {
         touchPoints: [],
       });
 
-      await page.waitForTimeout(250);
-      const afterSecond = await getShownTip(page);
-      expect(afterSecond.visible, "second tap shows app name").toBe(true);
-      expect(afterSecond.text, "second tap switches app name").not.toBe(
+      const secondAt500 = await drawAtOffset(page, 500);
+      expect(secondAt500.visible, "second tap shows app name").toBe(true);
+      expect(secondAt500.text, "second tap switches app name").not.toBe(
         firstText,
       );
 
-      // After ~2.6s the touch pointer clears itself.
-      await expect
-        .poll(async () => (await getShownTip(page)).ptr, { timeout: 6000 })
-        .toBeNull();
-      const cleared = await getShownTip(page);
-      expect(
-        cleared.t - cleared.lastDown,
-        "name stays up for roughly 2.6s after second tap",
-      ).toBeGreaterThanOrEqual(2500);
-      await expect
-        .poll(async () => (await getShownTip(page)).visible, { timeout: 2000 })
-        .toBe(false);
+      // After 2.6 s the touch pointer clears itself.
+      const secondAt2650 = await drawAtOffset(page, 2650);
+      expect(secondAt2650.ptr, "touch pointer clears after 2.6s").toBeNull();
+      expect(secondAt2650.visible, "app name hides after 2.6s").toBe(false);
 
-      // Pen tap also survives pointerleave and auto-clears after ~2.6s.
+      // Pen tap also survives pointerleave and auto-clears after 2.6 s.
       const penTarget = (await pickVisibleApps(page, 1))[0];
       expect(penTarget).toBeDefined();
       await page.evaluate(
@@ -250,17 +242,12 @@ test.describe("app taps in A thousand applications (#71)", () => {
         },
         [penTarget.x, penTarget.y],
       );
-      await page.waitForTimeout(400);
-      expect(
-        (await getShownTip(page)).ptr,
-        "pen tap survives pointerleave",
-      ).not.toBeNull();
-      expect((await getShownTip(page)).visible, "pen tap shows name").toBe(
-        true,
-      );
-      await expect
-        .poll(async () => (await getShownTip(page)).ptr, { timeout: 6000 })
-        .toBeNull();
+      const penAt500 = await drawAtOffset(page, 500);
+      expect(penAt500.ptr, "pen tap survives pointerleave").not.toBeNull();
+      expect(penAt500.visible, "pen tap shows name").toBe(true);
+      const penAt2650 = await drawAtOffset(page, 2650);
+      expect(penAt2650.ptr, "pen tap clears after 2.6s").toBeNull();
+      expect(penAt2650.visible, "pen tap name hides after 2.6s").toBe(false);
 
       // Swipe that scrolls the page fires pointercancel and must not leave a name stuck.
       const swipeStart = (await pickVisibleApps(page, 1))[0];
@@ -283,7 +270,7 @@ test.describe("app taps in A thousand applications (#71)", () => {
       await page.waitForTimeout(200);
       const yAfter = await page.evaluate(() => window.scrollY);
       expect(yAfter, "swipe scrolled the page").not.toBe(yBefore);
-      const afterSwipe = await getShownTip(page);
+      const afterSwipe = await drawAtOffset(page, 100);
       expect(
         afterSwipe.ptr,
         "swipe clears pointer via pointercancel",
@@ -304,8 +291,6 @@ test.describe("app taps in A thousand applications (#71)", () => {
     await page.goto("/");
     await waitForReady(page, tracker);
     await goToPos(page, 1, 0.6);
-    await page.waitForTimeout(300);
-
     await page.waitForFunction(
       () =>
         Boolean(
@@ -315,16 +300,32 @@ test.describe("app taps in A thousand applications (#71)", () => {
       { timeout: 10_000 },
     );
 
+    await page.evaluate(() => {
+      const w = window as unknown as { __lastPtr?: number };
+      for (const n of ["pointerdown", "pointermove"]) {
+        addEventListener(
+          n,
+          () => {
+            w.__lastPtr = performance.now();
+          },
+          { passive: true },
+        );
+      }
+    });
+
     const [app] = await pickVisibleApps(page, 1);
     expect(app).toBeDefined();
 
     await page.mouse.move(app.x, app.y);
-    await expect
-      .poll(async () => (await getShownTip(page)).visible, { timeout: 3000 })
-      .toBe(true);
-    const hovered = await getShownTip(page);
-    expect(hovered.ptr).not.toBeNull();
+    const hovered = await drawAtOffset(page, 500);
+    expect(hovered.ptr, "mouse hover sets pointer").not.toBeNull();
+    expect(hovered.visible, "mouse hover shows app name").toBe(true);
     expect(hovered.text.length).toBeGreaterThan(0);
+
+    // Mouse hover does not expire after 2.6 s.
+    const stillHovered = await drawAtOffset(page, 5000);
+    expect(stillHovered.ptr, "mouse hover does not expire").not.toBeNull();
+    expect(stillHovered.visible, "mouse hover stays visible").toBe(true);
 
     // Mouse pointerleave clears immediately.
     await page.evaluate(() => {
@@ -335,12 +336,9 @@ test.describe("app taps in A thousand applications (#71)", () => {
         }),
       );
     });
-    await expect
-      .poll(async () => (await getShownTip(page)).ptr, { timeout: 2000 })
-      .toBeNull();
-    await expect
-      .poll(async () => (await getShownTip(page)).visible, { timeout: 2000 })
-      .toBe(false);
+    const afterLeave = await drawAtOffset(page, 100);
+    expect(afterLeave.ptr, "mouse pointerleave clears pointer").toBeNull();
+    expect(afterLeave.visible, "mouse pointerleave hides app name").toBe(false);
 
     tracker.assertClean();
   });
