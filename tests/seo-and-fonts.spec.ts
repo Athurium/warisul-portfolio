@@ -256,7 +256,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     );
     await expect(page.locator(".readable-lead a")).toHaveAttribute(
       "href",
-      "https://orpheusit.com",
+      "https://orpheuslimited.com",
     );
     await expect(page.locator(".readable-pitch")).toHaveText(
       "Your idea. Your language. Your rules.",
@@ -291,7 +291,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     await expect(page.locator("#about")).toContainText(
       "I started on servers, then DevOps, then full-stack, and now I design AI systems.",
     );
-    await expect(page.locator('#about a[href="#talk"]')).toHaveText(
+    await expect(page.locator('#about #nda a[href="#talk"]')).toHaveText(
       "Ask what I can share",
     );
 
@@ -347,7 +347,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       page.locator('#talk a[href="https://blog.warisul.com"]'),
     ).toHaveText("Blog");
     await expect(
-      page.locator('#talk a[href="https://status.athr.app/"]'),
+      page.locator('#talk a[href="https://status.warisul.com"]'),
     ).toHaveText("Service status");
     await expect(page.locator(".readable-foot")).toHaveText(
       "© 2026 SM Warisul A. Rafin",
@@ -569,7 +569,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     });
     expect(person.jobTitle).toBe("Chief Vision Officer");
     expect(person.worksFor).toEqual({
-      "@id": "https://orpheusit.com/#organization",
+      "@id": "https://orpheuslimited.com/#organization",
     });
     expect(person.affiliation).toEqual({
       "@id": "https://athurium.com/#organization",
@@ -588,10 +588,10 @@ test.describe("search, sharing, readable HTML and fonts", () => {
 
     const orpheus = findNode(
       "Organization",
-      "https://orpheusit.com/#organization",
+      "https://orpheuslimited.com/#organization",
     );
     expect(orpheus.name).toBe("Orpheus");
-    expect(orpheus.url).toBe("https://orpheusit.com/");
+    expect(orpheus.url).toBe("https://orpheuslimited.com/");
     expect(orpheus.employee).toEqual([
       {
         "@type": "EmployeeRole",

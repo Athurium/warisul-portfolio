@@ -94,6 +94,10 @@ test.describe("top controls and dialogs", () => {
     await page.locator("#all").click();
     await expect(page.locator("#map")).toHaveAttribute("open", "");
     await expect(page.locator("#map li")).toHaveCount(19);
+    await expect(page.locator('#map [data-m="3"]')).toHaveAttribute(
+      "href",
+      "#many",
+    );
     await expect(page.locator('#map [data-m="11"] span')).not.toHaveText("");
     await page.locator('#map [data-m="11"]').click();
     await expect(page.locator("#map")).not.toHaveAttribute("open", "");

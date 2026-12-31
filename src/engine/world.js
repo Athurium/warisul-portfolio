@@ -1,5 +1,5 @@
 /* What the sheet does. Every scene is a rule for where each of its points goes; between two scenes every point walks from one to the other.
-   PR(u) is the horizon the visitor drew. It comes back as shelves, chart, vase, key and, at the end, the hills again. */
+   PR(u) is the horizon the visitor drew. It comes back as the ribbon, software shelves and chart, folded map, city skyline, shores and, at the end, the hills again. */
 {
 const{NU,NV,NP,inks,hash,noise}=ENG,PI=Math.PI,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,mx=(a,b,t)=>a+(b-a)*t,sm=t=>{t=cl(t);return t*t*(3-2*t)},S=(p,a,b)=>sm((p-a)/(b-a)),back=t=>{const u=cl(t)-1;return 1+2.2*u*u*u+1.2*u*u};
 const HN=48,DEF=Float32Array.from({length:HN},(_,i)=>{const u=i/(HN-1),e=Math.abs(u-.5)*2;return cl(.1+.62*e**1.5+.13*Math.sin(u*17+1)*e+.09*Math.sin(u*31)*Math.min(1,e*2),.05,1)});

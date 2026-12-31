@@ -28,7 +28,7 @@ export const KEYWORDS = [
 ];
 
 const PERSON_ID = `${SITE_URL}/#person`;
-const ORPHEUS_ID = "https://orpheusit.com/#organization";
+const ORPHEUS_ID = "https://orpheuslimited.com/#organization";
 const ATHURIUM_ID = "https://athurium.com/#organization";
 const JOBNOTIFIED_ID = `${SITE_URL}/#org-jobnotified`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
