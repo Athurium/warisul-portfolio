@@ -43,6 +43,16 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 
 The plan is in the [README](../README.md#deployment).
 
+### Cloudflare Workers Builds setup
+
+Check these settings when connecting `warisul-portfolio` to Cloudflare Workers Builds:
+
+- **Node version:** `.node-version` (`26.15.1`) is detected natively by Cloudflare Workers Builds, so no `NODE_VERSION` environment variable is needed.
+- **Settings -> Build:** start with `release/v3.0.0` as the exact Production branch (wildcards are not supported for the Production branch), with no custom domain attached until launch. Leave preview builds off for other branches unless filtered under **Settings -> Build -> Branch control -> Include** (supports trailing `*` wildcards), because enabling preview builds without an `Include` filter would try to build `prod` and `v2.x`, neither of which has a Wrangler config. Set **Build watch paths -> Exclude paths** to `docs/*`, `tests/*`, `scripts/*`, `.github/*`, `*.md`, `playwright.config.ts`, `biome.json` so non-site edits do not burn builds.
+- **Build-token permissions:** static `npx wrangler deploy` succeeds without `email_routing_*` or `artifacts_*` permissions, so that dashboard warning banner can be ignored.
+- **Preview config:** in `wrangler.jsonc`, `"preview_urls": true` silences Wrangler `4.177.0`'s default-enabled warning on `npx wrangler deploy`, while `"previews": {}` is required so non-interactive `npx wrangler preview` does not fail with an error (`ensurePreviewsConfig`).
+- **First live preview check:** verify `X-Robots-Tag: noindex, nofollow` live on both `<worker>.<account>.workers.dev` and the preview hostname emitted by `npx wrangler preview` (`<preview-name>-<worker>.<subdomain>.workers.dev`, two subdomain labels before `workers.dev`, matching `https://:worker.:account.workers.dev/*` in `public/_headers`).
+
 ## After launch
 
 - [ ] Check speed on real devices, and compare it with the numbers from the P panel.

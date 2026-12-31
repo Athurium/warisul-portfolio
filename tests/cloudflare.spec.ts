@@ -14,6 +14,8 @@ interface WranglerConfig {
   name?: string;
   compatibility_date?: string;
   workers_dev?: boolean;
+  preview_urls?: boolean;
+  previews?: Record<string, unknown>;
   main?: string;
   routes?: unknown;
   route?: unknown;
@@ -186,6 +188,8 @@ test.describe("Cloudflare Workers configuration", () => {
       false,
     );
     expect(config.workers_dev).toBe(true);
+    expect(config.preview_urls).toBe(true);
+    expect(config.previews).toEqual({});
     expect(config.assets?.directory).toBe("./dist");
     expect(config.assets?.not_found_handling).toBe("404-page");
     expect(config.assets?.binding).toBeUndefined();

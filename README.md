@@ -79,7 +79,8 @@ The site will run on **Cloudflare Workers** as static files. The current site st
 | Build command | `npm run build` |
 | Output folder | `dist/`, set in `wrangler.jsonc` |
 | Deploy command | `npx wrangler deploy` |
-| Node version | read from `.node-version` |
+| Preview config | `"preview_urls": true` and `"previews": {}` in `wrangler.jsonc` |
+| Node version | read from `.node-version` (`26.15.1`, detected natively) |
 | Cache headers | `public/_headers` |
 | Preview noindex | `public/_headers`, for `workers.dev` hosts only |
 
@@ -89,7 +90,7 @@ To check the Worker setup locally, run `npm run build` and then `npx wrangler de
 
 1. Exclude `release/v3.0.0` from preview builds in the Pages project, which is set up for the current site.
 2. Create a Worker, connect this repo and set its production branch to `release/v3.0.0`. It gets a `workers.dev` address, separate from warisul.com.
-3. Leave preview builds for other branches off for now. `prod` and `v2.x` hold the current site, which isn't set up for Workers.
+3. Leave preview builds off for other branches unless filtered under `Settings -> Build -> Branch control -> Include` (supports trailing `*` wildcards), because `prod` and `v2.x` have no Wrangler config. See [Cloudflare Workers Builds setup](docs/launch.md#cloudflare-workers-builds-setup) for branch filters, build watch paths, token warnings and preview checks.
 4. Keep the `workers.dev` address out of search results. `public/_headers` already sends `X-Robots-Tag: noindex, nofollow` for `workers.dev` hosts, and leaves `warisul.com` alone.
 5. Work through the [launch list](docs/launch.md) on real devices.
 

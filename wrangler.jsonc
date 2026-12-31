@@ -4,6 +4,8 @@
   "compatibility_date": "2026-12-17",
   // Preview worker only: warisul.com stays on Cloudflare Pages until launch.
   "workers_dev": true,
+  "preview_urls": true,
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
