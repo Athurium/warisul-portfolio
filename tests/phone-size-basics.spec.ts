@@ -218,4 +218,114 @@ test.describe("phone size basics", () => {
       await context.close();
     }
   });
+
+  test("opening name fits and clears header and hint on short narrow screens (#70)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const overlaps = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) =>
+      a.left < b.right &&
+      a.right > b.left &&
+      a.top < b.bottom &&
+      a.bottom > b.top;
+
+    const views = [
+      { width: 320, height: 568, touch: true, portrait: true },
+      { width: 360, height: 800, touch: true, portrait: true },
+      { width: 390, height: 844, touch: true, portrait: true },
+      { width: 412, height: 783, touch: true, portrait: true },
+      { width: 430, height: 932, touch: true, portrait: true },
+      { width: 667, height: 375, touch: true, portrait: false },
+      { width: 720, height: 450, touch: false, portrait: false },
+      { width: 760, height: 450, touch: true, portrait: false },
+      { width: 768, height: 1024, touch: true, portrait: false },
+      { width: 1366, height: 768, touch: false, portrait: false },
+    ];
+    for (const v of views) {
+      const label = `${v.width}x${v.height}`;
+      const context = await browser.newContext({
+        viewport: { width: v.width, height: v.height },
+        hasTouch: v.touch,
+        isMobile: v.touch && v.width <= 760,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+      await page.waitForTimeout(100);
+
+      const info = await page.evaluate(() => {
+        const toRect = (r: DOMRect) => ({
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+        });
+        const words = [...document.querySelectorAll("#hello .nm .w")];
+        const hint = document.querySelector("#hint")?.getBoundingClientRect();
+        const dial = document.querySelector("#dial")?.getBoundingClientRect();
+        return {
+          fontSize: parseFloat(getComputedStyle(words[0]).fontSize),
+          words: words.map((w) => toRect(w.getBoundingClientRect())),
+          hint: hint ? toRect(hint) : null,
+          dial: dial ? toRect(dial) : null,
+        };
+      });
+
+      if (v.portrait) {
+        expect(
+          info.fontSize,
+          `${label}: portrait font size unchanged`,
+        ).toBeCloseTo(v.width * 0.205, 1);
+      }
+
+      for (const [idx, wr] of info.words.entries()) {
+        expect(wr.left, `${label}: word ${idx} left`).toBeGreaterThanOrEqual(0);
+        expect(wr.right, `${label}: word ${idx} right`).toBeLessThanOrEqual(
+          v.width,
+        );
+        expect(wr.top, `${label}: word ${idx} top`).toBeGreaterThanOrEqual(0);
+        expect(wr.bottom, `${label}: word ${idx} bottom`).toBeLessThanOrEqual(
+          v.height,
+        );
+        if (info.dial) {
+          expect(
+            overlaps(wr, info.dial),
+            `${label}: word ${idx} clears dial`,
+          ).toBe(false);
+        }
+        if (info.hint) {
+          expect(
+            overlaps(wr, info.hint),
+            `${label}: word ${idx} clears hint`,
+          ).toBe(false);
+        }
+      }
+
+      if (v.width === 667 || v.width === 720 || v.width === 390) {
+        await goToPos(page, 0.55);
+        const landed = await page.evaluate(() => {
+          const nm = document.querySelector("#hello .nm");
+          return {
+            brandOn:
+              document.querySelector(".brand")?.classList.contains("on") ??
+              false,
+            nmOpacity: nm ? getComputedStyle(nm).opacity : "",
+          };
+        });
+        expect(landed.brandOn, `${label}: brand shown at 0.55`).toBe(true);
+        expect(landed.nmOpacity, `${label}: hero name hidden at 0.55`).toBe(
+          "0",
+        );
+      }
+
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
