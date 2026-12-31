@@ -56,23 +56,64 @@ test.describe("section controls", () => {
           (await page.locator(".day li").first().boundingBox())?.height ?? 0,
       )
       .toBeGreaterThan(50);
-    const dayBtn = page.locator(".day li button").nth(2);
-    await expect(dayBtn).toBeVisible();
-    await dayBtn.hover();
-    await page.waitForFunction(() => {
-      const b = document.querySelectorAll(".day li button")[2];
+
+    const vp = page.viewportSize() ?? { width: 1280, height: 800 };
+    const getRotateY = () =>
+      page.evaluate(() => {
+        const tf = document.getElementById("phn")?.style.transform ?? "";
+        const m = tf.match(/rotateY\(([-\d.]+)deg\)/);
+        return m ? Number.parseFloat(m[1]) : 0;
+      });
+
+    // Actively tilt #phn with a negative rotateY (pointer left of center) and click without centering
+    await page.mouse.move(20, vp.height * 0.35);
+    await expect.poll(getRotateY, { timeout: 20_000 }).toBeLessThan(-3);
+    const negHits = await page.evaluate(() =>
+      [...document.querySelectorAll(".day li button")].map((b) => {
+        const r = b.getBoundingClientRect();
+        return b.contains(
+          document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
+        );
+      }),
+    );
+    expect(negHits).toEqual([true, true, true, true]);
+    const dayBtn2 = page.locator(".day li button").nth(2);
+    const box2 = await dayBtn2.boundingBox();
+    expect(box2).not.toBeNull();
+    if (box2) {
+      await page.mouse.click(box2.x + box2.width / 2, box2.y + box2.height / 2);
+    }
+    expect(await getRotateY()).toBeLessThan(-2);
+    await expect(page.locator(".day li button small").nth(2)).toHaveText(
+      "Saved on the phone",
+    );
+    await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+
+    // Also verify clicking works with a positive rotateY tilt (pointer right of center)
+    await page.mouse.move(vp.width - 20, vp.height * 0.65);
+    await expect.poll(getRotateY, { timeout: 20_000 }).toBeGreaterThan(3);
+    const posHit = await page.evaluate(() => {
+      const b = document.querySelectorAll(".day li button")[3];
       const r = b.getBoundingClientRect();
       return b.contains(
         document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
       );
     });
-    await dayBtn.click();
-    await expect(page.locator(".day li button small").nth(2)).toHaveText(
+    expect(posHit).toBe(true);
+    const dayBtn3 = page.locator(".day li button").nth(3);
+    const box3 = await dayBtn3.boundingBox();
+    expect(box3).not.toBeNull();
+    if (box3) {
+      await page.mouse.click(box3.x + box3.width / 2, box3.y + box3.height / 2);
+    }
+    expect(await getRotateY()).toBeGreaterThan(2);
+    await expect(page.locator(".day li button small").nth(3)).toHaveText(
       "Saved on the phone",
     );
-    await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+    await expect(page.locator(".ofl")).toHaveText("Works offline, 2 waiting");
+
     await page.locator('.cb[data-j="1"]').click();
-    await expect(page.locator(".ofl")).toHaveText("1 sent");
+    await expect(page.locator(".ofl")).toHaveText("2 sent");
 
     await goToPos(page, 2.55);
     await expect(page.locator('.ch[data-c="2"]')).toBeVisible();
@@ -211,5 +252,89 @@ test.describe("section controls", () => {
     await expect(firstStrip).toHaveClass(/\bup\b/);
 
     tracker.assertClean();
+  });
+
+  test("Today-tab clicks work under 3D tilt in short landscape", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "Desktop-only viewport check",
+    );
+    const context = await browser.newContext({
+      viewport: { width: 844, height: 390 },
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+
+      await goToPos(page, 4.4);
+      await expect(page.locator(".ofl")).toHaveText("Works offline");
+      await expect
+        .poll(
+          async () =>
+            (await page.locator(".day li").first().boundingBox())?.height ?? 0,
+        )
+        .toBeGreaterThan(25);
+
+      const getRotateY = () =>
+        page.evaluate(() => {
+          const tf = document.getElementById("phn")?.style.transform ?? "";
+          const m = tf.match(/rotateY\(([-\d.]+)deg\)/);
+          return m ? Number.parseFloat(m[1]) : 0;
+        });
+
+      await page.mouse.move(20, 140);
+      await expect.poll(getRotateY, { timeout: 20_000 }).toBeLessThan(-3);
+      const negHits = await page.evaluate(() =>
+        [...document.querySelectorAll(".day li button")].map((b) => {
+          const r = b.getBoundingClientRect();
+          return b.contains(
+            document.elementFromPoint(
+              r.left + r.width / 2,
+              r.top + r.height / 2,
+            ),
+          );
+        }),
+      );
+      expect(negHits).toEqual([true, true, true, true]);
+      const btn2 = page.locator(".day li button").nth(2);
+      const box2 = await btn2.boundingBox();
+      expect(box2).not.toBeNull();
+      if (box2) {
+        await page.mouse.click(
+          box2.x + box2.width / 2,
+          box2.y + box2.height / 2,
+        );
+      }
+      expect(await getRotateY()).toBeLessThan(-2);
+      await expect(page.locator(".day li button small").nth(2)).toHaveText(
+        "Saved on the phone",
+      );
+      await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+
+      await page.mouse.move(824, 250);
+      await expect.poll(getRotateY, { timeout: 20_000 }).toBeGreaterThan(3);
+      const btn3 = page.locator(".day li button").nth(3);
+      const box3 = await btn3.boundingBox();
+      expect(box3).not.toBeNull();
+      if (box3) {
+        await page.mouse.click(
+          box3.x + box3.width / 2,
+          box3.y + box3.height / 2,
+        );
+      }
+      expect(await getRotateY()).toBeGreaterThan(2);
+      await expect(page.locator(".day li button small").nth(3)).toHaveText(
+        "Saved on the phone",
+      );
+      await expect(page.locator(".ofl")).toHaveText("Works offline, 2 waiting");
+
+      tracker.assertClean();
+    } finally {
+      await context.close();
+    }
   });
 });
