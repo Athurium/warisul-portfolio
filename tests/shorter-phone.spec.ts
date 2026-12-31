@@ -308,6 +308,111 @@ test.describe("shorter phone sections (#82)", () => {
     await ctx.close();
   });
 
+  test("no two sections show text at once across section borders", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [W, H] of [
+      [390, 844],
+      [412, 783],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width: W, height: H },
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      const conflicts = await page.evaluate(() => {
+        const w = window as unknown as {
+          HZ: {
+            tops: () => number[];
+            draw: (t: number) => void;
+            s: { many: number };
+          };
+        };
+        const ids = [
+          "hello",
+          "soft",
+          "many",
+          "ai",
+          "web",
+          "apps",
+          "game",
+          "how",
+          "about",
+          "nda",
+          "shelf",
+          "talk",
+        ];
+        const secs = ids.map((id) => {
+          const el = document.getElementById(id);
+          if (!el) throw new Error(`missing #${id}`);
+          return el;
+        });
+        const vh = innerHeight;
+        const shown = (el: Element) => {
+          let n: Element | null = el;
+          while (n) {
+            const st = getComputedStyle(n);
+            if (
+              st.display === "none" ||
+              st.visibility === "hidden" ||
+              st.visibility === "collapse" ||
+              +st.opacity < 0.05
+            )
+              return false;
+            n = n.parentElement;
+          }
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh;
+        };
+        const hasText = (el: Element) => {
+          if (el.tagName === "TEXTAREA") return true;
+          for (const n of el.childNodes) {
+            if (n.nodeType === 3 && n.textContent && n.textContent.trim())
+              return true;
+          }
+          return false;
+        };
+        const texts = (sec: Element) =>
+          [...sec.querySelectorAll("*")].filter(
+            (el) =>
+              hasText(el) &&
+              !["SCRIPT", "STYLE", "SVG"].includes(el.tagName) &&
+              shown(el),
+          );
+        const tops = [...secs].map((s) => s.offsetTop);
+        const found: string[] = [];
+        for (let i = 0; i < secs.length - 1; i++) {
+          const y0 = Math.max(0, tops[i + 1] - vh);
+          const y1 = tops[i + 1] + 8;
+          for (let y = y0; y <= y1; y += 32) {
+            scrollTo({ top: y, behavior: "instant" });
+            w.HZ.draw(9000);
+            for (let a = 0; a < i + 1; a++) {
+              const ta = texts(secs[a]);
+              if (!ta.length) continue;
+              for (let b = i + 1; b < secs.length; b++) {
+                if (b <= a) continue;
+                const tb = texts(secs[b]);
+                if (!tb.length) continue;
+                found.push(
+                  `y=${y}: #${ids[a]} "${ta[0].textContent?.trim().slice(0, 24)}" and #${ids[b]} "${tb[0].textContent?.trim().slice(0, 24)}"`,
+                );
+              }
+            }
+          }
+        }
+        return found;
+      });
+      expect(conflicts, `${W}x${H}: sections show text at once`).toEqual([]);
+      tracker.assertClean();
+      await ctx.close();
+    }
+  });
+
   test("story position is preserved across 760px resize both ways", async ({
     browser,
   }, testInfo) => {
