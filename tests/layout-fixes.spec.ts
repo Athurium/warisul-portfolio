@@ -192,8 +192,12 @@ test.describe("layout fixes", () => {
     expect(webBtn?.opacity ?? 0).toBeGreaterThan(0.9);
     expect(webBtn?.hit, "website toggle is hittable").toBe(true);
 
-    // In short: the footer buttons stay inside the dialog and the screen.
-    await page.locator("#short").click();
+    // In short: on phones it opens from the Menu sheet; the footer buttons
+    // stay inside the dialog and the screen.
+    await page.locator("#all").click();
+    await expect(page.locator("#map")).toHaveAttribute("open", "");
+    await page.locator("#map [data-short]").click();
+    await expect(page.locator("#map")).not.toHaveAttribute("open", "");
     await expect(page.locator("#brief")).toHaveAttribute("open", "");
     await page.locator('#nd button[data-n="0"]').click();
     await page.locator('#nd button[data-n="1"]').click();
