@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { assertNoHorizontalOverflow, trackErrors } from "./helpers";
 
@@ -518,19 +520,21 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     ]);
 
     await expect(
+      page.locator('link[rel="icon"][sizes="32x32"]'),
+    ).toHaveAttribute("href", "/favicon.ico");
+    await expect(
       page.locator('link[rel="icon"][type="image/svg+xml"]'),
     ).toHaveAttribute("href", "/favicon.svg");
-    await expect(
-      page.locator('link[rel="icon"][type="image/png"]'),
-    ).toHaveAttribute("href", "/favicon-32.png");
-    await expect(page.locator('link[rel="shortcut icon"]')).toHaveAttribute(
-      "href",
-      "/favicon.ico",
-    );
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
       "href",
       "/apple-touch-icon.png",
     );
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+      "href",
+      "/site.webmanifest",
+    );
+    await expect(page.locator('link[href*="favicon-32.png"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="shortcut icon"]')).toHaveCount(0);
 
     const raw = await page
       .locator('script[type="application/ld+json"]')
@@ -662,7 +666,6 @@ test.describe("search, sharing, readable HTML and fonts", () => {
 
     const assets = [
       ["/favicon.svg", "image/svg+xml"],
-      ["/favicon-32.png", "image/png"],
       ["/favicon.ico", "icon"],
       ["/apple-touch-icon.png", "image/png"],
       ["/og.png", "image/png"],
@@ -673,6 +676,28 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       expect(res.status(), path).toBe(200);
       expect(res.headers()["content-type"] ?? "", path).toContain(type);
       expect((await res.body()).byteLength, path).toBeGreaterThan(0);
+    }
+
+    const manifestRes = await request.get("/site.webmanifest");
+    expect(manifestRes.status(), "/site.webmanifest").toBe(200);
+    expect(
+      manifestRes.headers()["content-type"] ?? "",
+      "/site.webmanifest",
+    ).toContain("manifest+json");
+    const manifest = JSON.parse(await manifestRes.text()) as {
+      icons?: Array<{ src?: string; type?: string }>;
+    };
+    expect(manifest.icons?.length ?? 0).toBeGreaterThan(0);
+    for (const icon of manifest.icons ?? []) {
+      expect(icon.src, "manifest icon src").toBeTruthy();
+      const iconRes = await request.get(icon.src ?? "");
+      expect(iconRes.status(), icon.src).toBe(200);
+      if (icon.type) {
+        expect(iconRes.headers()["content-type"] ?? "", icon.src).toContain(
+          icon.type,
+        );
+      }
+      expect((await iconRes.body()).byteLength, icon.src).toBeGreaterThan(0);
     }
 
     tracker.assertClean();
@@ -749,11 +774,14 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     expect(maxAge("/fonts/*")).toBe(2592000);
     expect(maxAge("/qd_infer.js")).toBe(604800);
     expect(maxAge("/qd_model.js")).toBe(604800);
+    expect(headersText).not.toContain("/favicon-32.png");
+    expect(maxAge("/favicon-32.png"), "/favicon-32.png").toBeUndefined();
     for (const asset of [
       "/favicon.svg",
-      "/favicon-32.png",
       "/favicon.ico",
       "/apple-touch-icon.png",
+      "/icon-*",
+      "/site.webmanifest",
       "/og.png",
       "/ppic.png",
     ]) {
@@ -789,7 +817,45 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       "content",
       "noindex",
     );
+    await expect(
+      page.locator('link[rel="icon"][sizes="32x32"]'),
+    ).toHaveAttribute("href", "/favicon.ico");
+    await expect(
+      page.locator('link[rel="icon"][type="image/svg+xml"]'),
+    ).toHaveAttribute("href", "/favicon.svg");
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      "href",
+      "/apple-touch-icon.png",
+    );
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+      "href",
+      "/site.webmanifest",
+    );
+    await expect(page.locator('link[href*="favicon-32.png"]')).toHaveCount(0);
     await assertSelfHostedFonts(page, log, baseURL);
     tracker.assertClean();
+  });
+
+  test("images, icons and manifest contain no C2PA or AI metadata", () => {
+    const publicDir = join(process.cwd(), "public");
+    const publicFiles = readdirSync(publicDir)
+      .filter((name) =>
+        /^(favicon\..*|apple-touch-icon\.png|icon-.*\.png|site\.webmanifest|og\.png|ppic\.png)$/.test(
+          name,
+        ),
+      )
+      .sort()
+      .map((name) => join("public", name));
+    const files = ["src/assets/me.webp", ...publicFiles];
+    expect(publicFiles).toContain("public/icon-512.png");
+    expect(publicFiles).toContain("public/site.webmanifest");
+
+    for (const relPath of files) {
+      const content = readFileSync(join(process.cwd(), relPath), "latin1");
+      expect(content, relPath).not.toMatch(/c2pa|anthropic|claude/i);
+      if (relPath === "src/assets/me.webp") {
+        expect(content, relPath).not.toMatch(/jumb/i);
+      }
+    }
   });
 });
