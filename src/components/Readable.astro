@@ -73,9 +73,13 @@ const {
   <section id="game">
     <h3>{game.h}</h3>
     <p>{game.p}</p>
+    <p class="readable-credit">
+      Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0).
+    </p>
   </section>
 
   <section id="how">
+    <span id="how-it-works" aria-hidden="true"></span>
     <h2>How it works</h2>
     <ol>
       {how.map(([title, text]) => (

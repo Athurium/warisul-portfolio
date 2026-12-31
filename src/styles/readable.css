@@ -78,3 +78,7 @@
   margin-top: 48px;
   font-size: 14px;
 }
+.readable .readable-credit {
+  font-size: 14px;
+  opacity: 0.8;
+}
