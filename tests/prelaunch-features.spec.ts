@@ -157,7 +157,7 @@ async function openAt(
 }
 
 test.describe("pre-launch features (#39)", () => {
-  test("Quick, Draw! credit sits behind a ? toggle without overlap across desktop, phone, small phone, landscape, and no-JS", async ({
+  test("Quick, Draw! credit sits behind a ? toggle without overlap across desktop, phone, small phone, short phone, landscape, and no-JS", async ({
     browser,
     baseURL,
   }, testInfo) => {
@@ -166,6 +166,8 @@ test.describe("pre-launch features (#39)", () => {
       { width: 1280, height: 800, touch: false },
       { width: 390, height: 844, touch: true },
       { width: 375, height: 667, touch: true },
+      { width: 375, height: 553, touch: true },
+      { width: 320, height: 568, touch: true },
       { width: 844, height: 390, touch: true },
     ];
     for (const v of views) {
@@ -182,21 +184,37 @@ test.describe("pre-launch features (#39)", () => {
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await expect(popover, `${label}: credit hidden initially`).toBeHidden();
 
-      const gmChildren = await visibleBoxes(
+      const gmiHit = await page.evaluate(() => {
+        const b = document.getElementById("gmi");
+        if (!b) return false;
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2,
+        );
+        return Boolean(hit && (hit === b || b.contains(hit)));
+      });
+      expect(gmiHit, `${label}: #gmi is hittable`).toBe(true);
+
+      const gmRows = await visibleBoxes(
         page,
-        "#gm h2, #gm p, #gm output, #gm button",
+        "#gm h2, #gm .gmp, #gm output, #gm button.bt",
       );
+      const gmiBox = await visibleBoxes(page, "#gm #gmi");
       const pad = await visibleBoxes(page, "#padw");
       const header = await headerBoxes(page);
-      expect(
-        gmChildren.length,
-        `${label}: #gm children`,
-      ).toBeGreaterThanOrEqual(6);
+      expect(gmRows.length, `${label}: #gm rows`).toBeGreaterThanOrEqual(5);
+      expect(gmiBox.length, `${label}: #gmi`).toBe(1);
       expect(pad.length, `${label}: #padw`).toBe(1);
-      expectClear(gmChildren, pad, `${label}: #gm vs #padw`);
-      expectClear(gmChildren, header, `${label}: #gm vs header`);
-      expectSelfClear(gmChildren, `${label}: #gm children`);
-      expectInViewport([...gmChildren, ...pad], v.width, v.height, label);
+      expectClear([...gmRows, ...gmiBox], pad, `${label}: #gm vs #padw`);
+      expectClear([...gmRows, ...gmiBox], header, `${label}: #gm vs header`);
+      expectSelfClear(gmRows, `${label}: #gm rows`);
+      expectInViewport(
+        [...gmRows, ...gmiBox, ...pad],
+        v.width,
+        v.height,
+        label,
+      );
 
       // Open via click/tap
       await toggle.click();
@@ -213,15 +231,22 @@ test.describe("pre-launch features (#39)", () => {
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await expect(popover, `${label}: Escape closes popover`).toBeHidden();
 
-      // Re-open and close via outside click
+      // Re-open and close via starting a pointer stroke on #pad (no click needed)
       await toggle.click();
       await expect(popover).toBeVisible();
-      await page.locator("#pad").click({ position: { x: 10, y: 10 } });
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await expect(
-        popover,
-        `${label}: outside click closes popover`,
-      ).toBeHidden();
+      const padBox = await page.locator("#pad").boundingBox();
+      expect(padBox).not.toBeNull();
+      if (padBox) {
+        await page.mouse.move(padBox.x + 20, padBox.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(padBox.x + 60, padBox.y + 40);
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await expect(
+          popover,
+          `${label}: pointerdown stroke on #pad closes popover`,
+        ).toBeHidden();
+        await page.mouse.up();
+      }
 
       tracker.assertClean();
       await context.close();
@@ -278,6 +303,26 @@ test.describe("pre-launch features (#39)", () => {
         .poll(() => new URL(page.url()).hash, { timeout: 5000 })
         .toBe("");
 
+      tracker.assertClean();
+      await context.close();
+    }
+
+    // Double-slash alias URLs must not throw SecurityError in replaceState
+    {
+      if (!baseURL) throw new Error("Playwright baseURL is not configured");
+      const origin = new URL(baseURL).origin;
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto(`${origin}//?a=1#software`);
+      await waitForReady(page, tracker);
+      await expect
+        .poll(() => new URL(page.url()).hash, { timeout: 5000 })
+        .toBe("#soft");
+      expect(new URL(page.url()).search).toBe("?a=1");
+      await expect(page.locator("section#soft")).toHaveClass(/live/);
       tracker.assertClean();
       await context.close();
     }
