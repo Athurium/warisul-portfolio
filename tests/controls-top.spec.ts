@@ -100,8 +100,16 @@ test.describe("top controls and dialogs", () => {
     await expect(page.locator("section#how")).toHaveClass(/live/);
     await expect(page.locator("#howb")).toBeVisible();
 
-    // In short -> fills message and jumps to talk
-    await page.locator("#short").click();
+    // In short -> fills message and jumps to talk. On phones the header button
+    // is hidden, so it is reached through Menu (#all) -> the sheet's "In short".
+    if ((viewport?.width ?? 1280) <= 760) {
+      await page.locator("#all").click();
+      await expect(page.locator("#map")).toHaveAttribute("open", "");
+      await page.locator("#map [data-short]").click();
+      await expect(page.locator("#map")).not.toHaveAttribute("open", "");
+    } else {
+      await page.locator("#short").click();
+    }
     await expect(page.locator("#brief")).toHaveAttribute("open", "");
     await page.locator('#nd button[data-n="0"]').click();
     await page.locator('#nd button[data-n="1"]').click();
