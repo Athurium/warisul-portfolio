@@ -65,9 +65,14 @@ async function pickVisibleApps(page: Page, count: number): Promise<AppPoint[]> {
       }
       const px = Math.round(a[0] * Z);
       const py = Math.round(a[1] * Z);
-      if (px < 36 || px > vw - 36 || py < vh * 0.25 || py > vh * 0.82) continue;
+      // Stay clear of the top header and the bottom caption.
+      if (px < 36 || px > vw - 36 || py < 80 || py > vh - 130) continue;
       list.push({ x: px, y: py, name: P0.name(l) });
     }
+
+    // Prefer apps deeper in the top/bottom ring (further from the horizon gap).
+    const cy = Math.round(G.H * 0.5 * Z);
+    list.sort((a, b) => Math.abs(b.y - cy) - Math.abs(a.y - cy));
 
     const chosen: AppPoint[] = [];
     for (const p of list) {
@@ -122,13 +127,16 @@ test.describe("app taps in A thousand applications (#71)", () => {
     try {
       await page.goto("/");
       await waitForReady(page, tracker);
-      await goToPos(page, 1, 0.6);
+      await goToPos(page, 1, 0.6, 0.001);
       await page.waitForFunction(
-        () =>
-          Boolean(
-            (window as unknown as { HZ: { s: { plain?: unknown } } }).HZ.s
-              .plain,
-          ),
+        () => {
+          const w = window as unknown as {
+            HZ: { s: { plain?: unknown; many?: number } };
+          };
+          return (
+            Boolean(w.HZ.s.plain) && Math.abs((w.HZ.s.many ?? 0) - 0.6) < 0.001
+          );
+        },
         null,
         { timeout: 10_000 },
       );
@@ -290,12 +298,16 @@ test.describe("app taps in A thousand applications (#71)", () => {
     const tracker = trackErrors(page);
     await page.goto("/");
     await waitForReady(page, tracker);
-    await goToPos(page, 1, 0.6);
+    await goToPos(page, 1, 0.6, 0.001);
     await page.waitForFunction(
-      () =>
-        Boolean(
-          (window as unknown as { HZ: { s: { plain?: unknown } } }).HZ.s.plain,
-        ),
+      () => {
+        const w = window as unknown as {
+          HZ: { s: { plain?: unknown; many?: number } };
+        };
+        return (
+          Boolean(w.HZ.s.plain) && Math.abs((w.HZ.s.many ?? 0) - 0.6) < 0.001
+        );
+      },
       null,
       { timeout: 10_000 },
     );
