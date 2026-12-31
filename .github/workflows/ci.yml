@@ -4,7 +4,14 @@ on:
   push:
     branches:
       - release/v3.0.0
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,6 +44,7 @@ jobs:
         run: npm run build
 
   test:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -72,7 +80,7 @@ jobs:
         run: npm run build
 
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run browser tests
         run: npm test -- ${{ matrix.args }}
