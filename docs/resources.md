@@ -5,7 +5,7 @@
 | What | Where from | Licence |
 |---|---|---|
 | Words, facts, portrait | The owner's current site | The owner's |
-| Icons (`favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`) | The owner's current site | The owner's |
+| Icons (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon-one-colour-512.png`) and web manifest (`site.webmanifest`) | Horizon sun-shatter icon set created for this version (Horizon) | The owner's |
 | Share image (`og.png`) | Created for this version (Horizon) | The owner's |
 | Drawing network (`qd_infer.js`, `qd_model.js`) | The owner's current site. Trained on Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) data | Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit shown behind the `?` toggle in the drawing section and in the no-JS fallback |
 | [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [Inter](https://fonts.google.com/specimen/Inter), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Self-hosted Latin `.woff2` files in `public/fonts/`, declared in `src/styles/fonts.css`. Files came from the current site's `scripts/og/fonts/` and Google Fonts | SIL Open Font Licence 1.1 |

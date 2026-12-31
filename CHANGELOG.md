@@ -12,8 +12,9 @@ The first Horizon release. A single sheet of land carries the whole page: it sta
 - Interactive sections: software layers, AI answers, a website demo, an app demo, a drawing game, and a self-supporting bridge
 - "The little world" 404 page with its own scenes, places and ending
 - Readable no-JS fallback: the main text stays in the HTML and reads without scripts
-- SEO and sharing: shared head tags, OpenGraph image, JSON-LD, `llms.txt`, `sitemap.xml` and `robots.txt`
+- SEO and sharing: shared head tags, JSON-LD, `llms.txt`, `sitemap.xml` and `robots.txt`
 - Self-hosted fonts (Instrument Serif, Inter, JetBrains Mono) served from `public/fonts/` with no outside requests
+- Horizon sun-shatter icon set (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon-one-colour-512.png`) and web manifest (`site.webmanifest`)
 - Horizon v3 OpenGraph share image (`og.png`) and README banner
 - Playwright browser suite (11 spec files plus shared helpers) running on desktop and phone, with a 5-shard CI workflow
 - Cloudflare Workers preview config (`wrangler.jsonc`) serving `dist/` with a 404 page and `workers.dev` noindex

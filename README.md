@@ -64,7 +64,7 @@ src/
   404/                   the 404 page: engine, world, page
   styles/                page.css, 404.css, fonts.css, readable.css
   assets/                portrait (me.webp)
-public/                  copied as is: fonts/, icons, og.png, ppic.png, llms.txt, _headers, drawing model
+public/                  copied as is: fonts/, icons, site.webmanifest, og.png, ppic.png, llms.txt, _headers, drawing model
 tests/                   browser tests (11 Playwright specs and shared helpers)
 scripts/                 speed, smoothness and QR checks, with load.js as the shared engine loader
 docs/                    decisions, scenes, code notes, launch list

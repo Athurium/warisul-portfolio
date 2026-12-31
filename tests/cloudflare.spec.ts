@@ -338,6 +338,14 @@ test.describe("Cloudflare Workers configuration", () => {
     expect(icon.status).toBe(200);
     expect(icon.headers["cache-control"]).toBe("public, max-age=86400");
 
+    const icon512 = await fetchLocal(port, "/icon-512.png", SITE_HOST);
+    expect(icon512.status).toBe(200);
+    expect(icon512.headers["cache-control"]).toBe("public, max-age=86400");
+
+    const manifest = await fetchLocal(port, "/site.webmanifest", SITE_HOST);
+    expect(manifest.status).toBe(200);
+    expect(manifest.headers["cache-control"]).toBe("public, max-age=86400");
+
     for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt"]) {
       const res = await fetchLocal(port, path, SITE_HOST);
       expect(res.status, path).toBe(200);
