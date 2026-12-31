@@ -131,4 +131,91 @@ test.describe("phone size basics", () => {
       await sbBrowser.close();
     }
   });
+
+  test("canvas covers a 56 px phone height growth without a blue strip (#65)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const context = await browser.newContext({
+      viewport: { width: 412, height: 783 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    await page.setViewportSize({ width: 412, height: 839 });
+    await page.waitForTimeout(300);
+
+    const check = await page.evaluate(() => {
+      const cv = document.querySelector("#sky")?.getBoundingClientRect();
+      return {
+        innerH: window.innerHeight,
+        cvBottom: cv?.bottom ?? 0,
+        cvHeight: cv?.height ?? 0,
+      };
+    });
+    expect(
+      check.cvBottom,
+      "canvas reaches bottom after +56px height change",
+    ).toBeGreaterThanOrEqual(check.innerH);
+
+    tracker.assertClean();
+    await context.close();
+  });
+
+  test("extra canvas height keeps artwork anchored to H0 on WebGL and CPU (#65)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const hash of ["", "#plain"]) {
+      const context = await browser.newContext({
+        viewport: { width: 412, height: 783 },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto(`/${hash}`);
+      await waitForReady(page, tracker);
+
+      const res = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: SizeState & {
+              WD: { draw: (s: unknown) => void };
+              cpu: boolean;
+            };
+          }
+        ).HZ;
+        const h0 = hz.G.H;
+        const hLarge = Math.ceil(839 / hz.Z);
+        const before: Record<string, { cy: number; f: number }> = {};
+        const after: Record<string, { cy: number; f: number }> = {};
+        for (const p of [0, 1.42, 4.35, 5.4, 7.2, 7.9]) {
+          hz.s.pos = p;
+          hz.WD.draw(hz.s);
+          before[p] = { cy: hz.G.cy, f: hz.G.f };
+        }
+        hz.G.H = hLarge;
+        (hz.G as unknown as { H0: number }).H0 = h0;
+        for (const p of [0, 1.42, 4.35, 5.4, 7.2, 7.9]) {
+          hz.s.pos = p;
+          hz.WD.draw(hz.s);
+          after[p] = { cy: hz.G.cy, f: hz.G.f };
+        }
+        hz.G.H = h0;
+        return { cpu: hz.cpu, before, after };
+      });
+      expect(res.after, `${hash || "webgl"}: horizon/focal unchanged`).toEqual(
+        res.before,
+      );
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
