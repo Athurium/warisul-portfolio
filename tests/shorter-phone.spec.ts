@@ -161,6 +161,52 @@ test.describe("shorter phone sections (#82)", () => {
     await ctx.close();
   });
 
+  test("scripts-off readable page keeps normal heights on phones", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    const W = 412;
+    const H = 783;
+    const ctx = await browser.newContext({
+      viewport: { width: W, height: H },
+      javaScriptEnabled: false,
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    const info = await page.evaluate(() => {
+      const ids = [
+        "hello",
+        "soft",
+        "ai",
+        "web",
+        "apps",
+        "game",
+        "how",
+        "about",
+        "shelf",
+      ];
+      const heights: Record<string, number> = {};
+      for (const id of ids) {
+        const el = document.querySelector(`main article.readable #${id}`);
+        if (!el) throw new Error(`missing readable #${id}`);
+        heights[id] = Math.round(el.getBoundingClientRect().height);
+      }
+      return {
+        heights,
+        scrollHeight: document.documentElement.scrollHeight,
+      };
+    });
+    for (const [id, height] of Object.entries(info.heights)) {
+      // Phone heights are hundreds of svh; readable text sections are a few
+      // viewports at most.
+      expect(height, `readable #${id} height`).toBeLessThan(H * 8);
+    }
+    expect(info.scrollHeight, "readable page height").toBeLessThan(H * 20);
+    tracker.assertClean();
+    await ctx.close();
+  });
+
   test("desktop section heights stay completely unchanged", async ({
     browser,
   }, testInfo) => {
