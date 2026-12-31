@@ -817,12 +817,21 @@ test.describe("layout fixes", () => {
     tracker.assertClean();
     await context.close();
 
-    // A landscape phone's address bar shortens the viewport by less than
-    // 160px on a touch/coarse device: the position must not jump either.
+    // A landscape phone's address bar shortens the viewport while svh stays
+    // fixed on a touch/coarse device: the position must not jump either.
     const phone = await browser.newContext({
       viewport: { width: W, height: H },
       hasTouch: true,
     });
+    await phone.addInitScript((fixedH) => {
+      const orig = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        const h = (this as HTMLElement).style?.height;
+        if (h === "100svh" || h === "100lvh")
+          return new DOMRect(0, 0, 0, fixedH);
+        return orig.call(this);
+      };
+    }, H);
     const p2 = await phone.newPage();
     const tracker2 = trackErrors(p2);
     await p2.goto("/");
