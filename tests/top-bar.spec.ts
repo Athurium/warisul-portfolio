@@ -429,4 +429,190 @@ test.describe("top bar", () => {
     tracker.assertClean();
     await context.close();
   });
+
+  test("serif headings and wordmark: eased tracking, even word gaps, no overflow at 320-1280", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const views = [
+      { width: 320, height: 568, touch: true },
+      { width: 390, height: 844, touch: true },
+      { width: 761, height: 800, touch: false },
+      { width: 1280, height: 800, touch: false },
+    ];
+    for (const v of views) {
+      const label = `${v.width}x${v.height}`;
+      const { context, page, tracker } = await openAt(browser, v, {
+        touch: v.touch,
+      });
+      // Hero name at the top: eased tracking, words inside the viewport.
+      await goToPos(page, 0);
+      const hero = await page.evaluate(() => {
+        const nm = document.querySelector("#hello .nm");
+        if (!nm) throw new Error("hero name missing");
+        const words = [...nm.querySelectorAll(".w")].map((w) =>
+          w.getBoundingClientRect(),
+        );
+        return {
+          ls: getComputedStyle(nm).letterSpacing,
+          minLeft: Math.min(...words.map((r) => r.left)),
+          maxRight: Math.max(...words.map((r) => r.right)),
+        };
+      });
+      expect(hero.ls, `${label}: #hello .nm letter-spacing eased`).toBe(
+        "normal",
+      );
+      expect(
+        hero.minLeft,
+        `${label}: hero name left edge`,
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        hero.maxRight,
+        `${label}: hero name right edge`,
+      ).toBeLessThanOrEqual(v.width);
+
+      // Brand and a section heading: word-spacing .06em, clear even word gaps.
+      await goToPos(page, 1.42);
+      const t = await page.evaluate(() => {
+        const cs = (sel: string) => {
+          const e = document.querySelector(sel);
+          if (!e) throw new Error(`missing ${sel}`);
+          return getComputedStyle(e);
+        };
+        const brand = cs("header .brand");
+        const ti = cs("#soft .ti");
+        const spans = [
+          ...document.querySelectorAll<HTMLElement>("header .brand > span"),
+        ].map((s) => s.getBoundingClientRect());
+        const gaps = spans.slice(1).map((r, i) => r.left - spans[i].right);
+        return {
+          brandLs: brand.letterSpacing,
+          brandWs: Number.parseFloat(brand.wordSpacing),
+          brandFs: Number.parseFloat(brand.fontSize),
+          tiLs: ti.letterSpacing,
+          tiWs: Number.parseFloat(ti.wordSpacing),
+          tiFs: Number.parseFloat(ti.fontSize),
+          gaps,
+          docOverflow:
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        };
+      });
+      expect(t.brandLs, `${label}: .brand letter-spacing`).toBe("normal");
+      expect(t.tiLs, `${label}: h2 letter-spacing eased`).toBe("normal");
+      expect(t.brandWs, `${label}: .brand word-spacing is .06em`).toBeCloseTo(
+        t.brandFs * 0.06,
+        1,
+      );
+      expect(t.tiWs, `${label}: h2 word-spacing is .06em`).toBeCloseTo(
+        t.tiFs * 0.06,
+        1,
+      );
+      expect(t.gaps.length, `${label}: brand word gaps measured`).toBe(3);
+      for (const g of t.gaps) {
+        expect(
+          g,
+          `${label}: adjacent brand words keep a clear gap (>= .2em)`,
+        ).toBeGreaterThanOrEqual(t.brandFs * 0.2 - 0.5);
+      }
+      // The wider wordmark still clears the dial and the right-side controls.
+      const brand = await visibleBoxes(page, "header .brand");
+      const dial = await visibleBoxes(page, "header #dial");
+      const ctrls = await visibleBoxes(page, "header .rt .go");
+      for (const a of brand) {
+        for (const b of [...dial, ...ctrls]) {
+          expect(overlaps(a, b), `${label}: "${a.t}" overlaps "${b.t}"`).toBe(
+            false,
+          );
+        }
+      }
+      expect(
+        t.docOverflow,
+        `${label}: no horizontal page overflow`,
+      ).toBeLessThanOrEqual(0);
+      tracker.assertClean();
+      await context.close();
+    }
+  });
+
+  test("#map 'See all' and the no-JS readable headings keep the eased spacing", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const { context, page, tracker } = await openAt(browser, {
+      width: 1280,
+      height: 800,
+    });
+    await goToPos(page, 5.4);
+    await page.locator("#all").click();
+    await expect(page.locator("#map")).toHaveAttribute("open", "");
+    const map = await page.evaluate(() => {
+      const h = document.querySelector("#map h2");
+      if (!h) throw new Error("map heading missing");
+      const cs = getComputedStyle(h);
+      // per-word rects via text walk
+      const out: { t: string; x: number; right: number }[] = [];
+      const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const re = /\S+/g;
+        for (
+          let m = re.exec(n.textContent ?? "");
+          m;
+          m = re.exec(n.textContent ?? "")
+        ) {
+          const r = document.createRange();
+          r.setStart(n, m.index);
+          r.setEnd(n, m.index + m[0].length);
+          const b = r.getBoundingClientRect();
+          out.push({ t: m[0], x: b.x, right: b.right });
+        }
+      }
+      return {
+        ls: cs.letterSpacing,
+        ws: Number.parseFloat(cs.wordSpacing),
+        fs: Number.parseFloat(cs.fontSize),
+        gap: out.length > 1 ? out[1].x - out[0].right : 0,
+      };
+    });
+    expect(map.ls, "#map h2 letter-spacing eased").toBe("normal");
+    expect(map.ws, "#map h2 word-spacing is .06em").toBeCloseTo(
+      map.fs * 0.06,
+      1,
+    );
+    expect(
+      map.gap,
+      '"See all" words keep a clear gap (>= .2em)',
+    ).toBeGreaterThanOrEqual(map.fs * 0.2 - 0.5);
+    tracker.assertClean();
+    await context.close();
+
+    // The no-JS readable fallback keeps the same eased tracking.
+    const noJs = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      javaScriptEnabled: false,
+    });
+    const p2 = await noJs.newPage();
+    await p2.goto("/");
+    const readable = await p2.evaluate(() => {
+      const h = document.querySelector(".readable h1");
+      const root = document.querySelector(".readable");
+      if (!h || !root) throw new Error("readable fallback missing");
+      const cs = getComputedStyle(h);
+      return {
+        ls: cs.letterSpacing,
+        ws: Number.parseFloat(cs.wordSpacing),
+        fs: Number.parseFloat(cs.fontSize),
+        display: getComputedStyle(root).display,
+      };
+    });
+    expect(readable.display, "readable fallback is shown without scripts").toBe(
+      "block",
+    );
+    expect(readable.ls, "readable h1 letter-spacing eased").toBe("normal");
+    expect(readable.ws, "readable h1 word-spacing is .06em").toBeCloseTo(
+      readable.fs * 0.06,
+      1,
+    );
+    await noJs.close();
+  });
 });
