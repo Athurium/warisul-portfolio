@@ -615,4 +615,115 @@ test.describe("top bar", () => {
     );
     await noJs.close();
   });
+
+  test("mobile busy bar uses flex-centered dial and one inset cream plate without shifting on wall", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const views = [
+      { width: 320, height: 568 },
+      { width: 360, height: 640 },
+      { width: 390, height: 844 },
+      { width: 760, height: 800 },
+    ];
+    for (const v of views) {
+      const label = `${v.width}x${v.height}`;
+      const { context, page, tracker } = await openAt(browser, v, {
+        touch: true,
+      });
+      await goToPos(page, 1.6);
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            document.querySelector("body > header")?.classList.contains("busy"),
+          ),
+        )
+        .toBe(true);
+
+      const measure = () =>
+        page.evaluate(() => {
+          const header = document.querySelector("body > header");
+          const brand = header?.querySelector(".brand");
+          const dial = header?.querySelector("#dial");
+          const all = header?.querySelector("#all");
+          if (!header || !brand || !dial || !all) {
+            throw new Error("header control missing");
+          }
+          const rect = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return { x: r.x, y: r.y, w: r.width, h: r.height };
+          };
+          return {
+            brand: rect(brand),
+            dial: rect(dial),
+            all: rect(all),
+            brandShadow: getComputedStyle(brand).boxShadow,
+            dialShadow: getComputedStyle(dial).boxShadow,
+            allShadow: getComputedStyle(all).boxShadow,
+            plateBg: getComputedStyle(header, "::before").backgroundColor,
+          };
+        });
+
+      const busy = await measure();
+      const leftGap = busy.dial.x - (busy.brand.x + busy.brand.w);
+      const rightGap = busy.all.x - (busy.dial.x + busy.dial.w);
+      expect(
+        leftGap,
+        `${label}: gap between brand and dial`,
+      ).toBeGreaterThanOrEqual(12);
+      expect(
+        rightGap,
+        `${label}: gap between dial and Menu`,
+      ).toBeGreaterThanOrEqual(12);
+      expect(
+        Math.abs(leftGap - rightGap),
+        `${label}: dial centered between brand and Menu`,
+      ).toBeLessThanOrEqual(1);
+      expect(busy.brandShadow, `${label}: brand has no pill shadow`).toBe(
+        "none",
+      );
+      expect(busy.dialShadow, `${label}: dial has no pill shadow`).toBe("none");
+      expect(busy.allShadow, `${label}: Menu has no pill shadow`).toBe("none");
+      expect(busy.plateBg, `${label}: inset cream plate is visible`).not.toBe(
+        "rgba(0, 0, 0, 0)",
+      );
+
+      await goToPos(page, 4.6);
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const header = document.querySelector("body > header");
+            const dial = header?.querySelector("#dial");
+            return {
+              wall: header?.classList.contains("wall") ?? false,
+              dialOpacity: dial ? getComputedStyle(dial).opacity : null,
+            };
+          }),
+        )
+        .toEqual({ wall: true, dialOpacity: "0" });
+
+      const wall = await measure();
+      for (const key of ["brand", "dial", "all"] as const) {
+        expect(
+          Math.abs(wall[key].x - busy[key].x),
+          `${label}: ${key} x unchanged on wall`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(wall[key].y - busy[key].y),
+          `${label}: ${key} y unchanged on wall`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(wall[key].w - busy[key].w),
+          `${label}: ${key} width unchanged on wall`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(wall[key].h - busy[key].h),
+          `${label}: ${key} height unchanged on wall`,
+        ).toBeLessThanOrEqual(1);
+      }
+
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });

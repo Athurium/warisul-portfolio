@@ -27,7 +27,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 ## Always on screen
 
 - **Name, top left:** back to the start.
-- **Sun dial:** drag the sun, or use the arrow keys, to move through the day. Top middle on wide screens; on phones, just left of the Menu button.
+- **Sun dial:** drag the sun, or use the arrow keys, to move through the day. Top middle on wide screens; on phones, between the name and the Menu button.
 - **Start a project:** jump to the message. A filled button on wide screens; a shortcut in the overview's header on phones.
 - **See all** (wide screens) and **Menu** (phones): open the overview, 19 live thumbnails that show the visitor's own hills. Far jumps fade, near ones scroll. On phones the overview's header adds **Start a project** and **In short** shortcuts.
 - **In short:** pick what you need (software, AI, website, app) and where you are now. It writes the first message and can take you there. In the top bar on wide screens, in the overview's header on phones.
