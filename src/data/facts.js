@@ -10,7 +10,7 @@ globalThis.W = {
   role: "Chief Vision Officer",
   org: "Orpheus",
   orgNote: "a software & AI studio",
-  orgUrl: "https://orpheusit.com",
+  orgUrl: "https://orpheuslimited.com",
   pitch: "Your idea. Your language. Your rules.",
   typed: "Translated into systems that scale.",
   sub: "Your business logic, engineered into enterprise systems. Owned by you. Controlled by you. No compromises. No platform dependencies.",
@@ -69,7 +69,7 @@ globalThis.W = {
   jobs: [
     {
       org: "Orpheus",
-      url: "https://orpheusit.com",
+      url: "https://orpheuslimited.com",
       kind: "a software & AI studio",
       roles: [
         ["Chief Vision Officer", "Nov 2026", "present", 46, END_M],
@@ -142,6 +142,6 @@ globalThis.W = {
     ["Blog", "https://blog.warisul.com"],
   ],
   mail: "contact@warisul.com",
-  status: "https://status.athr.app/",
+  status: "https://status.warisul.com",
   foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };

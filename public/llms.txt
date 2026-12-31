@@ -7,7 +7,7 @@ warisul.com is a single scrolling page. Its sections are listed below as anchors
 ## Who
 
 - [About](https://warisul.com/#about): bio, career path, experience and links.
-- Current roles: Chief Vision Officer at [Orpheus](https://orpheusit.com) (since Nov 2026; previously Director of the SaaS Department from Sep 2026 and Senior Backend Developer from Jun 2026); founder of [Athurium](https://athurium.com) (since Jul 2025); freelance full-stack developer and systems engineer (since Nov 2023).
+- Current roles: Chief Vision Officer at [Orpheus](https://orpheuslimited.com) (since Nov 2026; previously Director of the SaaS Department from Sep 2026 and Senior Backend Developer from Jun 2026); founder of [Athurium](https://athurium.com) (since Jul 2025); freelance full-stack developer and systems engineer (since Nov 2023).
 - Previously: Job Notified — Senior Backend Developer (Jan–Apr 2025), Chief Operating Officer (Apr–Jun 2025); a SaaS that brings real-time, personalized gig alerts from freelance platforms into one dashboard.
 
 ## What he builds
