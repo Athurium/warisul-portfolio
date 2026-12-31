@@ -515,4 +515,111 @@ test.describe("drawing game", () => {
 
     tracker.assertClean();
   });
+
+  test("keeps the sky drawing clear after growing phone height by 56px without reload", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "phone", "phone viewport test");
+
+    const tracker = trackErrors(page);
+    await page.setViewportSize({ width: 412, height: 783 });
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await goToPos(page, 5.4);
+
+    const box = await page.locator("#pad").boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    // Draw 6 vertical strokes filling the pad edge-to-edge
+    for (let k = 0; k < 6; k++) {
+      const x = box.x + 8 + ((box.width - 16) * k) / 5;
+      await page.mouse.move(x, box.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(x, box.y + box.height - 4, { steps: 6 });
+      await page.mouse.up();
+    }
+
+    // Grow height by 56 px without reloading (e.g. mobile address bar hiding)
+    await page.setViewportSize({ width: 412, height: 839 });
+    await page.waitForFunction(() => window.innerHeight === 839);
+    await page.waitForTimeout(300);
+
+    const getDrawRect = async () =>
+      page.evaluate(() => {
+        const w = window as unknown as {
+          HZ: {
+            s: {
+              sk: unknown;
+              skBox: [number, number, number, number] | null;
+              skA: [number, number] | null;
+            };
+          };
+        };
+        const sb = w.HZ.s.skBox;
+        const a = w.HZ.s.skA ?? [1, 1];
+        if (!w.HZ.s.sk || !sb || sb[3] <= 0) return null;
+        const hw = (sb[2] * innerHeight * a[0]) / 2;
+        const hh = (sb[2] * innerHeight * a[1]) / 2;
+        const cx = sb[0] * innerWidth;
+        const cy = sb[1] * innerHeight;
+        return {
+          left: cx - hw,
+          top: cy - hh,
+          right: cx + hw,
+          bottom: cy + hh,
+        };
+      });
+
+    const overlaps = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) =>
+      a.left < b.right &&
+      a.right > b.left &&
+      a.top < b.bottom &&
+      a.bottom > b.top;
+
+    // Game scene (5.4 and 5.6): clear of #gm, #clr, #nw, #drw
+    for (const pos of [5.4, 5.6]) {
+      await goToPos(page, pos);
+      const drawRect = await getDrawRect();
+      expect(drawRect).not.toBeNull();
+      if (!drawRect) return;
+      for (const sel of ["#gm", "#clr", "#nw", "#drw"]) {
+        const r = await page.locator(sel).boundingBox();
+        if (!r) continue;
+        expect(
+          overlaps(drawRect, {
+            left: r.x,
+            top: r.y,
+            right: r.x + r.width,
+            bottom: r.y + r.height,
+          }),
+          `sky drawing should not overlap ${sel} at pos ${pos} after 56px height growth`,
+        ).toBe(false);
+      }
+    }
+
+    // Last section (10.95): clear of #note, #send, #tk footer
+    await goToPos(page, 10.95);
+    const talkRect = await getDrawRect();
+    expect(talkRect).not.toBeNull();
+    if (!talkRect) return;
+    for (const sel of ["#note", "#send", "#tk footer"]) {
+      const r = await page.locator(sel).boundingBox();
+      if (!r) continue;
+      expect(
+        overlaps(talkRect, {
+          left: r.x,
+          top: r.y,
+          right: r.x + r.width,
+          bottom: r.y + r.height,
+        }),
+        `sky drawing should not overlap ${sel} at pos 10.95 after 56px height growth`,
+      ).toBe(false);
+    }
+
+    tracker.assertClean();
+  });
 });

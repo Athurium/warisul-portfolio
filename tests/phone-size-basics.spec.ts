@@ -705,4 +705,166 @@ test.describe("phone size basics", () => {
       await context.close();
     }
   });
+
+  test("scene frames keep svh height and bottom controls stay put when the address bar hides (#65)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const SVH = 783;
+    const LVH = 839;
+    const context = await browser.newContext({
+      viewport: { width: 412, height: SVH },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    // Headless Chromium has no address bar, so svh, lvh and innerHeight change
+    // together. Freeze CSS svh units at the small viewport (as the browser does
+    // while the bar is shown), stub the JS probes to match, then grow the
+    // visible viewport to simulate hiding the bar.
+    await page.route(
+      (url) => url.pathname === "/",
+      async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        const patched = body.replace(
+          /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+          (_all, open: string, css: string, close: string) =>
+            open +
+            css.replace(
+              /(\d*\.?\d+)svh\b/g,
+              (_m, n: string) => `${((Number(n) * SVH) / 100).toFixed(3)}px`,
+            ) +
+            close,
+        );
+        await route.fulfill({ response, body: patched });
+      },
+    );
+    await context.addInitScript(
+      ([sh, lh]) => {
+        const orig = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function (this: Element) {
+          const h = (this as HTMLElement).style?.height;
+          if (h === "100svh") return new DOMRect(0, 0, 0, sh);
+          if (h === "100lvh") return new DOMRect(0, 0, 0, lh);
+          return orig.call(this);
+        };
+      },
+      [SVH, LVH],
+    );
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await page.evaluate(() => document.fonts?.ready);
+
+    const frameHeights = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".st")].map((e) => {
+          const display = e.style.display;
+          const visibility = e.style.visibility;
+          e.style.display = "block";
+          e.style.visibility = "hidden";
+          const h = e.getBoundingClientRect().height;
+          e.style.display = display;
+          e.style.visibility = visibility;
+          return h;
+        }),
+      );
+    const initialHeights = await frameHeights();
+    expect(initialHeights.length, "scene frames").toBeGreaterThan(10);
+    expect(initialHeights, "every scene frame is sized by 100svh").toEqual(
+      initialHeights.map(() => SVH),
+    );
+
+    const measure = (sels: string[]) =>
+      page.evaluate((sels) => {
+        const rect = (sel: string) => {
+          const e = document.querySelector<HTMLElement>(sel);
+          if (!e) return null;
+          const r = e.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, height: r.height };
+        };
+        const frame = document
+          .querySelector<HTMLElement>(".live > .st")
+          ?.getBoundingClientRect();
+        return {
+          innerHeight: window.innerHeight,
+          frame: frame
+            ? { top: frame.top, height: frame.height, bottom: frame.bottom }
+            : null,
+          items: Object.fromEntries(sels.map((s) => [s, rect(s)])),
+        };
+      }, sels);
+
+    const item = (m: Awaited<ReturnType<typeof measure>>, s: string) => {
+      const r = m.items[s];
+      expect(r, `${s} present`).not.toBeNull();
+      if (!r) throw new Error(`${s} missing`);
+      return r;
+    };
+
+    const checks: { pos: number; sels: string[] }[] = [
+      { pos: 0, sels: ["#hello .pos", "#cue", "#hint"] },
+      { pos: 1.42, sels: ["#soft .note", "#cap"] },
+      { pos: 2.9, sels: ["#ai .note", "#rl"] },
+      { pos: 5.4, sels: ["#padw"] },
+      { pos: 6.9, sels: ["#hand", "#hv"] },
+      { pos: 7.2, sels: ["#face"] },
+      { pos: 9.7, sels: ['.door[data-d="1"]'] },
+    ];
+    for (const c of checks) {
+      const label = `pos ${c.pos}`;
+      await goToPos(page, c.pos);
+      const base = await measure(c.sels);
+      expect(base.innerHeight, `${label}: start innerHeight`).toBe(SVH);
+      expect(base.frame?.height, `${label}: frame starts at svh`).toBeCloseTo(
+        SVH,
+        1,
+      );
+      for (const s of c.sels) item(base, s);
+
+      await page.setViewportSize({ width: 412, height: LVH });
+      await page.waitForTimeout(250);
+      const grown = await measure(c.sels);
+      expect(grown.innerHeight, `${label}: visible height grew`).toBe(LVH);
+      expect(
+        grown.frame?.height,
+        `${label}: frame stays at svh when bar hides`,
+      ).toBeCloseTo(SVH, 1);
+      expect(
+        await frameHeights(),
+        `${label}: no scene frame follows the visible height`,
+      ).toEqual(initialHeights.map(() => SVH));
+      for (const s of c.sels) {
+        const b = item(base, s);
+        const g = item(grown, s);
+        expect(
+          Math.abs(g.top - b.top),
+          `${label}: ${s} top stays put`,
+        ).toBeLessThan(1);
+        expect(
+          Math.abs(g.bottom - b.bottom),
+          `${label}: ${s} bottom stays put`,
+        ).toBeLessThan(1);
+      }
+
+      await page.setViewportSize({ width: 412, height: SVH });
+      await page.waitForTimeout(250);
+      const back = await measure(c.sels);
+      expect(back.innerHeight, `${label}: visible height restored`).toBe(SVH);
+      expect(back.frame?.height, `${label}: frame stays at svh`).toBeCloseTo(
+        SVH,
+        1,
+      );
+      for (const s of c.sels) {
+        expect(
+          Math.abs(item(back, s).top - item(base, s).top),
+          `${label}: ${s} returns to its place`,
+        ).toBeLessThan(1);
+      }
+    }
+    tracker.assertClean();
+    await context.close();
+  });
 });
