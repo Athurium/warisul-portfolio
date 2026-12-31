@@ -19,16 +19,17 @@ test.describe("opening and AI sun fixes", () => {
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
-    const portrait = [
+    const portrait: Array<[number, number, boolean?]> = [
       [320, 568],
       [360, 800],
       [390, 844],
       [412, 783],
+      [412, 783, true],
       [430, 932],
       [759, 800],
     ];
-    for (const [width, height] of portrait) {
-      const label = `${width}x${height}`;
+    for (const [width, height, big] of portrait) {
+      const label = `${width}x${height}${big ? " font+15%" : ""}`;
       const context = await browser.newContext({
         viewport: { width, height },
         hasTouch: true,
@@ -40,6 +41,12 @@ test.describe("opening and AI sun fixes", () => {
       await page.goto("/");
       await waitForReady(page, tracker);
       await page.evaluate(() => document.fonts?.ready);
+      if (big) {
+        await page.evaluate(() => {
+          const el = document.body;
+          el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * 1.15}px`;
+        });
+      }
       await page.waitForTimeout(100);
 
       const info = await page.evaluate(() => {
@@ -59,10 +66,34 @@ test.describe("opening and AI sun fixes", () => {
               .filter((r) => r.width > 1 && r.height > 1)
               .map(toRect)
           : [];
+        const lineTexts: string[] = [];
+        if (span) {
+          const groups = new Map<number, string>();
+          const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? "";
+            for (let i = 0; i < text.length; i++) {
+              const range = document.createRange();
+              range.setStart(node, i);
+              range.setEnd(node, i + 1);
+              for (const r of range.getClientRects()) {
+                if (r.width <= 1 && text[i] !== " ") continue;
+                const key = Math.round(r.top);
+                groups.set(key, (groups.get(key) ?? "") + text[i]);
+              }
+            }
+          }
+          for (const [, text] of [...groups.entries()].sort(
+            (a, b) => a[0] - b[0],
+          )) {
+            lineTexts.push(text.replace(/\u00a0/g, " ").trim());
+          }
+        }
         const cue = document.querySelector("#cue")?.getBoundingClientRect();
         return {
           words,
           lines,
+          lineTexts,
           cueTop: cue?.top ?? 0,
           lineBottom: lines.length
             ? Math.max(...lines.map((r) => r.bottom))
@@ -93,7 +124,24 @@ test.describe("opening and AI sun fixes", () => {
           `${label}: job line ${i + 1} centred within 2 px`,
         ).toBeLessThanOrEqual(2);
       }
-      if (width === 320) {
+      if (width <= 430) {
+        expect(info.lines.length, `${label}: job line stays two lines`).toBe(2);
+        expect(info.lineTexts.length, `${label}: two line texts`).toBe(2);
+        const widths = info.lines.map((r) => r.right - r.left);
+        expect(
+          Math.max(...widths) - Math.min(...widths),
+          `${label}: job lines balanced (${info.lineTexts.join(" / ")})`,
+        ).toBeLessThanOrEqual(35);
+        for (const text of info.lineTexts) {
+          expect(
+            text.endsWith(" a"),
+            `${label}: no lone "a" at line end (${text})`,
+          ).toBe(false);
+        }
+        expect(
+          info.lineTexts.some((text) => text.includes("a software")),
+          `${label}: "a software" stays together (${info.lineTexts.join(" / ")})`,
+        ).toBe(true);
         expect(
           info.cueTop - info.lineBottom,
           `${label}: gap between job line and buttons`,
