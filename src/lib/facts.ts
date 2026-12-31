@@ -41,7 +41,7 @@ export interface Facts {
   how: [string, string][];
   about: { h: string; path: string[]; bio: string };
   jobs: Job[];
-  nda: { h: string; p: string; a: string };
+  nda: { a: string };
   shop: { n: string; url: string; t: string };
   gh: string;
   lab: { p: string; url: string; tools: string[] };

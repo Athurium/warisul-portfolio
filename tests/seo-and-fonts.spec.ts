@@ -401,6 +401,15 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     request,
   }) => {
     const tracker = trackErrors(page);
+    const htmlResponse = await request.get("/");
+    expect(htmlResponse.status()).toBe(200);
+    const html = await htmlResponse.text();
+    expect(html).not.toContain("Client work stays under NDA.");
+    expect(html).not.toContain("stays under NDA");
+    expect(html).not.toContain("covered by NDAs");
+    expect(html).not.toContain("confidentiality agreements");
+    expect(html).toContain("Ask what I can share");
+
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
 
