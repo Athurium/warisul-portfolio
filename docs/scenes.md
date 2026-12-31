@@ -48,7 +48,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets. Tap the map to move the pin.
 
-**`game`, the drawing game.** Draw the given word in the sky. A small neural network guesses in the browser. The drawing stays up as stars.
+**`game`, the drawing game.** Draw the given word in the sky. On touch screens, swipes scroll the page until you tap "Tap to draw"; tap "Done drawing" (or leave the section) to return to scrolling. A mouse or pen draws at once. A small neural network guesses in the browser. The drawing stays up as stars in clear sky.
 
 **`how`, how it works.** Three steps: a conversation (a voice message that runs from one shore to the other), the bridge (built from those strokes, with a last piece the visitor sets, then a load test and a walk across), and the handover (three boats bring the code, the data and the keys when called).
 

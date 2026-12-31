@@ -57,4 +57,263 @@ test.describe("drawing game", () => {
 
     tracker.assertClean();
   });
+
+  test("gates touch drawing behind Tap to draw without trapping scroll", async ({
+    page,
+    context,
+  }, testInfo) => {
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await goToPos(page, 5.4);
+
+    const drw = page.locator("#drw");
+    const pad = page.locator("#pad");
+
+    if (testInfo.project.name !== "phone") {
+      await expect(drw).toBeHidden();
+      await expect(pad).toHaveCSS("touch-action", "pan-y");
+      tracker.assertClean();
+      return;
+    }
+
+    await expect(drw).toBeVisible();
+    await expect(drw).toHaveText("Tap to draw");
+    await expect(drw).toHaveAttribute("aria-pressed", "false");
+    await expect(pad).toHaveCSS("touch-action", "pan-y");
+
+    const drwBox = await drw.boundingBox();
+    expect(drwBox).not.toBeNull();
+    expect(drwBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    const box = await pad.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    const cdp = await context.newCDPSession(page);
+    const swipe = async (x: number, y0: number, dy: number) => {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y: y0 }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y0 - (dy * i) / 8 }],
+        });
+        await page.waitForTimeout(16);
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await page.waitForTimeout(350);
+    };
+
+    // Swipes starting inside #pad must scroll past section 5 when drawing mode is off
+    let swipes = 0;
+    while (
+      swipes < 12 &&
+      (await page.evaluate(
+        () =>
+          (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos < 6,
+      ))
+    ) {
+      await swipe(
+        box.x + box.width / 2,
+        box.y + box.height * 0.7,
+        box.height * 0.55,
+      );
+      swipes++;
+    }
+    const afterSwipe = await page.evaluate(() => {
+      const hz = (
+        window as unknown as { HZ: { s: { pos: number; sk: unknown } } }
+      ).HZ;
+      return { pos: hz.s.pos, hasSk: Boolean(hz.s.sk) };
+    });
+    expect(afterSwipe.pos).toBeGreaterThanOrEqual(6);
+    expect(afterSwipe.hasSk).toBe(false);
+
+    // Go back, turn drawing mode on, confirm touch-action switches and finger draws
+    await goToPos(page, 5.4);
+    await drw.tap();
+    await expect(drw).toHaveText("Done drawing");
+    await expect(drw).toHaveAttribute("aria-pressed", "true");
+    await expect(pad).toHaveCSS("touch-action", "none");
+
+    await swipe(
+      box.x + box.width / 2,
+      box.y + box.height * 0.75,
+      box.height * 0.5,
+    );
+    await expect
+      .poll(async () =>
+        page.evaluate(() =>
+          Boolean(
+            (window as unknown as { HZ: { s: { sk: unknown } } }).HZ.s.sk,
+          ),
+        ),
+      )
+      .toBe(true);
+    await expect(page.locator("#says")).toHaveText(
+      /^(I see (a|maybe a) |Got it: )/,
+      { timeout: 10_000 },
+    );
+
+    // Leaving the section must turn drawing mode off so nobody gets trapped returning
+    await goToPos(page, 6.2);
+    await goToPos(page, 5.4);
+    await expect(drw).toHaveText("Tap to draw");
+    await expect(drw).toHaveAttribute("aria-pressed", "false");
+    await expect(pad).toHaveCSS("touch-action", "pan-y");
+
+    // Toggle works with keyboard
+    await drw.focus();
+    await page.keyboard.press("Enter");
+    await expect(drw).toHaveAttribute("aria-pressed", "true");
+    await expect(drw).toHaveText("Done drawing");
+    await page.keyboard.press(" ");
+    await expect(drw).toHaveAttribute("aria-pressed", "false");
+    await expect(drw).toHaveText("Tap to draw");
+
+    tracker.assertClean();
+  });
+
+  test("keeps the sky drawing clear of text and buttons in game and talk scenes", async ({
+    page,
+  }, testInfo) => {
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await goToPos(page, 5.4);
+
+    const box = await page.locator("#pad").boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    // Draw 6 vertical strokes filling the pad edge-to-edge (worst case)
+    for (let k = 0; k < 6; k++) {
+      const x = box.x + 8 + ((box.width - 16) * k) / 5;
+      await page.mouse.move(x, box.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(x, box.y + box.height - 4, { steps: 6 });
+      await page.mouse.up();
+    }
+
+    const getDrawRect = async () =>
+      page.evaluate(() => {
+        const w = window as unknown as {
+          HZ: {
+            s: {
+              sk: unknown;
+              skBox: [number, number, number, number] | null;
+              skA: [number, number] | null;
+            };
+          };
+        };
+        const sb = w.HZ.s.skBox;
+        const a = w.HZ.s.skA ?? [1, 1];
+        if (!w.HZ.s.sk || !sb || sb[3] <= 0) return null;
+        const hw = (sb[2] * innerHeight * a[0]) / 2;
+        const hh = (sb[2] * innerHeight * a[1]) / 2;
+        const cx = sb[0] * innerWidth;
+        const cy = sb[1] * innerHeight;
+        return {
+          sb,
+          left: cx - hw,
+          top: cy - hh,
+          right: cx + hw,
+          bottom: cy + hh,
+        };
+      });
+
+    const overlaps = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) =>
+      a.left < b.right &&
+      a.right > b.left &&
+      a.top < b.bottom &&
+      a.bottom > b.top;
+
+    // Check game scene at 5.4 and 5.6
+    for (const pos of [5.4, 5.6]) {
+      await goToPos(page, pos);
+      const drawRect = await getDrawRect();
+      expect(drawRect).not.toBeNull();
+      if (!drawRect) return;
+
+      for (const sel of ["#gm", "#clr", "#nw"]) {
+        const r = await page.locator(sel).boundingBox();
+        if (!r) continue;
+        expect(
+          overlaps(drawRect, {
+            left: r.x,
+            top: r.y,
+            right: r.x + r.width,
+            bottom: r.y + r.height,
+          }),
+          `sky drawing should not overlap ${sel} at pos ${pos}`,
+        ).toBe(false);
+      }
+
+      if (testInfo.project.name === "phone") {
+        const drwR = await page.locator("#drw").boundingBox();
+        expect(drwR).not.toBeNull();
+        if (drwR) {
+          expect(
+            overlaps(drawRect, {
+              left: drwR.x,
+              top: drwR.y,
+              right: drwR.x + drwR.width,
+              bottom: drwR.y + drwR.height,
+            }),
+            `sky drawing should not overlap #drw at pos ${pos}`,
+          ).toBe(false);
+        }
+      } else {
+        expect(drawRect.sb).toEqual([0.6, 0.24, 0.24, 1]);
+      }
+    }
+
+    // Check talk scene at 10.95
+    await goToPos(page, 10.95);
+    const talkRect = await getDrawRect();
+    expect(talkRect).not.toBeNull();
+    if (!talkRect) return;
+
+    for (const sel of ["#note", "#send", "#tk footer"]) {
+      const r = await page.locator(sel).boundingBox();
+      if (!r) continue;
+      expect(
+        overlaps(talkRect, {
+          left: r.x,
+          top: r.y,
+          right: r.x + r.width,
+          bottom: r.y + r.height,
+        }),
+        `sky drawing should not overlap ${sel} at pos 10.95`,
+      ).toBe(false);
+    }
+
+    if (testInfo.project.name === "desktop") {
+      expect(talkRect.sb).toEqual([0.6, 0.24, 0.24, 1]);
+    }
+
+    // Clear the sky removes the drawing everywhere
+    await goToPos(page, 5.4);
+    await page.locator("#clr").click();
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () => (window as unknown as { HZ: { s: { sk: unknown } } }).HZ.s.sk,
+        ),
+      )
+      .toBeNull();
+    await goToPos(page, 10.95);
+    expect(await getDrawRect()).toBeNull();
+
+    tracker.assertClean();
+  });
 });
