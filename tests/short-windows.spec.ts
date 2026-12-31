@@ -237,4 +237,42 @@ test.describe("short windows", () => {
       await context.close();
     }
   });
+
+  test("talk: heading clears the header in very short windows", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height] of [
+      [1366, 420],
+      [1366, 454],
+    ]) {
+      const { context, page, tracker } = await openAt(browser, width, height);
+      const label = `${width}x${height}`;
+      await goToPos(page, 10.95);
+      await page.waitForTimeout(120);
+      const heading = await rect(page, "#tk h2");
+      const header = await rect(page, "header");
+      const controls = await page.evaluate(() =>
+        ["header .brand", "header #dial", "header .go"].map((sel) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { sel, y: r.y, bottom: r.bottom };
+        }),
+      );
+      expect(
+        heading.y,
+        `${label}: heading clears the header box`,
+      ).toBeGreaterThanOrEqual(header.bottom + 4);
+      for (const c of controls) {
+        if (!c) continue;
+        expect(
+          heading.y,
+          `${label}: heading clears "${c.sel}"`,
+        ).toBeGreaterThanOrEqual(c.bottom);
+      }
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
