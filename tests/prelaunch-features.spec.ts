@@ -177,12 +177,47 @@ test.describe("pre-launch features (#39)", () => {
       });
       await goToPos(page, 5.4);
 
-      const toggle = page.locator("#gmi");
+      const toggle = page.getByRole("button", {
+        name: "Drawing dataset credit",
+      });
       const popover = page.locator("#gmt");
       await expect(toggle, `${label}: ? button visible`).toBeVisible();
-      await expect(toggle).toHaveText("?");
+      await expect(toggle).toHaveAttribute(
+        "aria-label",
+        "Drawing dataset credit",
+      );
+      await expect(toggle.locator("svg")).toHaveCount(1);
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await expect(popover, `${label}: credit hidden initially`).toBeHidden();
+
+      // Verify #gmi stays inline with "there." (never wraps onto its own orphan line)
+      if (v.width === 390) {
+        for (let k = 0; k < 5; k++) {
+          const sameLine = await page.evaluate(() => {
+            const nw = document.querySelector("#gm .nw");
+            const btn = document.getElementById("gmi");
+            if (!nw || !btn || !nw.firstChild) return null;
+            const r = document.createRange();
+            r.selectNodeContents(nw.firstChild);
+            const tRect = r.getBoundingClientRect();
+            const bRect = btn.getBoundingClientRect();
+            return {
+              dy: Math.abs(
+                tRect.top + tRect.height / 2 - (bRect.top + bRect.height / 2),
+              ),
+              rightOfText: bRect.left >= tRect.right - 12,
+            };
+          });
+          expect(sameLine, `${label}: #gm .nw range`).not.toBeNull();
+          expect(sameLine?.dy, `${label}: ? inline with there.`).toBeLessThan(
+            12,
+          );
+          expect(sameLine?.rightOfText, `${label}: ? follows there.`).toBe(
+            true,
+          );
+          await page.locator("#nw").click();
+        }
+      }
 
       const gmiHit = await page.evaluate(() => {
         const b = document.getElementById("gmi");
