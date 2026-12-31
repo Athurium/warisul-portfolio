@@ -275,6 +275,58 @@ test.describe("drawing game", () => {
       } else {
         expect(drawRect.sb).toEqual([0.6, 0.24, 0.24, 1]);
       }
+
+      // Check actual projected particles (catches WD.dry/flock teleporting onto text/buttons)
+      const hitCounts = await page.evaluate(async () => {
+        const sels = ["#gm", "#clr", "#nw", "#drw"];
+        const rects = sels
+          .map((s) => {
+            const el = document.querySelector(s);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0
+              ? { s, l: r.left, t: r.top, r: r.right, b: r.bottom }
+              : null;
+          })
+          .filter(Boolean) as Array<{
+          s: string;
+          l: number;
+          t: number;
+          r: number;
+          b: number;
+        }>;
+        const w = window as unknown as {
+          HZ: {
+            Z: number;
+            draw: (t: number) => void;
+            G: {
+              nb: number;
+              B: Float32Array;
+              at: (x: number, y: number, z: number) => number[] | null;
+            };
+          };
+        };
+        const hits: Record<string, number> = {};
+        for (let f = 0; f < 6; f++) {
+          await new Promise((r) => requestAnimationFrame(r));
+          w.HZ.draw(performance.now());
+          const { G, Z } = w.HZ;
+          for (let i = 0; i < G.nb; i++) {
+            const o = i * 12;
+            const pt = G.at(G.B[o], G.B[o + 1], G.B[o + 2]);
+            if (!pt) continue;
+            const x = pt[0] * Z;
+            const y = pt[1] * Z;
+            for (const r of rects) {
+              if (x >= r.l && x <= r.r && y >= r.t && y <= r.b) {
+                hits[r.s] = (hits[r.s] ?? 0) + 1;
+              }
+            }
+          }
+        }
+        return hits;
+      });
+      expect(hitCounts, `rendered particles hit UI at pos ${pos}`).toEqual({});
     }
 
     // Check talk scene at 10.95

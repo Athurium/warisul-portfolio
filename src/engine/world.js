@@ -79,7 +79,7 @@ const W={P,P2,H,DEF,PR,tags:{},hr:6,TO,Q};
 const DEL={u:(i,j)=>i/180,v:(i,j)=>j/36,w:(i,j)=>1-j/36,c:(i,j)=>Math.min(1,Math.hypot(i/90-1,j/18-1)*.75),k:(i,j)=>Math.min(8,i/20|0)/8*.7+j/36*.3,s:(i,j)=>Math.min(4,i/36|0)/4},LAG={};for(const k in DEL){LAG[k]=new Float32Array(NP);each(0,(n,i,j)=>LAG[k][n]=DEL[k](i,j))}
 W.fly=[];
 /* runs the scenes ahead of time, a piece at a time, so none of them is new to the machine when you get there */
-W.dry=(st,pos,many)=>{const pr=G.print,sh=G.sheet;G.print=()=>{};const q={...st,pos,many,win:null,paper:null,sk:null,slab:st.slab};W.draw(q);G.print=pr;G.clear();G.trail=null};
+W.dry=(st,pos,many)=>{const pr=G.print,sh=G.sheet;G.print=()=>{};const q={...st,pos,many,win:null,paper:null,sk:null,dry:1,slab:st.slab};W.draw(q);G.print=pr;G.clear();G.trail=null};
 W.draw=st=>{s=st;{let v=0;for(let i=0;i<HN;i++)v+=H[i]*(i+1);if(Math.abs(v-hs)>1e-4){hs=v;hv++}}t=s.t;small=s.small;const p=s.pos,tg=W.tags;for(const k in tg)tg[k]=null;const tag=(k,x,y,z)=>{tg[k]=G.at(x,y,z)};
 const Y0=s.many>0?s.many:0,H0=G.H0||G.H,c=Y0?cam(Y0,ENG.plain.CAM):cam(p),f0=small?Math.min(H0*.72,G.W*1.42):Math.min(H0*1.18,G.W*.84);G.f=f0*c[6];G.cx=G.W*(small?.5:c[4]);G.cy=H0*c[5];if(small&&s.cyk)G.cy+=H0*s.cyk;if(small&&!Y0){/* on a phone the bridge is seen along its length, not across */const kd=S(p,6.2,6.29)*(1-S(p,6.585,6.63))+S(p,6.81,6.85)*(1-S(p,6.96,7.05));c[0]-=16*kd;c[2]+=21*kd;c[3]+=.39*kd;c[1]+=1.5*kd}
 G.cam(c[0]+(s.px||0)*.8,c[1],c[2]+(small?c[7]:0),c[3]);
@@ -104,7 +104,7 @@ if(s.fire){const f=s.fire,[x,y,,a]=along(f.q,mx(.42,ac.gap,s.open)),z=RULE[f.k]/
 if(Y0&&far>0||Y0>.05){const y=s.plain;const nr=s.near||W.nr;W.ha=mx(W.ha||0,s.near?1:0,.18);if(nr&&W.ha>.01){W.nr=nr;y.hx=nr[0];y.hz=nr[1];y.ha=W.ha}{const[a,b]=ENG.rows(y.zs+G.e[2]-10+y.c*70,y.zs+G.e[2]+(small||s.low?330:440));y.a=a;y.b=b}G.city(y)}
 if(s.wall>0){wallAt();const H0=G.H0||G.H,px=Math.min(G.W,H0)/25,m=WR.m,nx=Math.ceil(G.W/px/2)+1,ny=Math.ceil(H0/px/2)+1,h=px*m/2,far=Math.hypot(nx,ny),ti=s.tilt,gl=s.glint;for(let v=-ny;v<=ny;v++)for(let u=-nx;u<=nx;u++){const cx=u+10,cy=v+10,on=ENG.qr(cx,cy),out=cx<-3||cy<-3||cx>23||cy>23;if(on<1&&!(on<0&&out&&hash(u+90,v+70)>.52))continue;const r=Math.hypot(u,v)/far,k=cl(s.wall*1.8-r*.8);if(k<=0)continue;const e=back(k)*(out?mx(1,.18,cl(ti*1.6-.6)):1),ht=(out?.35+hash(u+7,v+3)*1.2:.9+hash(u,v+50)*.5)*h*2,D=mx(ht/2,h*.3,ti)*e,wv=Math.exp(-(((u+v)/(nx+ny)-gl*2.6+1.3)**2)*60),pu=Math.exp(-((r-s.puls*1.4)**2)*70)*(s.puls>0?1:0),q=onWall(u*px+G.W/2,v*px+H0/2,D+pu*.5);G.put(q[0],q[1],q[2],0,h*.955*cl(e,0,1),mx(D,h*.955*cl(e,0,1),ti),mx(h*.955*cl(e,0,1),D,ti),0,ti>.22+hash(u+31,v)*.35?(out?2:6):[2,0,1,3][hash(u+3,v+9)*4|0],(ti>.22+hash(u+31,v)*.35?(out?.2:-2+pu*2.2):hash(u,v)*.8-.3)+wv*1.6)}}
 if(p>8.85&&p<10)ENG.isles(G,s,t);
-if(flock)flock(s,t);
+if(flock&&!s.dry)flock(s,t);
 /* where the words hang */
 if(p>1.2&&p<1.75){const g=mx(.42,ac.gap,s.open);for(let q=0;q<4;q++)tag('l'+q,LF/2+.2,ac.base+(3-q)*g+.2,0);[0,1,2].forEach(q=>tag('r'+q,0,ac.base+2*g+1.5,RULE[q]/36*DP));[.12,.37,.63,.88].forEach((a,q)=>tag('p'+q,(a-.5)*LF,ac.base+1.3,2.2))}
 if(p>2.19&&p<2.7)for(let q=0;q<9;q++){const up=S(p,2.33+q*.007,2.4+q*.007)*(1-S(p,2.46+q*.007,2.52+q*.007));{const g=rTag(q);tag('t'+q,mx(tx(q),g[0],up),mx(.5,g[1]+.2,up),mx(5,g[2],up))}}
