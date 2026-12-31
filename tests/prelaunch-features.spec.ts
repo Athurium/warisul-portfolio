@@ -405,6 +405,9 @@ test.describe("pre-launch features (#39)", () => {
       expect(info.tags).not.toContain("2027");
       expect(info.tags).toContain("2025");
       expect(info.tags).toContain("2026");
+      await expect(page.locator("#tk footer")).toContainText(
+        "© 2026 SM Warisul A. Rafin",
+      );
       tracker.assertClean();
       await context.close();
     }
@@ -552,6 +555,9 @@ test.describe("pre-launch features (#39)", () => {
       expect(trailData.end, `${label}: W.end`).toBe(54);
       expect(trailData.ends, `${label}: present ends`).toEqual([54, 54, 54]);
       expect(trailData.month, `${label}: s.month`).toBeCloseTo(54.3, 1);
+      await expect(page.locator("#tk footer")).toContainText(
+        "© 2027 SM Warisul A. Rafin",
+      );
       for (let i = 0; i < 4; i++) {
         expect(
           trailData.actualEnds[i],

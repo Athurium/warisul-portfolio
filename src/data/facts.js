@@ -1,6 +1,7 @@
+const NOW = new Date();
 const END_M = Math.max(
   48,
-  (new Date().getFullYear() - 2023) * 12 + new Date().getMonth() + 1,
+  (NOW.getFullYear() - 2023) * 12 + NOW.getMonth() + 1,
 );
 
 globalThis.W = {
@@ -142,5 +143,5 @@ globalThis.W = {
   ],
   mail: "contact@warisul.com",
   status: "https://status.athr.app/",
-  foot: "© 2026 SM Warisul A. Rafin",
+  foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };
