@@ -587,4 +587,122 @@ test.describe("phone size basics", () => {
       await context.close();
     }
   });
+
+  test("grow then shrink keeps last section reachable and story position intact (#65)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const assertReachableAndPos = async (
+      page: import("@playwright/test").Page,
+      expectedPos: number,
+      label: string,
+    ) => {
+      const state = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              s: { pos: number };
+              tops: () => number[];
+              y: (p: number) => number;
+            };
+          }
+        ).HZ;
+        const maxScroll =
+          document.documentElement.scrollHeight - window.innerHeight;
+        return {
+          pos: hz.s.pos,
+          lastY: hz.y(10.95),
+          top11: hz.tops()[11] ?? 0,
+          maxScroll,
+        };
+      });
+      expect(
+        Math.abs(state.pos - expectedPos),
+        `${label}: story position preserved`,
+      ).toBeLessThan(0.08);
+      expect(
+        state.lastY,
+        `${label}: last section reachable (maxScroll=${state.maxScroll})`,
+      ).toBeLessThanOrEqual(state.maxScroll + 2);
+      expect(
+        Math.abs(state.top11 - state.maxScroll),
+        `${label}: tops[11] matches scroll range`,
+      ).toBeLessThanOrEqual(2);
+    };
+
+    const cases = [
+      {
+        label: "narrow touch grow +56 then shrink -56 (svh follows window)",
+        start: { width: 412, height: 783 },
+        touch: true,
+        steps: [
+          { width: 412, height: 839 },
+          { width: 412, height: 783 },
+        ],
+      },
+      {
+        label: "narrow desktop grow +50 then shrink -50",
+        start: { width: 640, height: 783 },
+        touch: false,
+        steps: [
+          { width: 640, height: 833 },
+          { width: 640, height: 783 },
+        ],
+      },
+      {
+        label: "rotation portrait -> landscape -> portrait",
+        start: { width: 412, height: 783 },
+        touch: true,
+        steps: [
+          { width: 783, height: 412 },
+          { width: 412, height: 783 },
+        ],
+      },
+      {
+        label: "on-screen keyboard shrink and restore",
+        start: { width: 412, height: 783 },
+        touch: true,
+        steps: [
+          { width: 412, height: 450 },
+          { width: 412, height: 783 },
+        ],
+      },
+    ];
+
+    for (const c of cases) {
+      const context = await browser.newContext({
+        viewport: c.start,
+        hasTouch: c.touch,
+        isMobile: c.touch,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await goToPos(page, 6.5);
+      for (const s of c.steps) {
+        await page.setViewportSize(s);
+        await page.waitForTimeout(300);
+        await page.evaluate(() => {
+          (window as unknown as { HZ: { draw: (t: number) => void } }).HZ.draw(
+            9000,
+          );
+        });
+        await assertReachableAndPos(
+          page,
+          6.5,
+          `${c.label} -> ${s.width}x${s.height}`,
+        );
+      }
+      // Actually scroll to 10.95 and confirm #talk is reached
+      await goToPos(page, 10.95);
+      const endPos = await page.evaluate(
+        () => (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
+      );
+      expect(endPos, `${c.label}: reached talk`).toBeGreaterThan(10.9);
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
