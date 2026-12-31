@@ -706,10 +706,18 @@ test.describe("layout fixes", () => {
     tracker.assertClean();
     await context.close();
 
-    // Phone address bars shrink and grow the viewport by a little: no jumps.
+    // Phone address bars shrink and grow the viewport while svh stays fixed: no jumps.
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
+    });
+    await phone.addInitScript(() => {
+      const orig = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        const h = (this as HTMLElement).style?.height;
+        if (h === "100svh" || h === "100lvh") return new DOMRect(0, 0, 0, 844);
+        return orig.call(this);
+      };
     });
     const p2 = await phone.newPage();
     const tracker2 = trackErrors(p2);

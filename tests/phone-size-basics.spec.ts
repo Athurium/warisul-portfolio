@@ -328,4 +328,381 @@ test.describe("phone size basics", () => {
       await context.close();
     }
   });
+
+  test("taller lvh than svh covers bottom, places both suns, and aligns taps/labels (#65)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const hash of ["", "#plain"]) {
+      const mode = hash ? "cpu" : "webgl";
+      const context = await browser.newContext({
+        viewport: { width: 412, height: 783 },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
+      await context.addInitScript(() => {
+        const orig = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function (this: Element) {
+          const h = (this as HTMLElement).style?.height;
+          if (h === "100svh") return new DOMRect(0, 0, 0, 783);
+          if (h === "100lvh") return new DOMRect(0, 0, 0, 839);
+          return orig.call(this);
+        };
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto(`/${hash}`);
+      await waitForReady(page, tracker);
+
+      const initial = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: SizeState & {
+              Z: number;
+              G: { W: number; H: number; H0: number; cy: number; f: number };
+            };
+          }
+        ).HZ;
+        const cv = document.querySelector("#sky")?.getBoundingClientRect();
+        return {
+          z: hz.Z,
+          w: hz.G.W,
+          h: hz.G.H,
+          h0: hz.G.H0,
+          cvBottom: cv?.bottom ?? 0,
+        };
+      });
+      expect(initial.h, `${mode}: buffer uses lvh`).toBe(
+        Math.ceil(839 / initial.z),
+      );
+      expect(initial.h0, `${mode}: H0 uses svh`).toBe(
+        Math.ceil(783 / initial.z),
+      );
+      expect(
+        initial.cvBottom,
+        `${mode}: canvas covers lvh`,
+      ).toBeGreaterThanOrEqual(839);
+
+      // Simulate the address bar hiding (innerHeight grows 783 -> 839, svh stays 783)
+      await page.setViewportSize({ width: 412, height: 839 });
+      await page.waitForTimeout(250);
+      const afterGrow = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: SizeState & { G: { H: number; H0: number; cy: number } };
+          }
+        ).HZ;
+        const cv = document.querySelector("#sky")?.getBoundingClientRect();
+        return {
+          h: hz.G.H,
+          h0: hz.G.H0,
+          cy: hz.G.cy,
+          cvBottom: cv?.bottom ?? 0,
+        };
+      });
+      expect(afterGrow.h, `${mode}: no resize when bar hides`).toBe(initial.h);
+      expect(afterGrow.h0, `${mode}: H0 unchanged when bar hides`).toBe(
+        initial.h0,
+      );
+      expect(
+        afterGrow.cvBottom,
+        `${mode}: canvas still covers 839`,
+      ).toBeGreaterThanOrEqual(839);
+
+      // Bottom strip (y = 790..838) must be rendered artwork, not solid #7f93b4
+      const shot = await page.screenshot({
+        clip: { x: 0, y: 790, width: 412, height: 48 },
+      });
+      const strip = await page.evaluate(async (b64) => {
+        const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bmp = await createImageBitmap(
+          new Blob([bin], { type: "image/png" }),
+        );
+        const c = new OffscreenCanvas(bmp.width, bmp.height);
+        const g = c.getContext("2d");
+        if (!g) return { bgRatio: 1, unique: 0 };
+        g.drawImage(bmp, 0, 0);
+        const d = g.getImageData(0, 0, bmp.width, bmp.height).data;
+        let bg = 0;
+        const cols = new Set<number>();
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] === 127 && d[i + 1] === 147 && d[i + 2] === 180) bg++;
+          cols.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+        }
+        return { bgRatio: bg / (bmp.width * bmp.height), unique: cols.size };
+      }, shot.toString("base64"));
+      expect(strip.bgRatio, `${mode}: no html #7f93b4 strip`).toBeLessThan(
+        0.05,
+      );
+      expect(
+        strip.unique,
+        `${mode}: rendered water pixels in strip`,
+      ).toBeGreaterThan(2);
+
+      // Tap on the canvas at the opening hills updates the horizon & hint
+      const tapY = Math.round(afterGrow.cy * initial.z * 0.85);
+      await page.mouse.move(206, tapY);
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.evaluate(() => {
+        (window as unknown as { HZ: { draw: (t: number) => void } }).HZ.draw(
+          9000,
+        );
+      });
+      await expect(page.locator("#hint")).toContainText("Yours.");
+
+      // Labels align with WD.tags * Z at pos = 1.42
+      await goToPos(page, 1.42);
+      const labelCheck = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              Z: number;
+              WD: { tags: Record<string, [number, number] | null> };
+            };
+          }
+        ).HZ;
+        const el = document.querySelector('.tg[data-t="l0"]');
+        const tag = hz.WD.tags.l0;
+        if (!el || !tag) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          top: r.top,
+          expectedY: tag[1] * hz.Z - 12,
+          expectedXMin: 6,
+          expectedXMax: document.documentElement.clientWidth - r.width - 8,
+        };
+      });
+      expect(labelCheck, `${mode}: layer tag present`).not.toBeNull();
+      if (labelCheck) {
+        expect(
+          Math.abs(labelCheck.top - labelCheck.expectedY),
+          `${mode}: tag Y aligns`,
+        ).toBeLessThan(2);
+        expect(
+          labelCheck.left,
+          `${mode}: tag X clamped`,
+        ).toBeGreaterThanOrEqual(labelCheck.expectedXMin - 1);
+        expect(labelCheck.left, `${mode}: tag X clamped`).toBeLessThanOrEqual(
+          labelCheck.expectedXMax + 1,
+        );
+      }
+
+      // Window sun position at pos = 3.6 must use H0, not H
+      await goToPos(page, 3.6);
+      await page.evaluate(() => {
+        (window as unknown as { HZ: { draw: (t: number) => void } }).HZ.draw(
+          9000,
+        );
+      });
+      const winSun = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              s: { win: number[] | null };
+              G: { cy: number; H: number; H0: number };
+            };
+          }
+        ).HZ;
+        // At p = 0.6, mor = S(0.6, 0.62, 0.72) = 0
+        const expected = hz.G.cy / hz.G.H0 + 0.06;
+        return {
+          actual: hz.s.win?.[6] ?? NaN,
+          expected,
+          h: hz.G.H,
+          h0: hz.G.H0,
+        };
+      });
+      expect(winSun.actual, `${mode}: window sun uses H0`).toBeCloseTo(
+        winSun.expected,
+        4,
+      );
+
+      // Map tab tap aligns with projection at pos = 4.8
+      await goToPos(page, 4.8);
+      await page.evaluate(() => {
+        (window as unknown as { HZ: { draw: (t: number) => void } }).HZ.draw(
+          9000,
+        );
+      });
+      const expectedStreets = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              Z: number;
+              G: { e: number[]; f: number; cx: number; cy: number };
+            };
+          }
+        ).HZ;
+        const X = 206 / hz.Z;
+        const Y = 360 / hz.Z;
+        const [ex, ey, ez] = hz.G.e;
+        const d = (hz.G.f * (ey - 0.4)) / Math.max(8, Y - hz.G.cy);
+        const px = ex + ((X - hz.G.cx) * d) / hz.G.f;
+        const pz = ez + d;
+        const n = Math.round(1 + Math.hypot(px, pz - 9) / 3.4);
+        const scr = document.querySelector("#scr");
+        scr?.dispatchEvent(
+          new MouseEvent("click", {
+            clientX: 206,
+            clientY: 360,
+            bubbles: true,
+          }),
+        );
+        return `Delivery is ${n} street${n > 1 ? "s" : ""} away`;
+      });
+      await expect(page.locator("#hr1")).toHaveText(expectedStreets);
+
+      // Final sunrise sun position at pos = 10.6 must use H0, not H
+      await goToPos(page, 10.6);
+      await page.fill("#msg", "Hello horizon test message");
+      await page.click("#send");
+      await page.evaluate(() => {
+        (window as unknown as { HZ: { draw: (t: number) => void } }).HZ.draw(
+          9000,
+        );
+      });
+      const dawnSun = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              s: { sy?: number };
+              G: { cy: number; H: number; H0: number };
+            };
+          }
+        ).HZ;
+        return {
+          actual: hz.s.sy ?? NaN,
+          expected: hz.G.cy / hz.G.H0 - 0.07,
+        };
+      });
+      expect(dawnSun.actual, `${mode}: dawn sun uses H0`).toBeCloseTo(
+        dawnSun.expected,
+        4,
+      );
+
+      tracker.assertClean();
+      await context.close();
+    }
+  });
+
+  test("grow then shrink keeps last section reachable and story position intact (#65)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const assertReachableAndPos = async (
+      page: import("@playwright/test").Page,
+      expectedPos: number,
+      label: string,
+    ) => {
+      const state = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              s: { pos: number };
+              tops: () => number[];
+              y: (p: number) => number;
+            };
+          }
+        ).HZ;
+        const maxScroll =
+          document.documentElement.scrollHeight - window.innerHeight;
+        return {
+          pos: hz.s.pos,
+          lastY: hz.y(10.95),
+          top11: hz.tops()[11] ?? 0,
+          maxScroll,
+        };
+      });
+      expect(
+        Math.abs(state.pos - expectedPos),
+        `${label}: story position preserved`,
+      ).toBeLessThan(0.08);
+      expect(
+        state.lastY,
+        `${label}: last section reachable (maxScroll=${state.maxScroll})`,
+      ).toBeLessThanOrEqual(state.maxScroll + 2);
+      expect(
+        Math.abs(state.top11 - state.maxScroll),
+        `${label}: tops[11] matches scroll range`,
+      ).toBeLessThanOrEqual(2);
+    };
+
+    const cases = [
+      {
+        label: "narrow touch grow +56 then shrink -56 (svh follows window)",
+        start: { width: 412, height: 783 },
+        touch: true,
+        steps: [
+          { width: 412, height: 839 },
+          { width: 412, height: 783 },
+        ],
+      },
+      {
+        label: "narrow desktop grow +50 then shrink -50",
+        start: { width: 640, height: 783 },
+        touch: false,
+        steps: [
+          { width: 640, height: 833 },
+          { width: 640, height: 783 },
+        ],
+      },
+      {
+        label: "rotation portrait -> landscape -> portrait",
+        start: { width: 412, height: 783 },
+        touch: true,
+        steps: [
+          { width: 783, height: 412 },
+          { width: 412, height: 783 },
+        ],
+      },
+      {
+        label: "on-screen keyboard shrink and restore",
+        start: { width: 412, height: 783 },
+        touch: true,
+        steps: [
+          { width: 412, height: 450 },
+          { width: 412, height: 783 },
+        ],
+      },
+    ];
+
+    for (const c of cases) {
+      const context = await browser.newContext({
+        viewport: c.start,
+        hasTouch: c.touch,
+        isMobile: c.touch,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await goToPos(page, 6.5);
+      for (const s of c.steps) {
+        await page.setViewportSize(s);
+        await page.waitForTimeout(300);
+        await page.evaluate(() => {
+          (window as unknown as { HZ: { draw: (t: number) => void } }).HZ.draw(
+            9000,
+          );
+        });
+        await assertReachableAndPos(
+          page,
+          6.5,
+          `${c.label} -> ${s.width}x${s.height}`,
+        );
+      }
+      // Actually scroll to 10.95 and confirm #talk is reached
+      await goToPos(page, 10.95);
+      const endPos = await page.evaluate(
+        () => (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
+      );
+      expect(endPos, `${c.label}: reached talk`).toBeGreaterThan(10.9);
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
