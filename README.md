@@ -1,3 +1,5 @@
+![Warisul's Portfolio v3.0.0 — Horizon](docs/banner.png)
+
 # Warisul's Portfolio
 
 **v3.0.0 · Codename: Horizon**
