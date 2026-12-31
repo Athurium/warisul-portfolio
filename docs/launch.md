@@ -23,7 +23,7 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 
 - [ ] **The owner confirms the confidentiality wording** in [decisions.md](decisions.md). Also ask what "That section is gated" should point to, because this page has no gated section or link to one.
 - [ ] **Show the Quick, Draw! credit.** The current site has "Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0)". The page leaves it out, and the licence asks for it. Add a small line in the drawing part or the footer.
-- [ ] **Remove the old NDA text.** `W.nda.h` and `W.nda.p` in `src/data/facts.js` are no longer shown, but they still say that all client work is under NDA, and anyone can read them in the page's code. Keep `W.nda.a`, which is in use.
+- [x] **Remove the old NDA text.** `W.nda.h` and `W.nda.p` in `src/data/facts.js` are no longer shown, but they still say that all client work is under NDA, and anyone can read them in the page's code. Keep `W.nda.a`, which is in use.
 - [ ] **Decide how messages arrive.** The button copies the message and offers a mail link. Nothing is sent. The current site has a contact form with bot protection, so replacing it as it stands would lose that form.
 - [x] **Head tags.** Built in `src/layouts/Base.astro` from `src/lib/seo.ts`: title, description, canonical address, Open Graph and Twitter tags, icons, `theme-color` and JSON-LD (`Person`, `Orpheus`, `Athurium`, `Job Notified`, `WebSite`) matching the current site.
 - [x] **Words without scripts.** `src/components/Readable.astro` puts the main text into `<main>` from `facts.js`; a `<noscript>` style shows it when scripts are off, and `src/engine/page.js` replaces `<main>` when scripts run.

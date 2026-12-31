@@ -102,10 +102,17 @@ function freePort(): Promise<number> {
 function fetchLocal(port: number, path: string, host: string): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const req = httpRequest(
-      { hostname: "127.0.0.1", port, path, headers: { Host: host } },
+      {
+        hostname: "127.0.0.1",
+        port,
+        path,
+        headers: { Host: host },
+        signal: AbortSignal.timeout(10_000),
+      },
       (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("error", reject);
         res.on("end", () =>
           resolve({
             status: res.statusCode ?? 0,
@@ -155,6 +162,21 @@ async function stopProcess(child: ChildProcess): Promise<void> {
 }
 
 test.describe("Cloudflare Workers configuration", () => {
+  let child: ChildProcess | null = null;
+  let persist: string | null = null;
+
+  test.afterEach(async () => {
+    const proc = child;
+    const dir = persist;
+    child = null;
+    persist = null;
+    try {
+      if (proc) await stopProcess(proc);
+    } finally {
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("wrangler.jsonc serves dist with a 404 page and no warisul.com route", () => {
     const raw = readFileSync(join(ROOT, "wrangler.jsonc"), "utf8");
     const config = parseJsonc(raw) as WranglerConfig;
@@ -199,7 +221,7 @@ test.describe("Cloudflare Workers configuration", () => {
     );
     const port = await freePort();
     const inspectorPort = await freePort();
-    const persist = mkdtempSync(join(tmpdir(), "warisul-wrangler-"));
+    persist = mkdtempSync(join(tmpdir(), "warisul-wrangler-"));
     const logs: string[] = [];
     let spawnError: Error | null = null;
     const bin = join(
@@ -208,7 +230,7 @@ test.describe("Cloudflare Workers configuration", () => {
       ".bin",
       process.platform === "win32" ? "wrangler.cmd" : "wrangler",
     );
-    const child = spawn(
+    const proc = spawn(
       bin,
       [
         "dev",
@@ -237,89 +259,84 @@ test.describe("Cloudflare Workers configuration", () => {
         detached: process.platform !== "win32",
       },
     );
-    child.on("error", (err) => {
+    child = proc;
+    proc.on("error", (err) => {
       spawnError = err;
       logs.push(err.message);
     });
-    child.stdout?.on("data", (chunk: Buffer) => logs.push(chunk.toString()));
-    child.stderr?.on("data", (chunk: Buffer) => logs.push(chunk.toString()));
+    proc.stdout?.on("data", (chunk: Buffer) => logs.push(chunk.toString()));
+    proc.stderr?.on("data", (chunk: Buffer) => logs.push(chunk.toString()));
 
-    try {
-      let ready = false;
-      const deadline = Date.now() + 30_000;
-      while (!ready && Date.now() < deadline) {
-        if (spawnError) throw spawnError;
-        if (child.exitCode !== null) {
-          throw new Error(`wrangler dev exited early:\n${logs.join("")}`);
-        }
-        try {
-          ready =
-            (await fetchLocal(port, "/robots.txt", "127.0.0.1")).status === 200;
-        } catch {
-          ready = false;
-        }
-        if (!ready) {
-          await new Promise((resolve) => {
-            setTimeout(resolve, 250);
-          });
-        }
+    let ready = false;
+    const deadline = Date.now() + 30_000;
+    while (!ready && Date.now() < deadline) {
+      if (spawnError) throw spawnError;
+      if (proc.exitCode !== null) {
+        throw new Error(`wrangler dev exited early:\n${logs.join("")}`);
       }
-      expect(
-        ready,
-        `wrangler dev did not become ready:\n${logs.join("")}`,
-      ).toBe(true);
-
-      const rootWorker = await fetchLocal(port, "/", WORKER_HOST);
-      expect(rootWorker.status).toBe(200);
-      expect(rootWorker.headers["content-type"]).toContain("text/html");
-      expect(rootWorker.headers["x-robots-tag"]).toBe("noindex, nofollow");
-      expect(rootWorker.body).toContain(
-        "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
-      );
-
-      const missingWorker = await fetchLocal(port, "/a/b/c", WORKER_HOST);
-      expect(missingWorker.status).toBe(404);
-      expect(missingWorker.headers["x-robots-tag"]).toBe("noindex, nofollow");
-      expect(missingWorker.body).toContain(
-        "<title>Page not found, SM Warisul A. Rafin</title>",
-      );
-
-      const rootSite = await fetchLocal(port, "/", SITE_HOST);
-      expect(rootSite.status).toBe(200);
-      expect(rootSite.headers["x-robots-tag"]).toBeUndefined();
-      expect(rootSite.body).toContain("SM Warisul Alam Rafin");
-
-      const missingSite = await fetchLocal(port, "/a/b/c", SITE_HOST);
-      expect(missingSite.status).toBe(404);
-      expect(missingSite.headers["x-robots-tag"]).toBeUndefined();
-      expect(missingSite.body).toContain(
-        "<title>Page not found, SM Warisul A. Rafin</title>",
-      );
-
-      const font = await fetchLocal(
-        port,
-        "/fonts/InstrumentSerif-Regular.woff2",
-        SITE_HOST,
-      );
-      expect(font.status).toBe(200);
-      expect(font.headers["content-type"]).toContain("woff2");
-      expect(font.headers["cache-control"]).toBe("public, max-age=2592000");
-
-      const model = await fetchLocal(port, "/qd_model.js", SITE_HOST);
-      expect(model.status).toBe(200);
-      expect(model.headers["cache-control"]).toBe("public, max-age=604800");
-
-      const icon = await fetchLocal(port, "/favicon.ico", SITE_HOST);
-      expect(icon.status).toBe(200);
-      expect(icon.headers["cache-control"]).toBe("public, max-age=86400");
-
-      for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt"]) {
-        const res = await fetchLocal(port, path, SITE_HOST);
-        expect(res.status, path).toBe(200);
+      try {
+        ready =
+          (await fetchLocal(port, "/robots.txt", "127.0.0.1")).status === 200;
+      } catch {
+        ready = false;
       }
-    } finally {
-      await stopProcess(child);
-      rmSync(persist, { recursive: true, force: true });
+      if (!ready) {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 250);
+        });
+      }
+    }
+    expect(ready, `wrangler dev did not become ready:\n${logs.join("")}`).toBe(
+      true,
+    );
+
+    const rootWorker = await fetchLocal(port, "/", WORKER_HOST);
+    expect(rootWorker.status).toBe(200);
+    expect(rootWorker.headers["content-type"]).toContain("text/html");
+    expect(rootWorker.headers["x-robots-tag"]).toBe("noindex, nofollow");
+    expect(rootWorker.body).toContain(
+      "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
+    );
+
+    const missingWorker = await fetchLocal(port, "/a/b/c", WORKER_HOST);
+    expect(missingWorker.status).toBe(404);
+    expect(missingWorker.headers["x-robots-tag"]).toBe("noindex, nofollow");
+    expect(missingWorker.body).toContain(
+      "<title>Page not found, SM Warisul A. Rafin</title>",
+    );
+
+    const rootSite = await fetchLocal(port, "/", SITE_HOST);
+    expect(rootSite.status).toBe(200);
+    expect(rootSite.headers["x-robots-tag"]).toBeUndefined();
+    expect(rootSite.body).toContain("SM Warisul Alam Rafin");
+
+    const missingSite = await fetchLocal(port, "/a/b/c", SITE_HOST);
+    expect(missingSite.status).toBe(404);
+    expect(missingSite.headers["x-robots-tag"]).toBeUndefined();
+    expect(missingSite.body).toContain(
+      "<title>Page not found, SM Warisul A. Rafin</title>",
+    );
+
+    const font = await fetchLocal(
+      port,
+      "/fonts/InstrumentSerif-Regular.woff2",
+      SITE_HOST,
+    );
+    expect(font.status).toBe(200);
+    expect(font.headers["content-type"]).toContain("woff2");
+    expect(font.headers["cache-control"]).toBe("public, max-age=2592000");
+
+    const model = await fetchLocal(port, "/qd_model.js", SITE_HOST);
+    expect(model.status).toBe(200);
+    expect(model.headers["cache-control"]).toBe("public, max-age=604800");
+
+    const icon = await fetchLocal(port, "/favicon.ico", SITE_HOST);
+    expect(icon.status).toBe(200);
+    expect(icon.headers["cache-control"]).toBe("public, max-age=86400");
+
+    for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt"]) {
+      const res = await fetchLocal(port, path, SITE_HOST);
+      expect(res.status, path).toBe(200);
     }
   });
 });

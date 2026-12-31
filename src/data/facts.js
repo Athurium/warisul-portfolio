@@ -103,8 +103,6 @@ globalThis.W = {
     },
   ],
   nda: {
-    h: "Client work stays under NDA.",
-    p: "Both my professional and freelance engagements are covered by NDAs and confidentiality agreements, so project details, client information and technical implementations are not published here.",
     a: "Ask what I can share",
   },
   shop: {
