@@ -450,7 +450,9 @@ test.describe("phone size basics", () => {
           9000,
         );
       });
-      await expect(page.locator("#hint")).toContainText("Yours.");
+      await expect(page.locator("#hint")).toContainText(
+        "You shaped the hills. They'll be back.",
+      );
 
       // Labels align with WD.tags * Z at pos = 1.42
       await goToPos(page, 1.42);

@@ -163,4 +163,67 @@ test.describe("opening and AI sun fixes", () => {
       await context.close();
     }
   });
+
+  test("hills messages use the approved wording and fit on one line at 320 px (#100)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 568 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await page.evaluate(() => document.fonts?.ready);
+    await page.waitForTimeout(100);
+
+    const hintInfo = () =>
+      page.evaluate(() => {
+        const hint = document.querySelector<HTMLElement>("#hint");
+        if (!hint) return null;
+        const range = document.createRange();
+        range.selectNodeContents(hint);
+        const rects = [...range.getClientRects()].filter(
+          (r) => r.width > 1 && r.height > 1,
+        );
+        const rect = hint.getBoundingClientRect();
+        return {
+          text: hint.textContent,
+          lines: new Set(rects.map((r) => Math.round(r.top))).size,
+          rectCount: rects.length,
+          left: rect.left,
+          right: rect.right,
+        };
+      });
+
+    await expect(page.locator("#hint")).toHaveText(
+      "Drag the hills to shape them.",
+    );
+    const before = await hintInfo();
+    expect(before?.lines, "before drag: one line at 320 px").toBe(1);
+    expect(before?.rectCount, "before drag: one rect").toBe(1);
+    expect(before?.left, "before drag: left edge").toBeGreaterThanOrEqual(0);
+    expect(before?.right, "before drag: right edge").toBeLessThanOrEqual(320);
+
+    await page.mouse.move(80, 312);
+    await page.mouse.down();
+    await page.mouse.move(224, 199, { steps: 3 });
+    await page.mouse.up();
+
+    await expect(page.locator("#hint")).toHaveText(
+      "You shaped the hills. They'll be back.",
+    );
+    const after = await hintInfo();
+    expect(after?.lines, "after drag: one line at 320 px").toBe(1);
+    expect(after?.rectCount, "after drag: one rect").toBe(1);
+    expect(after?.left, "after drag: left edge").toBeGreaterThanOrEqual(0);
+    expect(after?.right, "after drag: right edge").toBeLessThanOrEqual(320);
+
+    tracker.assertClean();
+    await context.close();
+  });
 });
