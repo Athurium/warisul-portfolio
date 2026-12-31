@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "warisul-portfolio",
-  "compatibility_date": "2026-12-17",
+  "compatibility_date": "2026-12-31",
   // Preview worker only: warisul.com stays on Cloudflare Pages until launch.
   "workers_dev": true,
   "preview_urls": true,

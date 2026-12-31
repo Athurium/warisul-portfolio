@@ -38,7 +38,7 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/404/world.js` | 404 page scene: hours, ground, things, five places, searchers, unrolling, flock |
 | `src/404/engine.js` | 404 page drawing: an extended, separate copy of `src/engine/engine.js` |
 | `tests/` | Playwright browser tests against `dist/`, including `not-found.spec.ts` for the 404 page, `seo-and-fonts.spec.ts` for readable HTML, metadata and fonts, and `cloudflare.spec.ts` for the Worker config and `workers.dev` noindex |
-| `scripts/` | Non-browser engine checks (`cost.js`, `smooth.js`, `qr.js`) |
+| `scripts/` | Non-browser engine checks (`cost.js`, `smooth.js`, `qr.js`) and the shared engine loader (`load.js`) |
 
 The code is written tightly, with short names and long lines, and with plain comments above each idea. The engine files have no imports: every file adds to `window.ENG`, `window.WORLD` or `window.W`. Order matters and is set in `src/pages/index.astro`: facts, kit, portrait, engine, many, gl, isles, span, world, page.
 
