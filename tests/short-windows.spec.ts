@@ -188,4 +188,53 @@ test.describe("short windows", () => {
       await context.close();
     }
   });
+
+  test("homelab: all ten buttons fit short windows", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height] of [
+      [1280, 560],
+      [1366, 501],
+      [1366, 520],
+      [1366, 560],
+      [1920, 560],
+    ]) {
+      const { context, page, tracker } = await openAt(browser, width, height);
+      const label = `${width}x${height}`;
+      await goToPos(page, 9.7);
+      await page.waitForTimeout(120);
+      const buttons = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] .pk'),
+        ].map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            t: (el.textContent ?? "").trim(),
+            x: r.x,
+            y: r.y,
+            right: r.right,
+            bottom: r.bottom,
+          };
+        }),
+      );
+      expect(buttons, `${label}: homelab buttons`).toHaveLength(10);
+      for (const b of buttons) {
+        expect(b.y, `${label}: "${b.t}" starts in view`).toBeGreaterThanOrEqual(
+          0,
+        );
+        expect(b.bottom, `${label}: "${b.t}" fits in view`).toBeLessThanOrEqual(
+          height,
+        );
+        expect(b.x, `${label}: "${b.t}" starts in view`).toBeGreaterThanOrEqual(
+          0,
+        );
+        expect(b.right, `${label}: "${b.t}" fits in view`).toBeLessThanOrEqual(
+          width,
+        );
+      }
+      tracker.assertClean();
+      await context.close();
+    }
+  });
 });
