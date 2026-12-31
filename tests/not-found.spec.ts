@@ -186,7 +186,7 @@ test.describe("404 page (the little world)", () => {
     await expect(nav.nth(2)).toHaveText("The homelab");
     await expect(nav.nth(2)).toHaveAttribute(
       "href",
-      "https://mylab.warisul.com",
+      "https://homelab.athurium.com",
     );
 
     await assertNoHorizontalOverflow(page);
@@ -559,7 +559,7 @@ test.describe("404 page (the little world)", () => {
       page.locator('#low nav a[href="https://projects.warisul.com/"]'),
     ).toBeVisible();
     await expect(
-      page.locator('#low nav a[href="https://mylab.warisul.com"]'),
+      page.locator('#low nav a[href="https://homelab.athurium.com"]'),
     ).toBeVisible();
 
     const [navResponse] = await Promise.all([

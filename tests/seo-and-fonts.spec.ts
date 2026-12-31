@@ -327,8 +327,8 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     ).toHaveText("projects.warisul.com");
     await expect(page.locator("#shelf")).toContainText("The homelab");
     await expect(
-      page.locator('#shelf a[href="https://mylab.warisul.com"]'),
-    ).toHaveText("mylab.warisul.com");
+      page.locator('#shelf a[href="https://homelab.athurium.com"]'),
+    ).toHaveText("homelab.athurium.com");
     await expect(page.locator("#shelf")).toContainText(
       "Proxmox, Docker, Pangolin",
     );

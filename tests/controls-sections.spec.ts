@@ -243,6 +243,12 @@ test.describe("section controls", () => {
       "aria-pressed",
       "true",
     );
+    const labLink = page.locator('#shelf .door[data-d="1"] a.en');
+    await expect(labLink).toHaveAttribute(
+      "href",
+      "https://homelab.athurium.com",
+    );
+    await expect(labLink).toContainText("homelab.athurium.com");
 
     // Redacted strips
     await goToPos(page, 8.45);

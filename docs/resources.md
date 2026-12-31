@@ -24,7 +24,7 @@ There are no libraries, trackers or stock pictures. The page makes no outside re
 | Link | Where |
 |---|---|
 | <https://projects.warisul.com/> | Workshop, In short |
-| <https://mylab.warisul.com> | Homelab, In short |
+| <https://homelab.athurium.com> | Homelab, In short |
 | <https://orpheusit.com>, <https://athurium.com> | Hero, jobs, In short |
 | <https://github.com/wari-sul>, <https://www.linkedin.com/in/warisul-rafin>, <https://blog.warisul.com> | About, In short |
 | <https://status.athr.app/> | Footer |

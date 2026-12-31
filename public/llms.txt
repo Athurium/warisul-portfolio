@@ -22,7 +22,7 @@ warisul.com is a single scrolling page. Its sections are listed below as anchors
 
 - [Workshop](https://projects.warisul.com/): all of his projects — shipped, beta, alpha and unfinished — including Athurium products.
 - [GitHub](https://github.com/wari-sul): open-source repositories, e.g. [qwen-flash-next-arc-b580](https://github.com/wari-sul/qwen-flash-next-arc-b580) (an 84 GB mixture-of-experts Qwen model on a single 12 GB Intel Arc B580, benchmarked on 103 coding tasks).
-- [Homelab](https://mylab.warisul.com): self-hosted on Proxmox, LXC and Docker Compose.
+- [Homelab](https://homelab.athurium.com): self-hosted on Proxmox, LXC and Docker Compose.
 - Stack: Linux, Proxmox, Docker, Pangolin, Coolify, Ollama, Qwen fine-tuning with Unsloth, Next.js, React, TypeScript, Python, Cloudflare Workers, KV, D1, Vectorize.
 
 ## Contact
