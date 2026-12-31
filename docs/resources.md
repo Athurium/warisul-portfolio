@@ -7,7 +7,7 @@
 | Words, facts, portrait | The owner's current site | The owner's |
 | Icons (`favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`) | The owner's current site | The owner's |
 | Share image (`og.png`) | Created for this version (Horizon) | The owner's |
-| Drawing network (`qd_infer.js`, `qd_model.js`) | The owner's current site. Trained on Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) data | Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **The credit must be visible, and the page doesn't show it yet.** See [launch.md](launch.md) |
+| Drawing network (`qd_infer.js`, `qd_model.js`) | The owner's current site. Trained on Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) data | Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit shown behind the `?` toggle in the drawing section and in the no-JS fallback |
 | [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [Inter](https://fonts.google.com/specimen/Inter), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Self-hosted Latin `.woff2` files in `public/fonts/`, declared in `src/styles/fonts.css`. Files came from the current site's `scripts/og/fonts/` and Google Fonts | SIL Open Font Licence 1.1 |
 | All other code, shapes and pictures | Written for this page | The owner's |
 
@@ -26,9 +26,10 @@ There are no libraries, trackers or stock pictures. The page makes no outside re
 |---|---|
 | <https://projects.warisul.com/> | Workshop, In short |
 | <https://homelab.athurium.com> | Homelab, In short |
-| <https://orpheusit.com>, <https://athurium.com> | Hero, jobs, In short |
+| <https://orpheuslimited.com> | Hero, jobs, In short |
+| <https://athurium.com> | Jobs |
 | <https://github.com/wari-sul>, <https://www.linkedin.com/in/warisul-rafin>, <https://blog.warisul.com> | About, In short |
-| <https://status.athr.app/> | Footer |
+| <https://status.warisul.com> | Footer |
 | contact@warisul.com | Message, footer, In short |
 
 ## Placeholders and made-up things

@@ -8,10 +8,6 @@ coverage/
 test-results/
 playwright-report/
 
-# Next.js
-.next/
-out/
-
 # Production
 build/
 dist/
@@ -32,9 +28,6 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
-
-# Vercel
-.vercel
 
 # TypeScript
 *.tsbuildinfo

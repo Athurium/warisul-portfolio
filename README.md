@@ -65,8 +65,8 @@ src/
   styles/                page.css, 404.css, fonts.css, readable.css
   assets/                portrait (me.webp)
 public/                  copied as is: fonts/, icons, og.png, ppic.png, llms.txt, _headers, drawing model
-tests/                   browser tests (not-found.spec.ts, seo-and-fonts.spec.ts) and the QR code check
-scripts/                 speed, smoothness and QR checks
+tests/                   browser tests (11 Playwright specs and shared helpers)
+scripts/                 speed, smoothness and QR checks, with load.js as the shared engine loader
 docs/                    decisions, scenes, code notes, launch list
 astro.config.mjs  wrangler.jsonc  tsconfig.json  biome.json  playwright.config.ts
 package.json  .node-version  .gitignore  AGENTS.md  README.md  CHANGELOG.md
