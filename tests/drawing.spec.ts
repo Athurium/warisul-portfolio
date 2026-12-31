@@ -275,6 +275,60 @@ test.describe("drawing game", () => {
       } else {
         expect(drawRect.sb).toEqual([0.6, 0.24, 0.24, 1]);
       }
+
+      // Check actual projected particles (catches WD.dry/flock teleporting onto text/buttons)
+      const hitCounts = await page.evaluate(async () => {
+        const sels = ["#gm", "#clr", "#nw", "#drw"];
+        const rects = sels
+          .map((s) => {
+            const el = document.querySelector(s);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0
+              ? { s, l: r.left, t: r.top, r: r.right, b: r.bottom }
+              : null;
+          })
+          .filter(Boolean) as Array<{
+          s: string;
+          l: number;
+          t: number;
+          r: number;
+          b: number;
+        }>;
+        const w = window as unknown as {
+          HZ: {
+            Z: number;
+            draw: (t: number) => void;
+            G: {
+              nb: number;
+              B: Float32Array;
+              at: (x: number, y: number, z: number) => number[] | null;
+            };
+          };
+        };
+        const hits: Record<string, number> = {};
+        for (let f = 0; f < 6; f++) {
+          await new Promise((r) => requestAnimationFrame(r));
+          w.HZ.draw(performance.now());
+          const { G, Z } = w.HZ;
+          for (let i = 0; i < G.nb; i++) {
+            const o = i * 12;
+            // Skip ambient background stars (fixed at z=70 in F.stars)
+            if (Math.abs(G.B[o + 2] - 70) < 0.05) continue;
+            const pt = G.at(G.B[o], G.B[o + 1], G.B[o + 2]);
+            if (!pt) continue;
+            const x = pt[0] * Z;
+            const y = pt[1] * Z;
+            for (const r of rects) {
+              if (x >= r.l && x <= r.r && y >= r.t && y <= r.b) {
+                hits[r.s] = (hits[r.s] ?? 0) + 1;
+              }
+            }
+          }
+        }
+        return hits;
+      });
+      expect(hitCounts, `rendered particles hit UI at pos ${pos}`).toEqual({});
     }
 
     // Check talk scene at 10.95
@@ -313,6 +367,151 @@ test.describe("drawing game", () => {
       .toBeNull();
     await goToPos(page, 10.95);
     expect(await getDrawRect()).toBeNull();
+
+    tracker.assertClean();
+  });
+
+  test("keeps the sky drawing clear after Copy my message and Keep this sunrise", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "phone", "phone viewport test");
+
+    const tracker = trackErrors(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const overlaps = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) =>
+      a.left < b.right &&
+      a.right > b.left &&
+      a.top < b.bottom &&
+      a.bottom > b.top;
+
+    for (const [w, h] of [
+      [320, 568],
+      [390, 844],
+      [412, 783],
+      [667, 375],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await goToPos(page, 5.4);
+
+      const box = await page.locator("#pad").boundingBox();
+      expect(box).not.toBeNull();
+      if (!box) return;
+
+      // Worst-case full-pad drawing
+      for (let k = 0; k < 6; k++) {
+        const x = box.x + 8 + ((box.width - 16) * k) / 5;
+        await page.mouse.move(x, box.y + 4);
+        await page.mouse.down();
+        await page.mouse.move(x, box.y + box.height - 4, { steps: 5 });
+        await page.mouse.up();
+      }
+
+      await goToPos(page, 10.95);
+
+      const checkTalkClear = async (label: string) => {
+        const drawRect = await page.evaluate(() => {
+          const w = window as unknown as {
+            HZ: {
+              s: {
+                sk: unknown;
+                skBox: [number, number, number, number] | null;
+                skA: [number, number] | null;
+              };
+            };
+          };
+          const sb = w.HZ.s.skBox;
+          const a = w.HZ.s.skA ?? [1, 1];
+          if (!w.HZ.s.sk || !sb || sb[3] <= 0) return null;
+          const hw = (sb[2] * innerHeight * a[0]) / 2;
+          const hh = (sb[2] * innerHeight * a[1]) / 2;
+          const cx = sb[0] * innerWidth;
+          const cy = sb[1] * innerHeight;
+          return {
+            left: cx - hw,
+            top: cy - hh,
+            right: cx + hw,
+            bottom: cy + hh,
+          };
+        });
+        if (!drawRect) return; // faded out because no free sky
+
+        const rects = await page.evaluate(() => {
+          const out: Array<{
+            name: string;
+            left: number;
+            top: number;
+            right: number;
+            bottom: number;
+          }> = [];
+          for (const sel of [
+            "#note",
+            "#send",
+            "#pic",
+            "#again",
+            "#tk footer",
+          ]) {
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+              out.push({
+                name: sel,
+                left: r.left,
+                top: r.top,
+                right: r.right,
+                bottom: r.bottom,
+              });
+            }
+          }
+          const h2 = document.querySelector("#tk h2");
+          if (h2) {
+            const rg = document.createRange();
+            rg.selectNodeContents(h2);
+            const r = rg.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+              out.push({
+                name: "#tk h2 text",
+                left: r.left,
+                top: r.top,
+                right: r.right,
+                bottom: r.bottom,
+              });
+            }
+          }
+          return out;
+        });
+
+        for (const r of rects) {
+          expect(
+            overlaps(drawRect, r),
+            `${w}x${h} ${label}: drawing overlaps ${r.name}`,
+          ).toBe(false);
+        }
+      };
+
+      // State 1: after click, before #keep appears (#note wraps to 2 lines, pushing #send down)
+      await page.evaluate(() => {
+        const note = document.querySelector("#note");
+        if (note) {
+          note.innerHTML =
+            'Your message is copied. Send it to <a href="mailto:contact@warisul.com">contact@warisul.com</a>.';
+        }
+      });
+      await page.waitForTimeout(80);
+      await checkTalkClear("note-wrapped-before-keep");
+
+      // State 2: click #send so #keep.on appears immediately under reduced motion
+      await page.locator("#send").click();
+      await expect(page.locator("#keep")).toHaveClass(/on/);
+      await page.waitForTimeout(80);
+      await checkTalkClear("with-keep");
+    }
 
     tracker.assertClean();
   });
