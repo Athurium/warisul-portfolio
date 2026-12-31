@@ -22,12 +22,12 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 ## Must be done before launch
 
 - [ ] **The owner confirms the confidentiality wording** in [decisions.md](decisions.md). Also ask what "That section is gated" should point to, because this page has no gated section or link to one.
-- [ ] **Show the Quick, Draw! credit.** The current site has "Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0)". The page leaves it out, and the licence asks for it. Add a small line in the drawing part or the footer.
-- [x] **Remove the old NDA text.** `W.nda.h` and `W.nda.p` in `src/data/facts.js` are no longer shown, but they still say that all client work is under NDA, and anyone can read them in the page's code. Keep `W.nda.a`, which is in use.
+- [x] **Show the Quick, Draw! credit.** Added a `?` toggle button (`#gmi` / `#gmt`) inside `#gm` in `src/engine/page.js` showing `Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0).`, and plain text inside `#game` in `src/components/Readable.astro`.
+- [x] **Remove the old NDA text.** Removed `W.nda.h` and `W.nda.p` from `src/data/facts.js` (they were no longer shown, yet still claimed all client work was under NDA in the page source); kept `W.nda.a`, which is in use.
 - [ ] **Decide how messages arrive.** The button copies the message and offers a mail link. Nothing is sent. The current site has a contact form with bot protection, so replacing it as it stands would lose that form.
 - [x] **Head tags.** Built in `src/layouts/Base.astro` from `src/lib/seo.ts`: title, description, canonical address, Open Graph and Twitter tags, icons, `theme-color` and JSON-LD (`Person`, `Orpheus`, `Athurium`, `Job Notified`, `WebSite`) matching the current site.
 - [x] **Words without scripts.** `src/components/Readable.astro` puts the main text into `<main>` from `facts.js`; a `<noscript>` style shows it when scripts are off, and `src/engine/page.js` replaces `<main>` when scripts run.
-- [ ] **Look at job dates.** They run to December 2026. "Present" stops at month 48, so the star trails need a new end date in 2027.
+- [x] **Look at job dates.** Replaced the hardcoded month `48` cap with a dynamic `new Date()` calculation (`>= 48`) in `src/data/facts.js`, `src/engine/world.js`, and `src/engine/page.js`, scaling the star-trail arc span and emitting `2027+` year ticks dynamically.
 - [x] **Serve the 404 page with status 404.** `wrangler.jsonc` sets `not_found_handling: "404-page"`; checked locally with `wrangler dev`, where `/a/b/c` returns status 404 with the 404 page and no redirect. Check again on the first Cloudflare deploy.
 - [x] **Keep the `workers.dev` preview out of search results.** `public/_headers` sends `X-Robots-Tag: noindex, nofollow` for `workers.dev` hosts only, leaving `warisul.com` untouched. Check the header on the first Cloudflare deploy.
 
@@ -35,7 +35,7 @@ For comparison, an earlier build ran at 60 pictures a second in a cloud browser 
 
 - [x] Host the three fonts with the site, so visitors make no request to Google. They live in `public/fonts/` with rules in `src/styles/fonts.css`.
 - [x] Carry over `llms.txt`, `robots.txt` and the sitemap (`src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `public/llms.txt`).
-- [ ] Redirect the old section links (`#software`, `#contact` and so on).
+- [x] Redirect the old section links (`#hero`, `#software`, `#websites`, `#how-it-works`, `#about-nda`, `#contact`) via `history.replaceState` and scroll in `src/engine/page.js`, with no-JS anchor targets in `src/components/Readable.astro`.
 - [x] Give `qd_model.js` (about 400 KB, loaded only when someone draws) a week-long cache in `public/_headers`.
 - [ ] Shorten the source with a minifier, if size matters. The page is about 240 KB before compression.
 

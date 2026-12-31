@@ -20,6 +20,7 @@ const {
 
 <article class="readable">
   <section id="hello" class="readable-intro">
+    <span id="hero" aria-hidden="true"></span>
     <p class="readable-note">
       This is the readable version of the page. Turn on JavaScript to load the
       interactive horizon.
@@ -34,6 +35,7 @@ const {
   </section>
 
   <section id="soft">
+    <span id="software" aria-hidden="true"></span>
     <h2>What I build</h2>
     <h3>{soft.h}</h3>
     <p>Layers: {soft.layers.join(", ")}.</p>
@@ -61,6 +63,7 @@ const {
   </section>
 
   <section id="web">
+    <span id="websites" aria-hidden="true"></span>
     <h3>{web.h}</h3>
     <p>{web.p}</p>
   </section>
@@ -73,9 +76,13 @@ const {
   <section id="game">
     <h3>{game.h}</h3>
     <p>{game.p}</p>
+    <p class="readable-credit">
+      Trained on the “Quick, Draw!” dataset by Google (CC BY 4.0).
+    </p>
   </section>
 
   <section id="how">
+    <span id="how-it-works" aria-hidden="true"></span>
     <h2>How it works</h2>
     <ol>
       {how.map(([title, text]) => (
@@ -107,6 +114,7 @@ const {
         </li>
       ))}
     </ul>
+    <span id="about-nda" aria-hidden="true"></span>
     <p><a href="#talk">{facts.nda.a}</a></p>
   </section>
 
@@ -121,6 +129,7 @@ const {
   </section>
 
   <section id="talk">
+    <span id="contact" aria-hidden="true"></span>
     <h2>Contact</h2>
     <p>Email: <a href={`mailto:${mail}`}>{mail}</a></p>
     <ul>

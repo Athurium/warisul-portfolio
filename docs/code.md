@@ -78,7 +78,7 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 | To change | Go to |
 |---|---|
 | Name, jobs, links, most texts | `W` in `src/data/facts.js` |
-| Job arcs in the sky | `JB` in `src/engine/world.js`, in months since January 2023, and `lerp(10,48.3,…)` in both `src/engine/page.js` and `src/engine/world.js` for "today" |
+| Job arcs in the sky | `W.end` in `src/data/facts.js` (dynamic end month from Jan 2023 = 0, `>= 48`), `JB` in `src/engine/world.js`, and `s.month` in `src/engine/page.js` and `src/engine/world.js` |
 | Confidentiality lines | `const NDA` in `src/engine/page.js` |
 | Services in the homelab | `W.lab.tools` in `src/data/facts.js`, and the rack in `src/engine/isles.js` |
 | Stops of "See all" | `const MAP` in `src/engine/page.js` |

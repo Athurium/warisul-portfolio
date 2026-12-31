@@ -1,3 +1,9 @@
+const NOW = new Date();
+const END_M = Math.max(
+  48,
+  (NOW.getFullYear() - 2023) * 12 + NOW.getMonth() + 1,
+);
+
 globalThis.W = {
   name: "SM Warisul Alam Rafin",
   short: "SM Warisul A. Rafin",
@@ -59,13 +65,14 @@ globalThis.W = {
     bio: "I started on servers, then DevOps, then full-stack, and now I design AI systems. I still do all of it, because one is never enough. A small rack at home runs my own services; most ideas get tested there before anyone else sees them.",
   },
   /* months count from Jan 2023 = 0 */
+  end: END_M,
   jobs: [
     {
       org: "Orpheus",
       url: "https://orpheusit.com",
       kind: "a software & AI studio",
       roles: [
-        ["Chief Vision Officer", "Nov 2026", "present", 46, 48],
+        ["Chief Vision Officer", "Nov 2026", "present", 46, END_M],
         ["Director of the SaaS Department", "Sep 2026", "Nov 2026", 44, 46],
         ["Senior Backend Developer", "Jun 2026", "Sep 2026", 41, 44],
       ],
@@ -75,7 +82,7 @@ globalThis.W = {
       org: "Athurium",
       url: "https://athurium.com",
       kind: "a product lab",
-      roles: [["Founder", "Jul 2025", "present", 30, 48]],
+      roles: [["Founder", "Jul 2025", "present", 30, END_M]],
       text: "My own product lab: software products, open source, datasets, LLM experiments, model training and fine-tuning.",
     },
     {
@@ -96,7 +103,7 @@ globalThis.W = {
           "Nov 2023",
           "present",
           10,
-          48,
+          END_M,
         ],
       ],
       text: "",
@@ -136,5 +143,5 @@ globalThis.W = {
   ],
   mail: "contact@warisul.com",
   status: "https://status.athr.app/",
-  foot: "© 2026 SM Warisul A. Rafin",
+  foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };
