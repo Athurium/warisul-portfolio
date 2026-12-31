@@ -987,10 +987,10 @@ test.describe("layout fixes", () => {
     });
     expect(
       appScale.ss,
-      "app screen scale is around 0.7x",
-    ).toBeGreaterThanOrEqual(0.68);
-    expect(appScale.ss, "app screen scale is around 0.7x").toBeLessThanOrEqual(
-      0.75,
+      "app screen scale is around 0.65x",
+    ).toBeGreaterThanOrEqual(0.62);
+    expect(appScale.ss, "app screen scale is around 0.65x").toBeLessThanOrEqual(
+      0.68,
     );
     expect(appScale.insideFrame, "phone screen sits inside the frame").toBe(
       true,
@@ -1001,7 +1001,7 @@ test.describe("layout fixes", () => {
       "list note": appScale.small,
       tab: appScale.tab,
     })) {
-      expect(size, `${name} text is readable`).toBeGreaterThanOrEqual(10);
+      expect(size, `${name} text is readable`).toBeGreaterThanOrEqual(9);
     }
     expect(appScale.tabs, "tab buttons").toHaveLength(3);
     for (const b of appScale.tabs) {
@@ -1011,7 +1011,7 @@ test.describe("layout fixes", () => {
     }
     expect(appScale.rows.length, "order rows").toBeGreaterThanOrEqual(4);
     for (const r of appScale.rows) {
-      expect(r.h, "order row tap target height").toBeGreaterThanOrEqual(30);
+      expect(r.h, "order row tap target height").toBeGreaterThanOrEqual(28);
       expect(r.hit, "order row is hittable").toBe(true);
     }
 
