@@ -20,7 +20,7 @@ test.describe("top controls and dialogs", () => {
 
     // Hills: drag sky canvas
     await expect(page.locator("#hint")).toHaveText(
-      "This horizon is yours. Drag the hills.",
+      "Drag the hills to shape them.",
     );
     const initialPath = await page.locator("#dial path").getAttribute("d");
     const vp = page.viewportSize();
@@ -31,7 +31,7 @@ test.describe("top controls and dialogs", () => {
     await page.mouse.move(vp.width * 0.7, vp.height * 0.35, { steps: 3 });
     await page.mouse.up();
     await expect(page.locator("#hint")).toHaveText(
-      "Yours. It comes along from here.",
+      "You shaped the hills. They'll be back.",
     );
     const newPath = await page.locator("#dial path").getAttribute("d");
     expect(newPath).not.toBe(initialPath);
