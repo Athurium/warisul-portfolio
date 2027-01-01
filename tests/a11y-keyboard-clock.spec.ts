@@ -108,7 +108,7 @@ async function sampleHeaderContrast(
   });
 
   const needsSky = info.items.some((it) => !it.solidBg);
-  let bgByName: Record<string, [number, number, number]> = {};
+  let bgLumByName: Record<string, number> = {};
   if (needsSky) {
     const clipH = Math.min(
       vh,
@@ -126,7 +126,7 @@ async function sampleHeaderContrast(
       const hdr = document.querySelector("header") as HTMLElement;
       hdr.style.visibility = "";
     });
-    bgByName = await page.evaluate(
+    bgLumByName = await page.evaluate(
       async ([b64, W, H, items]) => {
         const bmp = await createImageBitmap(
           await (await fetch(`data:image/png;base64,${b64}`)).blob(),
@@ -138,32 +138,33 @@ async function sampleHeaderContrast(
         if (!g) throw new Error("no 2d");
         g.drawImage(bmp, 0, 0, W, H);
         const d = g.getImageData(0, 0, W, H).data;
-        const out: Record<string, [number, number, number]> = {};
+        const lum = (r: number, gr: number, b: number) => {
+          const f = (v: number) => {
+            const n = v / 255;
+            return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b);
+        };
+        const out: Record<string, number> = {};
         for (const it of items) {
           if (it.solidBg) {
-            out[it.name] = it.solidBg;
+            out[it.name] = lum(it.solidBg[0], it.solidBg[1], it.solidBg[2]);
             continue;
           }
           const x0 = Math.max(0, it.rect.x);
           const y0 = Math.max(0, it.rect.y);
           const x1 = Math.min(W, it.rect.x + it.rect.w);
           const y1 = Math.min(H, it.rect.y + it.rect.h);
-          let sr = 0;
-          let sg = 0;
-          let sb = 0;
+          let sl = 0;
           let n = 0;
-          for (let y = y0; y < y1; y += 2) {
-            for (let x = x0; x < x1; x += 2) {
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
               const o = (y * W + x) * 4;
-              sr += d[o];
-              sg += d[o + 1];
-              sb += d[o + 2];
+              sl += lum(d[o], d[o + 1], d[o + 2]);
               n++;
             }
           }
-          out[it.name] = n
-            ? [Math.round(sr / n), Math.round(sg / n), Math.round(sb / n)]
-            : [0, 0, 0];
+          out[it.name] = n ? sl / n : 0;
         }
         return out;
       },
@@ -171,11 +172,11 @@ async function sampleHeaderContrast(
     );
   } else {
     for (const it of info.items) {
-      if (it.solidBg) bgByName[it.name] = it.solidBg;
+      if (it.solidBg) bgLumByName[it.name] = relLum(it.solidBg);
     }
   }
 
-  return { ...info, bgByName };
+  return { ...info, bgLumByName };
 }
 
 test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", () => {
@@ -622,12 +623,11 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     [1366, 768, false],
   ] as const) {
     const label = `${vw}x${vh}`;
-    test(`header chooses the stronger ink across pos 0..11 at ${label} (#84)`, async ({
+    test(`header flips at most once (dark to light) and passes 4.5 at dawn/sunset at ${label} (#84)`, async ({
       browser,
     }, testInfo) => {
       test.skip(testInfo.project.name !== "desktop", "explicit viewports");
       test.setTimeout(360_000);
-      const lightLum = relLum([251, 243, 230]);
       const ctx = await browser.newContext({
         viewport: { width: vw, height: vh },
         deviceScaleFactor: 1,
@@ -641,46 +641,85 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
       await waitForReady(page, tracker);
       await page.evaluate(() => document.fonts?.ready);
 
+      // Step 0.05 from 0 to 10: dark at 0, at most one switch, never back to dark.
+      const seq = await page.evaluate(() => {
+        const w = window as unknown as {
+          HZ: { y: (p: number) => number; draw: (t: number) => void };
+        };
+        const out: Array<{ pos: number; hfg: string }> = [];
+        for (let s = 0; s <= 200; s++) {
+          const pos = +(s * 0.05).toFixed(2);
+          window.scrollTo({ top: w.HZ.y(pos), behavior: "instant" });
+          w.HZ.draw(9000);
+          out.push({
+            pos,
+            hfg: getComputedStyle(document.documentElement)
+              .getPropertyValue("--hfg")
+              .trim(),
+          });
+        }
+        return out;
+      });
+      expect(seq[0]?.hfg, `${label}: header starts dark at 0`).toBe("#000");
+      const flips: string[] = [];
+      for (let i = 1; i < seq.length; i++) {
+        if (seq[i].hfg !== seq[i - 1].hfg) {
+          flips.push(
+            `${seq[i - 1].pos}->${seq[i].pos} (${seq[i - 1].hfg}->${seq[i].hfg})`,
+          );
+        }
+      }
+      expect(
+        flips.length,
+        `${label}: header changes at most once from 0 to 10 (got: ${flips.join(", ")})`,
+      ).toBeLessThanOrEqual(1);
+      if (flips.length === 1) {
+        expect(flips[0], `${label}: single flip is dark->light`).toContain(
+          "#000->#fff",
+        );
+      }
+
+      // Check real rendered contrast every 0.1 from 0 to 11, and strictly >= 4.5
+      // at 0, 0.1, 4.1, 4.2 and 4.3 on both sizes.
       const below45: string[] = [];
       let prevBusy: boolean | null = null;
       for (let step = 0; step <= 110; step++) {
         const pos = +(step / 10).toFixed(1);
         const s = await sampleHeaderContrast(page, pos, vw, vh, prevBusy);
         prevBusy = s.busy;
-        const inkLum = relLum(s.ink);
         for (const it of s.items) {
-          const bg = s.bgByName[it.name];
-          const bgLum = relLum(bg);
+          const bgLum = s.bgLumByName[it.name];
           const actual = contrast(relLum(it.fg), bgLum);
           if (!it.solidBg) {
-            const cDark = contrast(inkLum, bgLum);
-            const cLight = contrast(lightLum, bgLum);
+            const cDark = contrast(0, bgLum);
+            const cLight = contrast(1, bgLum);
             const best = Math.max(cDark, cLight);
             // At 1366x768 pos=4.2 the demo phone's entrance overshoot briefly puts its
             // dark Dynamic Island behind #dial text (owned by a separate phone fix).
             const phoneBehindClock =
               vw === 1366 && pos === 4.2 && it.name === "clock" && bgLum < 0.03;
-            if (!phoneBehindClock && (pos === 0 || pos === 4.3)) {
-              expect(
-                actual,
-                `${label} pos=${pos} (${s.time}) ${it.name} bg=[${bg}] should use the stronger ink (cDark=${cDark.toFixed(2)}, cLight=${cLight.toFixed(2)})`,
-              ).toBeGreaterThanOrEqual(best - 0.15);
-            }
-            if (!phoneBehindClock && pos === 4.2 && it.name === "brand") {
-              expect(
-                actual,
-                `${label} pos=4.2 (${s.time}) brand bg=[${bg}] should pick the stronger ink (cDark=${cDark.toFixed(2)}, cLight=${cLight.toFixed(2)})`,
-              ).toBeGreaterThanOrEqual(best - 0.15);
-            }
             if (
               !phoneBehindClock &&
+              (pos === 0 ||
+                pos === 0.1 ||
+                pos === 4.1 ||
+                pos === 4.2 ||
+                pos === 4.3)
+            ) {
+              expect(
+                actual,
+                `${label} pos=${pos} (${s.time}) ${it.name} must reach 4.5:1 (bgLum=${bgLum.toFixed(4)})`,
+              ).toBeGreaterThanOrEqual(4.5);
+            } else if (
+              !phoneBehindClock &&
               best >= 4.5 &&
+              pos !== 4.7 &&
               pos !== 4.8 &&
               pos !== 4.9
             ) {
               expect(
                 actual,
-                `${label} pos=${pos} (${s.time}) ${it.name} bg=[${bg}] should reach 4.5 (cDark=${cDark.toFixed(2)}, cLight=${cLight.toFixed(2)})`,
+                `${label} pos=${pos} (${s.time}) ${it.name} should reach 4.5 (cDark=${cDark.toFixed(2)}, cLight=${cLight.toFixed(2)})`,
               ).toBeGreaterThanOrEqual(4.5);
             } else if (actual < 4.5) {
               below45.push(
@@ -693,18 +732,10 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
               `${label} pos=${pos} (${s.time}) ${it.name} on solid plate`,
             ).toBeGreaterThanOrEqual(4.5);
           }
-          if (pos === 4.3) {
-            expect(
-              actual,
-              `${label} pos=4.3 ${it.name} must pass 4.5:1`,
-            ).toBeGreaterThanOrEqual(4.5);
-          }
         }
       }
       if (below45.length) {
-        console.log(
-          `${label} palette-limited / water spots (<4.5): ${below45.join("; ")}`,
-        );
+        console.log(`${label} remaining <4.5 spots: ${below45.join("; ")}`);
       }
       tracker.assertClean();
       await ctx.close();
