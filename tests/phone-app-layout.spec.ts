@@ -1454,4 +1454,143 @@ test.describe("demo phone app fits its frame (#78)", () => {
       }
     }
   });
+
+  test("demo phone sinks smoothly behind the horizon (#123)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, svh, lvh, isMobile, maxStepPx] of [
+      [412, 783, 839, true, 45],
+      [667, 375, 0, true, 45],
+      [1280, 800, 0, false, 65],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width, height: svh },
+        deviceScaleFactor: 1,
+        isMobile,
+        hasTouch: isMobile,
+        reducedMotion: "reduce",
+      });
+      if (lvh > 0) {
+        await ctx.addInitScript(
+          ([sh, lh]) => {
+            const orig = Element.prototype.getBoundingClientRect;
+            Element.prototype.getBoundingClientRect = function (this: Element) {
+              const h = (this as HTMLElement).style?.height;
+              if (h === "100svh") return new DOMRect(0, 0, 0, sh);
+              if (h === "100lvh") return new DOMRect(0, 0, 0, lh);
+              return orig.call(this);
+            };
+            addEventListener("DOMContentLoaded", () => {
+              const fixCss = () => {
+                for (const el of document.querySelectorAll("section")) {
+                  const h = el.style?.height;
+                  if (h?.endsWith("svh")) {
+                    el.style.setProperty(
+                      "height",
+                      `${(Number.parseFloat(h) * sh) / 100}px`,
+                      "important",
+                    );
+                  }
+                }
+              };
+              const main = document.querySelector("main") ?? document.body;
+              new MutationObserver(fixCss).observe(main, {
+                childList: true,
+                subtree: true,
+              });
+              fixCss();
+              const st = document.createElement("style");
+              st.textContent = `.st{height:${sh}px!important}`;
+              document.head.append(st);
+            });
+          },
+          [svh, lvh],
+        );
+      }
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+
+        const checkSink = async (tag: string) => {
+          const rows = await page.evaluate(() => {
+            const w = window as unknown as {
+              HZ: {
+                Z: number;
+                G: { cy: number };
+                y: (p: number) => number;
+                draw: (t: number) => void;
+              };
+            };
+            const pw = document.getElementById("pw");
+            const phn = document.getElementById("phn");
+            const bd = document.getElementById("bd");
+            if (!pw || !phn || !bd) throw new Error("missing phone nodes");
+            const read = (pos: number, dir: "down" | "up") => {
+              window.scrollTo({ top: w.HZ.y(pos), behavior: "instant" });
+              w.HZ.draw(9000);
+              const cs = getComputedStyle(pw);
+              const disp = cs.display;
+              const pwr = pw.getBoundingClientRect();
+              const pr = phn.getBoundingClientRect();
+              const br = bd.getBoundingClientRect();
+              const rawTop = Math.min(pr.top, br.top);
+              const rawBot = Math.max(pr.bottom, br.bottom);
+              const clipStr = pw.style.clipPath;
+              const m = clipStr.match(
+                /inset\(\s*([-\d.]+)px\s+([-\d.]+)px\s+([-\d.]+)px(?:\s+([-\d.]+)px)?\s*\)/,
+              );
+              const clipB = m ? Number.parseFloat(m[3]) : null;
+              const cutY = clipB !== null ? pwr.bottom - clipB : null;
+              const visBot = cutY !== null ? Math.min(rawBot, cutY) : rawBot;
+              const visH = disp === "none" ? 0 : Math.max(0, visBot - rawTop);
+              return {
+                dir,
+                pos,
+                disp,
+                rawTop,
+                rawBot,
+                clipB,
+                cutY,
+                visH,
+                hy: w.HZ.G.cy * w.HZ.Z,
+              };
+            };
+            const out: Array<ReturnType<typeof read>> = [];
+            for (let i = 920; i <= 1000; i += 5)
+              out.push(read(+(4 + i / 1000).toFixed(3), "down"));
+            for (let i = 1000; i >= 920; i -= 5)
+              out.push(read(+(4 + i / 1000).toFixed(3), "up"));
+            return out;
+          });
+          for (const dir of ["down", "up"] as const) {
+            const list = rows.filter((r) => r.dir === dir);
+            for (let i = 1; i < list.length; i++) {
+              const prev = list[i - 1];
+              const curr = list[i];
+              const dVisH = Math.abs(curr.visH - prev.visH);
+              expect(
+                dVisH,
+                `${tag} ${dir} ${prev.pos.toFixed(3)}->${curr.pos.toFixed(3)}: visH ${prev.visH.toFixed(1)}->${curr.visH.toFixed(1)} (hy=${curr.hy.toFixed(1)})`,
+              ).toBeLessThanOrEqual(maxStepPx);
+            }
+            const at5 = list.find((r) => r.pos === 5);
+            expect(at5?.disp, `${tag} ${dir}: hidden at 5.000`).toBe("none");
+          }
+        };
+
+        await checkSink(`${width}x${svh} bar=visible`);
+        if (lvh > 0) {
+          await page.setViewportSize({ width, height: lvh });
+          await page.waitForTimeout(220);
+          await checkSink(`${width}x${lvh} bar=hidden`);
+        }
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });
