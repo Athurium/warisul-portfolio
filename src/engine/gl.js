@@ -24,7 +24,7 @@ vec4 B(vec2 p){return texture2D(tB,vec2(p.x+.5,uR.y-p.y-.5)/uR);}
 float z(vec4 c){return(floor(c.g*255.+.5)*256.+floor(c.b*255.+.5))/65535.;}
 vec4 ink(float i,float w){return texture2D(tP,vec2((i+.5)/128.,w>.5?.75:.25));}
 float no(vec2 p){return texture2D(tN,p/256.).r;}
-float sky(vec2 p,float w){float n=w>.5?uNi.y:uNi.x,l=uCy>0.?p.y/uCy:1.;l=l<0.?0.:l*l*.55+l*.45;l*=7.;vec2 d=p-(w>.5?uSun.zw:uSun.xy);float g=1.-dot(d,d)/(uS1*uS1*.4356);if(g>0.)l+=g*g*g*5.*(1.-n);float q=uCy-p.y+5.;if(q>5.){float c=260./q,u=(p.x-uR.x*.5)*c*.07*(288./uS1)+uEy.x*2.+uTm*.0016,v=c*2.1*uS1/288.;float e=no(vec2(u,v))*.62+no(vec2(u*2.6,v*3.))*.38-.5+uNi.z*.1;if(e>0.){e=min(1.,e*8.)*min(1.,q/(uH0*.07));l+=e*(n>.5?1.6:3.2);}}return l;}
+float sky(vec2 p,float w){float n=w>.5?uNi.y:uNi.x,l=uCy>0.?p.y/uCy:0.;l=l<0.?0.:l*l*.55+l*.45;l*=7.;vec2 d=p-(w>.5?uSun.zw:uSun.xy);float g=1.-dot(d,d)/(uS1*uS1*.4356);if(g>0.)l+=g*g*g*5.*(1.-n);float q=uCy-p.y+5.;if(q>5.){float c=260./q,u=(p.x-uR.x*.5)*c*.07*(288./uS1)+uEy.x*2.+uTm*.0016,v=c*2.1*uS1/288.;float e=no(vec2(u,v))*.62+no(vec2(u*2.6,v*3.))*.38-.5+uNi.z*.1;if(e>0.){e=min(1.,e*8.)*min(1.,q/(uH0*.07));l+=e*(n>.5?1.6:3.2);}}return l;}
 float quiet(vec2 p){for(int i=0;i<12;i++){vec4 q=uQt[i];if(p.x>q.x&&p.x<q.z&&p.y>q.y&&p.y<q.w)return 1.;}return 0.;}
 void main(){vec2 p=vec2(floor(gl_FragCoord.x),uR.y-1.-floor(gl_FragCoord.y));float w=p.x>=uW.x&&p.x<uW.z&&p.y>=uW.y&&p.y<uW.w?1.:0.,b=bay(p),n=w>.5?uNi.y:uNi.x;vec4 a=A(p);float d=z(a);
 if(d<=0.){if(p.x>=uPp.x&&p.x<uPp.z&&p.y>=uPp.y&&p.y<uPp.w){gl_FragColor=vec4(.922,.898,.839,1.);return;}
