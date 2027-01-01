@@ -43,7 +43,7 @@ async function measurePhone(page: import("@playwright/test").Page) {
       }
       return true;
     };
-    const isShown = (el: HTMLElement): boolean => {
+    const isShown = (el: Element): boolean => {
       if (!ancestorsShown(el)) return false;
       let op = 1;
       for (
@@ -199,8 +199,35 @@ async function measurePhone(page: import("@playwright/test").Page) {
         }
       }
     }
-    const pn = q(".pn");
     const isl = q(".isl");
+    const islRect = isl && isShown(isl) ? isl.getBoundingClientRect() : null;
+    const statusTouches: Array<{ n: string; box: Box }> = [];
+    let statusClock = false;
+    let statusBattery = false;
+    const checkStatus = (n: string, el: Element) => {
+      if (!islRect) return;
+      const r = el.getBoundingClientRect();
+      if (
+        Math.min(r.right, islRect.right) - Math.max(r.left, islRect.left) >
+          0.1 &&
+        Math.min(r.bottom, islRect.bottom) - Math.max(r.top, islRect.top) > 0.1
+      ) {
+        statusTouches.push({ n, box: boxOf(el) });
+      }
+    };
+    const clock = q(".sbr > span");
+    if (clock && isShown(clock)) {
+      statusClock = true;
+      checkStatus("clock", clock);
+    }
+    const sig = q("#sig");
+    if (sig && isShown(sig)) checkStatus("signal", sig);
+    for (const el of document.querySelectorAll(".sbr svg > rect")) {
+      if (!isShown(el)) continue;
+      statusBattery = true;
+      checkStatus("battery", el);
+    }
+    const pn = q(".pn");
     let pinIsland: Box | null = null;
     if (pn && isl && isShown(pn) && isShown(isl)) {
       const a = pn.getBoundingClientRect();
@@ -220,6 +247,9 @@ async function measurePhone(page: import("@playwright/test").Page) {
       pusShown,
       pusOverlaps,
       pinIsland,
+      statusTouches,
+      statusClock,
+      statusBattery,
       rowsShown: [...document.querySelectorAll<HTMLElement>(".day li")].filter(
         isShown,
       ).length,
@@ -315,6 +345,47 @@ test.describe("demo phone app fits its frame (#78)", () => {
           await check(tab, true);
         }
 
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
+
+  test("status bar items stay clear of the camera cutout", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const sizes: Array<[number, number]> = [
+      ...SIZES,
+      [568, 320],
+      [640, 360],
+      [720, 450],
+      [740, 360],
+      [932, 430],
+    ];
+    for (const [width, height] of sizes) {
+      const label = `${width}x${height}`;
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: 1,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+        await goToPos(page, 4.4);
+        const m = await measurePhone(page);
+        expect(
+          m.statusTouches,
+          `${label}: status bar items clear of cutout`,
+        ).toEqual([]);
+        expect(m.statusClock, `${label}: clock shown`).toBe(true);
+        expect(m.statusBattery, `${label}: battery shown`).toBe(true);
         tracker.assertClean();
       } finally {
         await ctx.close();
