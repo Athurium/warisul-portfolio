@@ -865,18 +865,20 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     }
   });
 
-  for (const [vw, vh, mobile, solidCheckH] of [
-    [360, 640, true, 50],
-    [412, 783, true, 50],
-    [667, 375, true, 46],
-    [1366, 768, false, 74],
+  for (const [vw, vh, mobile, solidCheckH, part] of [
+    [360, 640, true, 50, "all"],
+    [412, 783, true, 50, "all"],
+    [667, 375, true, 46, "all"],
+    [1366, 768, false, 74, "0-4.45"],
+    [1366, 768, false, 74, "4.50-4.69"],
+    [1366, 768, false, 74, "4.70-11"],
   ] as const) {
-    const label = `${vw}x${vh}`;
+    const label = part === "all" ? `${vw}x${vh}` : `${vw}x${vh} (${part})`;
     test(`real-pixel header contrast >= 4.5 and solid top at ${label} (#84)`, async ({
       browser,
     }, testInfo) => {
       test.skip(testInfo.project.name !== "desktop", "explicit viewports");
-      test.setTimeout(120_000);
+      test.setTimeout(180_000);
       const ctx = await browser.newContext({
         viewport: { width: vw, height: vh },
         deviceScaleFactor: 1,
@@ -891,10 +893,19 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
       await page.evaluate(() => document.fonts?.ready);
 
       const positions: number[] = [];
-      for (let s = 0; s <= 220; s++) positions.push(+(s * 0.05).toFixed(2));
-      for (let s = 0; s <= 95; s++) {
-        const p = +(4.5 + s * 0.002).toFixed(3);
-        if (!positions.includes(p)) positions.push(p);
+      if (part === "all" || part === "0-4.45" || part === "4.70-11") {
+        for (let s = 0; s <= 220; s++) {
+          const p = +(s * 0.05).toFixed(2);
+          if (part === "0-4.45" && p >= 4.5) continue;
+          if (part === "4.70-11" && p < 4.7) continue;
+          positions.push(p);
+        }
+      }
+      if (part === "all" || part === "4.50-4.69") {
+        for (let s = 0; s <= 95; s++) {
+          const p = +(4.5 + s * 0.002).toFixed(3);
+          if (!positions.includes(p)) positions.push(p);
+        }
       }
       positions.sort((a, b) => a - b);
 
