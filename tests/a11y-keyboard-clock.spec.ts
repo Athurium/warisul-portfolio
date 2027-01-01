@@ -610,6 +610,91 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     }
   });
 
+  test("skytop stays empty inside s.win at 4.72 and moon clears strip at 1366x768 and 667x375 (#84)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "explicit viewports");
+    for (const [vw, vh, mobile] of [
+      [1366, 768, false],
+      [667, 375, true],
+    ] as const) {
+      const label = `${vw}x${vh}`;
+      const ctx = await browser.newContext({
+        viewport: { width: vw, height: vh },
+        deviceScaleFactor: 1,
+        isMobile: mobile,
+        hasTouch: mobile,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+
+      const res = await page.evaluate(() => {
+        const w = window as unknown as {
+          HZ: {
+            y: (p: number) => number;
+            draw: (t: number) => void;
+            s: { win: number[] | null };
+            G: {
+              W: number;
+              H: number;
+              H0?: number;
+              moonY?: number;
+            };
+          };
+        };
+        const st = document.querySelector("#skytop") as HTMLCanvasElement;
+        const g = st.getContext("2d");
+
+        // At 4.72 the demo phone screen (s.win) opens onto #sky and must have zero #skytop dots.
+        window.scrollTo({ top: w.HZ.y(4.72), behavior: "instant" });
+        w.HZ.draw(9000);
+        const win = w.HZ.s.win;
+        let winAlpha = 0;
+        let winOverlap = false;
+        if (g && win) {
+          const x0 = Math.max(0, Math.floor(win[0]));
+          const y0 = Math.max(0, Math.floor(win[1]));
+          const x1 = Math.min(st.width, Math.ceil(win[2]));
+          const y1 = Math.min(st.height, Math.ceil(win[3]));
+          if (x1 > x0 && y1 > y0) {
+            winOverlap = true;
+            const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+            for (let i = 3; i < d.length; i += 4) {
+              if (d[i] > 0) winAlpha++;
+            }
+          }
+        }
+
+        // At 10.9 (night), the whole crescent moon must sit below #skytop's bottom edge.
+        window.scrollTo({ top: w.HZ.y(10.9), behavior: "instant" });
+        w.HZ.draw(9000);
+        const G = w.HZ.G;
+        const H0 = G.H0 || G.H;
+        const tall = H0 > G.W * 1.2;
+        const r = Math.min(H0, G.W * 1.5) * (tall ? 0.034 : 0.045);
+        const my = G.moonY ?? H0 * (tall ? 0.42 : 0.17);
+        const moonTop = my - r;
+        return { winOverlap, winAlpha, moonTop, stH: st.height };
+      });
+
+      expect(res.winOverlap, `${label}: s.win overlaps #skytop at 4.72`).toBe(
+        true,
+      );
+      expect(res.winAlpha, `${label}: #skytop empty inside s.win at 4.72`).toBe(
+        0,
+      );
+      expect(
+        res.moonTop,
+        `${label}: whole moon below #skytop end`,
+      ).toBeGreaterThanOrEqual(res.stH);
+      tracker.assertClean();
+      await ctx.close();
+    }
+  });
+
   test("header never has a box, uses outlined CTA and 1.25 sun dot stroke (#84)", async ({
     browser,
   }, testInfo) => {
