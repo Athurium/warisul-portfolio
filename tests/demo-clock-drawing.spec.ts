@@ -256,3 +256,154 @@ test.describe("demo phone clock (#125)", () => {
     }
   });
 });
+
+test.describe("drawing scene length (#126)", () => {
+  /**
+   * The words and the pad are fully opaque between the fade in and the fade
+   * out, which is the part where the finished scene stands still. Both edges
+   * are found by bisection so the measured stretch does not depend on a step.
+   */
+  async function readScene(page: Page) {
+    return page.evaluate(() => {
+      const must = <T extends Element>(el: T | null): T => {
+        if (!el) throw new Error("missing element");
+        return el;
+      };
+      const hz = (
+        window as unknown as {
+          HZ: { y: (p: number) => number; draw: (t: number) => void };
+        }
+      ).HZ;
+      const pad = must(document.querySelector("#padw"));
+      const full = (p: number) => {
+        scrollTo({ top: hz.y(p), behavior: "instant" });
+        hz.draw(9000);
+        return Number((pad as HTMLElement).style.opacity) >= 0.999;
+      };
+      const middle = full(5.5);
+      let start = 5.5;
+      if (middle) {
+        let lo = 5;
+        let hi = 5.5; // full(lo) is false, full(hi) is true
+        for (let i = 0; i < 22; i++) {
+          const mid = (lo + hi) / 2;
+          if (full(mid)) hi = mid;
+          else lo = mid;
+        }
+        start = hi;
+      }
+      let end = 5.5;
+      if (middle) {
+        let lo = 5.5;
+        let hi = 6; // full(lo) is true, full(hi) is false
+        for (let i = 0; i < 22; i++) {
+          const mid = (lo + hi) / 2;
+          if (full(mid)) lo = mid;
+          else hi = mid;
+        }
+        end = lo;
+      }
+      const sec = must(document.getElementById("game"));
+      return {
+        middle,
+        start,
+        end,
+        svh: Math.round(
+          (sec.getBoundingClientRect().height / innerHeight) * 100,
+        ),
+        still: hz.y(end) - hz.y(start),
+        fadeIn: hz.y(start) - hz.y(5),
+        fadeOut: hz.y(6) - hz.y(end),
+        height: innerHeight,
+      };
+    });
+  }
+
+  test("the finished scene stands still for about one screen on a phone", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    const results: Record<string, Awaited<ReturnType<typeof readScene>>> = {};
+    for (const [width, height] of [
+      [412, 783],
+      [390, 844],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+        await goToPos(page, 4.4);
+        const scene = await readScene(page);
+        results[`${width}x${height}`] = scene;
+        expect(
+          scene.middle,
+          `at ${width}x${height}: the pad is fully shown`,
+        ).toBe(true);
+        if (width === 412) {
+          expect(
+            scene.still,
+            `at ${width}x${height}: the still stretch in px`,
+          ).toBeGreaterThanOrEqual(550);
+          expect(
+            scene.still,
+            `at ${width}x${height}: the still stretch in px`,
+          ).toBeLessThanOrEqual(650);
+        }
+        // The fade in and the fade out keep the pace they had before the cut.
+        expect(
+          scene.fadeIn,
+          `at ${width}x${height}: the fade in in px`,
+        ).toBeGreaterThan(100);
+        expect(
+          scene.fadeOut,
+          `at ${width}x${height}: the fade out in px`,
+        ).toBeGreaterThan(135);
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+    // In proportion on a taller phone: the same share of the viewport.
+    const a = results["412x783"];
+    const b = results["390x844"];
+    expect(
+      b.still / a.still,
+      "still stretch scales with the viewport",
+    ).toBeCloseTo(844 / 783, 1);
+  });
+
+  test("desktop keeps the old stretch and the old fades", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await goToPos(page, 4.4);
+      const scene = await readScene(page);
+      expect(scene.svh, "desktop #game height in svh").toBe(190);
+      expect(scene.still, "desktop still stretch in px").toBeGreaterThan(1160);
+      expect(scene.still, "desktop still stretch in px").toBeLessThan(1215);
+      expect(scene.fadeIn, "desktop fade in in px").toBeGreaterThan(110);
+      expect(scene.fadeIn, "desktop fade in in px").toBeLessThan(130);
+      expect(scene.fadeOut, "desktop fade out in px").toBeGreaterThan(150);
+      expect(scene.fadeOut, "desktop fade out in px").toBeLessThan(215);
+      tracker.assertClean();
+    } finally {
+      await ctx.close();
+    }
+  });
+});
