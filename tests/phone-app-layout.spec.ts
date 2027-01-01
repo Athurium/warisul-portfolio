@@ -441,4 +441,97 @@ test.describe("demo phone app fits its frame (#78)", () => {
       await ctx.close();
     }
   });
+  test("rows settle completely when scrolling into Today in steps", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const step = (page: import("@playwright/test").Page, to: number) =>
+      page.evaluate(async (p) => {
+        const w = window as unknown as {
+          HZ: { y: (p: number) => number };
+        };
+        window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
+        await new Promise((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(null)),
+          ),
+        );
+      }, to);
+    const waitPos = (page: import("@playwright/test").Page, to: number) =>
+      page.waitForFunction(
+        (p) => {
+          const w = window as unknown as {
+            HZ: { s: { pos: number } };
+          };
+          return Math.abs(w.HZ.s.pos - p) < 0.02;
+        },
+        to,
+        { timeout: 20_000 },
+      );
+    const walk = async (
+      page: import("@playwright/test").Page,
+      from: number,
+      to: number,
+    ) => {
+      await step(page, from);
+      await waitPos(page, from);
+      const dir = Math.sign(to - from);
+      for (
+        let p = from;
+        dir > 0 ? p < to : p > to;
+        p = dir > 0 ? Math.min(to, p + 0.05) : Math.max(to, p - 0.05)
+      ) {
+        await step(page, p);
+      }
+      await step(page, to);
+      await waitPos(page, to);
+      await page.waitForTimeout(120);
+    };
+    const rowCount = (page: import("@playwright/test").Page) =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>(".day li")].filter(
+            (li) => {
+              const cs = getComputedStyle(li);
+              const r = li.getBoundingClientRect();
+              return (
+                cs.display !== "none" &&
+                cs.visibility !== "hidden" &&
+                Number(cs.opacity) > 0.05 &&
+                r.width > 1 &&
+                r.height > 1
+              );
+            },
+          ).length,
+      );
+    for (const [width, height] of [
+      [1440, 900],
+      [412, 783],
+      [390, 844],
+    ] as const) {
+      for (const dir of ["above", "below"] as const) {
+        const ctx = await browser.newContext({
+          viewport: { width, height },
+        });
+        const page = await ctx.newPage();
+        const tracker = trackErrors(page);
+        try {
+          await page.goto("/");
+          await waitForReady(page, tracker);
+          if (dir === "above") {
+            await walk(page, 4.05, 4.25);
+          } else {
+            await walk(page, 4.55, 4.25);
+          }
+          expect(
+            await rowCount(page),
+            `${width}x${height} from ${dir}: all four order rows shown`,
+          ).toBe(4);
+          tracker.assertClean();
+        } finally {
+          await ctx.close();
+        }
+      }
+    }
+  });
 });
