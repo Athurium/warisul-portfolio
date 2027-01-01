@@ -276,6 +276,43 @@ test.describe("drawing game", () => {
         expect(drawRect.sb).toEqual([0.6, 0.24, 0.24, 1]);
       }
 
+      // The drawing's dots glide to their places from the previous flock
+      // positions. On slow machines they may still be crossing the sky, so
+      // wait until they have stopped moving before checking they clear the UI.
+      await page.evaluate(async () => {
+        const w = window as unknown as {
+          HZ: {
+            draw: (t: number) => void;
+            G: { nb: number; B: Float32Array };
+          };
+        };
+        const visible = () => {
+          const out: number[] = [];
+          const { nb, B } = w.HZ.G;
+          for (let i = 0; i < nb; i++) {
+            const o = i * 12;
+            if (Math.abs(B[o + 2] - 70) < 0.05) continue;
+            out.push(B[o], B[o + 1], B[o + 2]);
+          }
+          return out;
+        };
+        let prev = visible();
+        const start = performance.now();
+        while (performance.now() - start < 20_000) {
+          await new Promise((r) => requestAnimationFrame(r));
+          w.HZ.draw(performance.now());
+          const cur = visible();
+          let max = cur.length === prev.length ? 0 : Infinity;
+          if (cur.length === prev.length) {
+            for (let k = 0; k < cur.length; k++)
+              max = Math.max(max, Math.abs(cur[k] - prev[k]));
+          }
+          prev = cur;
+          if (max < 0.02) return;
+        }
+        throw new Error("drawing dots did not settle");
+      });
+
       // Check actual projected particles (catches WD.dry/flock teleporting onto text/buttons)
       const hitCounts = await page.evaluate(async () => {
         const sels = ["#gm", "#clr", "#nw", "#drw"];

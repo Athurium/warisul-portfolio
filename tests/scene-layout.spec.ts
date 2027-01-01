@@ -24,6 +24,7 @@ interface SceneCheckRow {
   buttonSelector?: string;
   labelSelector: string;
   minButtonHeight?: number;
+  checkLabelOverlap?: boolean;
 }
 
 // Add future scene rows from #93 here.
@@ -65,6 +66,31 @@ const SCENE_ROWS: SceneCheckRow[] = [
     buttonSelector: "#hv button",
     labelSelector: '[data-t^="k"]',
     minButtonHeight: 44,
+  },
+  {
+    name: "job star trail labels (phone)",
+    project: "phone",
+    sizes: [
+      [412, 783],
+      [667, 375],
+    ],
+    positions: [7.4, 7.5, 7.6, 7.7, 7.8, 7.85, 7.9, 7.95],
+    subjectAllSizes: false,
+    uiSelectors: ["header .brand", "header #dial", "header .go"],
+    labelSelector: '[data-t^="j"], [data-t^="y"]',
+    checkLabelOverlap: false,
+  },
+  {
+    name: "job star trail labels (desktop)",
+    project: "desktop",
+    sizes: [
+      [768, 1024],
+      [1366, 768],
+    ],
+    positions: [7.4, 7.5, 7.6, 7.7, 7.8, 7.85, 7.9, 7.95],
+    subjectAllSizes: false,
+    uiSelectors: ["header .brand", "header #dial", "header .go"],
+    labelSelector: '[data-t^="j"], [data-t^="y"]',
   },
   {
     name: "handover ferries (desktop labels)",
@@ -263,6 +289,26 @@ test.describe("Scene layout checks (#68, #93)", () => {
             }
           }
 
+          // Floating labels must stay inside the viewport.
+          for (const lbl of m.labels) {
+            expect(
+              lbl.rect.l,
+              `${where}: label "${lbl.text}" left edge in view`,
+            ).toBeGreaterThanOrEqual(0);
+            expect(
+              lbl.rect.t,
+              `${where}: label "${lbl.text}" top edge in view`,
+            ).toBeGreaterThanOrEqual(0);
+            expect(
+              lbl.rect.r,
+              `${where}: label "${lbl.text}" right edge in view`,
+            ).toBeLessThanOrEqual(w);
+            expect(
+              lbl.rect.b,
+              `${where}: label "${lbl.text}" bottom edge in view`,
+            ).toBeLessThanOrEqual(h);
+          }
+
           // Floating labels must not overlap buttons, text, status, header, or each other.
           for (const lbl of m.labels) {
             for (const u of m.ui) {
@@ -272,12 +318,14 @@ test.describe("Scene layout checks (#68, #93)", () => {
               ).toBe(false);
             }
           }
-          for (let i = 0; i < m.labels.length; i++) {
-            for (let j = i + 1; j < m.labels.length; j++) {
-              expect(
-                overlaps(m.labels[i].rect, m.labels[j].rect, 1),
-                `${where}: label "${m.labels[i].text}" overlaps "${m.labels[j].text}"`,
-              ).toBe(false);
+          if (row.checkLabelOverlap !== false) {
+            for (let i = 0; i < m.labels.length; i++) {
+              for (let j = i + 1; j < m.labels.length; j++) {
+                expect(
+                  overlaps(m.labels[i].rect, m.labels[j].rect, 1),
+                  `${where}: label "${m.labels[i].text}" overlaps "${m.labels[j].text}"`,
+                ).toBe(false);
+              }
             }
           }
 

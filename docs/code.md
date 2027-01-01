@@ -61,12 +61,15 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 - `CAM`: where the eye is. Columns are position, x, y, z, turn, centre across, height of the horizon, zoom, extra steps back on a phone.
 - `HRS`: the hour of the day, which picks the inks.
 
-**Position.** `pos` runs from 0 to 11. The whole number is the part, the rest is how far through it you are. `posOf()` in `src/engine/page.js` works it out from the scroll. `WARPS` stretches the AI and app parts so that important moments get more road. `many` is a section of its own on the page, but not a whole number in the story: there `pos` stays at 1.999999 and `s.many` runs from 0 to 1.
+**Position.** `pos` runs from 0 to 11. The whole number is the part, the rest is how far through it you are. `posOf()` in `src/engine/page.js` works it out from the scroll. `WARPS` (and phone-only `WARPS_P`) stretches important moments and tightens empty stretches inside a section. `many` is a section of its own on the page, but not a whole number in the story: there `pos` stays at 1.999999 and `s.many` runs from 0 to 1.
 
 | Part | 0 | 1 | many | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Section | hello | soft | many | ai | web | apps | game | how | about | nda | shelf | talk |
-| Height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1500 | 560 | 400 | 960 | by content |
+| Desktop height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1500 | 560 | 400 | 960 | by content |
+| Phone height (svh, <= 760 px) | 270 | 500 | 540 | 980 | 740 | 840 | 190 | 680 | 380 | 130 | 420 | by content |
+
+On phones, every main text in the shortened sections stays still for at least one swipe (416 px at 412x783), and the shelf hides its doors before the contact heading scrolls into view.
 
 **The flock.** Thousands of small boxes in `many.js`, with their own list of scenes. They make the cloud at the start, the AI answers, the strokes, the bridge and the lanterns.
 
@@ -87,7 +90,7 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 | Stops of "See all" | `const MAP` in `src/engine/page.js` |
 | Choices of "In short" | `const NEED` and `STEP` in `src/engine/page.js` |
 | Client website demo | `CODE`, `BL` and the `#fr` block in `src/engine/page.js` |
-| Length of a part | the number in its `act('id', height, …)` in `src/engine/page.js` |
+| Length of a part | the number in its `act('id', height, …)` in `src/engine/page.js` (desktop) and the `@media(max-width:760px)` section-height line in `src/styles/page.css` (phone) |
 | Inks through the day | `HOURS` in `src/engine/engine.js` |
 | What the QR code says | the code rows in `src/engine/many.js`. It is a version 1-M code (21 by 21), made for `HTTPS://WARISUL.COM` |
 | 404 page words and controls | `src/404/page.js` |

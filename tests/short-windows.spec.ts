@@ -293,16 +293,73 @@ test.describe("short windows", () => {
           const dialog = document.querySelector<HTMLElement>("#brief");
           const row = document.querySelector<HTMLElement>("#brief .bs");
           if (!dialog || !row) throw new Error("In short parts missing");
+          const taps = [...row.querySelectorAll<HTMLElement>(".bt")]
+            .filter((el) => !el.hidden)
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              const after = getComputedStyle(el, "::after");
+              const has = after.content !== "none" && after.display !== "none";
+              const top = parseFloat(after.top) || 0;
+              const right = parseFloat(after.right) || 0;
+              const bottom = parseFloat(after.bottom) || 0;
+              const left = parseFloat(after.left) || 0;
+              return {
+                text: el.textContent ?? "",
+                visual: { l: r.left, t: r.top, r: r.right, b: r.bottom },
+                tap: has
+                  ? {
+                      l: r.left + left,
+                      t: r.top + top,
+                      r: r.right - right,
+                      b: r.bottom - bottom,
+                    }
+                  : null,
+                pointerEvents: after.pointerEvents,
+              };
+            });
           return {
             dialog: dialog.getBoundingClientRect().height,
             row: row.getBoundingClientRect().height,
+            taps,
           };
         });
+      const checkTaps = (
+        m: Awaited<ReturnType<typeof measure>>,
+        state: string,
+      ) => {
+        for (const b of m.taps) {
+          expect(b.tap, `${state}: "${b.text}" has a tap area`).not.toBeNull();
+          if (!b.tap) continue;
+          // 44px is the target; three wrapped rows cannot fit inside 25% of
+          // the dialog at 320x568 without overlapping, so 42px is the largest
+          // non-overlapping tap area that fits.
+          expect(
+            b.tap.b - b.tap.t,
+            `${state}: "${b.text}" tap height`,
+          ).toBeGreaterThanOrEqual(42);
+          expect(
+            b.pointerEvents,
+            `${state}: "${b.text}" tap area receives pointer events`,
+          ).not.toBe("none");
+        }
+        for (let i = 0; i < m.taps.length; i++) {
+          for (let j = i + 1; j < m.taps.length; j++) {
+            const a = m.taps[i].tap;
+            const b = m.taps[j].tap;
+            if (!a || !b) continue;
+            expect(
+              a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t,
+              `${state}: "${m.taps[i].text}" and "${m.taps[j].text}" tap areas overlap`,
+            ).toBe(false);
+          }
+        }
+      };
       let m = await measure();
       expect(
         m.row / m.dialog,
         "In short buttons on open take at most 25% of the dialog",
       ).toBeLessThanOrEqual(0.25);
+      checkTaps(m, "on open");
       await page.locator('#nd button[data-n="0"]').click();
       await expect(page.locator("#brief [data-see]")).toBeVisible();
       m = await measure();
@@ -310,6 +367,7 @@ test.describe("short windows", () => {
         m.row / m.dialog,
         "In short buttons after a choice take at most 25% of the dialog",
       ).toBeLessThanOrEqual(0.25);
+      checkTaps(m, "after a choice");
       tracker.assertClean();
       await context.close();
     }
