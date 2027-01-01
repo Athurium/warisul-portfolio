@@ -86,14 +86,12 @@ async function checkOfflineLabel(page: Page): Promise<{
   });
 }
 
-// 667x375 is excluded from the zero-overlap assertion because vw < 760 skips
-// shortL and the max-height:500px and min-width:760px rules, leaving a
-// 112x240px screen at full scale where text already wraps and overflows.
 const VIEWPORTS: Array<[number, number]> = [
   [320, 568],
   [360, 800],
   [390, 844],
   [412, 783],
+  [667, 375],
   [430, 932],
   [759, 800],
   [761, 800],
