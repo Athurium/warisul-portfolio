@@ -1186,4 +1186,249 @@ test.describe("demo phone app fits its frame (#78)", () => {
       }
     }
   });
+
+  test("demo app never overlaps the status bar while switching pages (#122)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, svh, lvh, isMobile] of [
+      [412, 783, 839, true],
+      [667, 375, 0, true],
+      [1280, 800, 0, false],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width, height: svh },
+        deviceScaleFactor: 1,
+        isMobile,
+        hasTouch: isMobile,
+        reducedMotion: "reduce",
+      });
+      if (lvh > 0) {
+        await ctx.addInitScript(
+          ([sh, lh]) => {
+            const orig = Element.prototype.getBoundingClientRect;
+            Element.prototype.getBoundingClientRect = function (this: Element) {
+              const h = (this as HTMLElement).style?.height;
+              if (h === "100svh") return new DOMRect(0, 0, 0, sh);
+              if (h === "100lvh") return new DOMRect(0, 0, 0, lh);
+              return orig.call(this);
+            };
+            addEventListener("DOMContentLoaded", () => {
+              const fixCss = () => {
+                for (const el of document.querySelectorAll("section")) {
+                  const h = el.style?.height;
+                  if (h?.endsWith("svh")) {
+                    el.style.setProperty(
+                      "height",
+                      `${(Number.parseFloat(h) * sh) / 100}px`,
+                      "important",
+                    );
+                  }
+                }
+              };
+              const main = document.querySelector("main") ?? document.body;
+              new MutationObserver(fixCss).observe(main, {
+                childList: true,
+                subtree: true,
+              });
+              fixCss();
+              const st = document.createElement("style");
+              st.textContent = `.st{height:${sh}px!important}`;
+              document.head.append(st);
+            });
+          },
+          [svh, lvh],
+        );
+      }
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+
+        const scan = async (tag: string) => {
+          const hits = await page.evaluate(() => {
+            const w = window as unknown as {
+              HZ: {
+                y: (p: number) => number;
+                draw: (t: number) => void;
+                s: { tab: number };
+              };
+            };
+            const pw = document.getElementById("pw");
+            const phn = document.getElementById("phn");
+            const scr = document.getElementById("scr");
+            const sbr = document.querySelector<HTMLElement>(".sbr");
+            const day = document.querySelector<HTMLElement>(".day");
+            const vf = document.querySelector<HTMLElement>(".vf");
+            if (!pw || !phn || !scr || !sbr || !day || !vf) {
+              throw new Error("missing demo phone nodes");
+            }
+            const effOp = (el: Element) => {
+              let op = 1;
+              for (
+                let n: Element | null = el;
+                n && n !== scr;
+                n = n.parentElement
+              ) {
+                const cs = getComputedStyle(n);
+                if (cs.display === "none" || cs.visibility === "hidden")
+                  return 0;
+                op *= Number(cs.opacity);
+              }
+              return op;
+            };
+            const checkCurrent = (pos: number, dir: string) => {
+              const out: string[] = [];
+              if (getComputedStyle(pw).display === "none") return out;
+              const pr = phn.getBoundingClientRect();
+              const onScreen = pr.top < window.innerHeight - 1 && pr.bottom > 1;
+              if (!onScreen) return out;
+              const sr = sbr.getBoundingClientRect();
+              const dayOp = effOp(day);
+              if (dayOp > 0.05) {
+                for (const el of day.querySelectorAll<HTMLElement>(
+                  "h3, h3 i, .hzc, .hzc span, .hzc canvas, li, li button, li b, li small",
+                )) {
+                  if (effOp(el) <= 0.05) continue;
+                  const r = el.getBoundingClientRect();
+                  if (r.width < 1 || r.height < 1) continue;
+                  const ovX =
+                    Math.min(r.right, sr.right) - Math.max(r.left, sr.left);
+                  const ovY =
+                    Math.min(r.bottom, sr.bottom) - Math.max(r.top, sr.top);
+                  if (ovX > 0.5 && ovY > 0.5) {
+                    out.push(
+                      `${dir} ${pos.toFixed(2)}: ${el.tagName}.${el.className} overlaps .sbr by ${ovY.toFixed(1)}px`,
+                    );
+                  }
+                }
+              }
+              // Check leaving with Today unchanged while on screen at .44..47.
+              if (pos >= 4.44 && pos <= 4.47) {
+                if (w.HZ.s.tab !== 0 || dayOp < 0.95) {
+                  out.push(
+                    `${dir} ${pos.toFixed(2)}: left Today early (tab=${w.HZ.s.tab}, dayOp=${dayOp.toFixed(2)})`,
+                  );
+                }
+              }
+              // Check returning with Scan ready as soon as phone reappears (.548..58).
+              if (pos >= 4.55 && pos <= 4.58) {
+                if (w.HZ.s.tab !== 1 || effOp(vf) < 0.9) {
+                  out.push(
+                    `${dir} ${pos.toFixed(2)}: Scan not ready (tab=${w.HZ.s.tab}, vfOp=${effOp(vf).toFixed(2)})`,
+                  );
+                }
+              }
+              return out;
+            };
+
+            const problems: string[] = [];
+            const seqs: Array<[string, number[]]> = [
+              [
+                "down-40-60",
+                Array.from(
+                  { length: 21 },
+                  (_, i) => +(4.4 + i / 100).toFixed(2),
+                ),
+              ],
+              [
+                "up-60-40",
+                Array.from(
+                  { length: 21 },
+                  (_, i) => +(4.6 - i / 100).toFixed(2),
+                ),
+              ],
+              [
+                "down-84-90",
+                Array.from(
+                  { length: 7 },
+                  (_, i) => +(4.84 + i / 100).toFixed(2),
+                ),
+              ],
+              [
+                "up-90-84",
+                Array.from(
+                  { length: 7 },
+                  (_, i) => +(4.9 - i / 100).toFixed(2),
+                ),
+              ],
+            ];
+            for (const [dir, list] of seqs) {
+              for (const pos of list) {
+                window.scrollTo({ top: w.HZ.y(pos), behavior: "instant" });
+                w.HZ.draw(9000);
+                problems.push(...checkCurrent(pos, dir));
+              }
+            }
+            return problems;
+          });
+          expect(hits, `${tag}: no status bar overlaps`).toEqual([]);
+
+          // Also check tapping each tab button from Today, Scan, and Map.
+          for (const startPos of [4.4, 4.64, 4.81]) {
+            for (let i = 0; i < 3; i++) {
+              await goToPos(page, startPos, 0, 0.002);
+              await page.locator(".tb button").nth(i).click();
+              await page.waitForTimeout(40);
+              const tapHits = await page.evaluate(() => {
+                const sbr = document.querySelector<HTMLElement>(".sbr");
+                const day = document.querySelector<HTMLElement>(".day");
+                const scr = document.getElementById("scr");
+                if (!sbr || !day || !scr) return [];
+                const effOp = (el: Element) => {
+                  let op = 1;
+                  for (
+                    let n: Element | null = el;
+                    n && n !== scr;
+                    n = n.parentElement
+                  ) {
+                    const cs = getComputedStyle(n);
+                    if (cs.display === "none" || cs.visibility === "hidden")
+                      return 0;
+                    op *= Number(cs.opacity);
+                  }
+                  return op;
+                };
+                if (effOp(day) <= 0.05) return [];
+                const sr = sbr.getBoundingClientRect();
+                const out: string[] = [];
+                for (const el of day.querySelectorAll<HTMLElement>(
+                  "h3, h3 i, .hzc, .hzc span, .hzc canvas, li, li button, li b, li small",
+                )) {
+                  if (effOp(el) <= 0.05) continue;
+                  const r = el.getBoundingClientRect();
+                  if (r.width < 1 || r.height < 1) continue;
+                  const ovX =
+                    Math.min(r.right, sr.right) - Math.max(r.left, sr.left);
+                  const ovY =
+                    Math.min(r.bottom, sr.bottom) - Math.max(r.top, sr.top);
+                  if (ovX > 0.5 && ovY > 0.5) {
+                    out.push(
+                      `${el.tagName}.${el.className} overlaps .sbr by ${ovY.toFixed(1)}px`,
+                    );
+                  }
+                }
+                return out;
+              });
+              expect(
+                tapHits,
+                `${tag} tap tab=${i} from ${startPos}: clear of .sbr`,
+              ).toEqual([]);
+            }
+          }
+        };
+
+        await scan(`${width}x${svh} bar=visible`);
+        if (lvh > 0) {
+          await page.setViewportSize({ width, height: lvh });
+          await page.waitForTimeout(220);
+          await scan(`${width}x${lvh} bar=hidden`);
+        }
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });
