@@ -84,6 +84,7 @@ The site will run on **Cloudflare Workers** as static files. The current site st
 | Preview config | `"preview_urls": true` and `"previews": {}` in `wrangler.jsonc` |
 | Node version | read from `.node-version` (`26.15.1`, detected natively) |
 | Cache headers | `public/_headers` |
+| Security headers | `public/_headers`, on every response |
 | Preview noindex | `public/_headers`, for `workers.dev` hosts only |
 
 To check the Worker setup locally, run `npm run build` and then `npx wrangler dev`. `wrangler.jsonc` has no routes or custom domain, so `warisul.com` is not touched.

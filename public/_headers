@@ -3,6 +3,24 @@
 # moderate cache times: browsers keep a cached copy until max-age ends, and
 # only then check for a replacement.
 
+# Security headers for every response. Cloudflare joins the headers of all
+# matching rules, so no rule below repeats one of these and nothing is sent
+# twice. A rule may only have one "*", so this one is "/*".
+# The policy lists what the page really loads: scripts and styles are inline
+# (so 'unsafe-inline' is needed; hashes would be a build-time change), the
+# fonts, icons and both drawing files come from this site, the portrait is a
+# data: image, and the sunrise picture is saved through a blob: address. There
+# is no eval, no worker, no fetch and no outside host. Links to other sites,
+# mail links and copying the message are not limited by it.
+# HSTS stays off subdomains: other warisul.com names belong to other services.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+
 # Keep the preview workers.dev address out of search results without touching
 # warisul.com. Host placeholders exclude dots, so the worker and account labels
 # are matched separately; only one "*" splat is allowed per rule.

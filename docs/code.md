@@ -14,7 +14,7 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/lib/seo.ts` | Title, description, share image, keywords and the JSON-LD `@graph`; career dates are derived from `facts.js` |
 | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` | Generated `/robots.txt` and `/sitemap.xml` endpoints |
 | `public/fonts/` | Self-hosted Latin `.woff2` files: Instrument Serif regular and italic, Inter and JetBrains Mono variable |
-| `public/llms.txt`, `public/_headers` | Assistant summary, Cloudflare cache headers and the `workers.dev` noindex rule, copied into `dist/` |
+| `public/llms.txt`, `public/_headers` | Assistant summary, Cloudflare cache, security and `workers.dev` noindex headers, copied into `dist/` |
 | `wrangler.jsonc` | Cloudflare Workers preview: serves `dist/` as static assets with a 404 page, no `warisul.com` routes |
 | `public/ppic.png` | Portrait URL, copied from the current site |
 | `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png`, `public/icon-*.png`, `public/site.webmanifest` | Horizon sun-shatter icons and web manifest for this version (Horizon), copied as is into `dist/` |
@@ -101,7 +101,7 @@ On phones, every main text in the shortened sections stays still for at least on
 | Fonts | `src/styles/fonts.css` and `public/fonts/` |
 | Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |
 | `robots.txt`, `sitemap.xml` | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` |
-| `llms.txt`, cache headers | `public/llms.txt`, `public/_headers` |
+| `llms.txt`, cache and security headers | `public/llms.txt`, `public/_headers` |
 | Cloudflare Worker preview, `workers.dev` noindex | `wrangler.jsonc`, `public/_headers` |
 
 ## Checks
