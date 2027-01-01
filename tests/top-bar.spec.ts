@@ -322,7 +322,7 @@ test.describe("top bar", () => {
         mnavDisplay: mnav.display,
       };
     });
-    expect(d.ctaBgAlpha, "CTA has a filled background").toBe(1);
+    expect(d.ctaBgAlpha, "CTA has no fill").toBe(0);
     expect(d.ctaBorderStyle, "CTA has a border").toBe("solid");
     expect(d.ctaBorderWidth, "CTA border is non-zero").not.toBe("0px");
     expect(d.allBgAlpha, "See all is plain text").toBe(0);
@@ -389,7 +389,7 @@ test.describe("top bar", () => {
     await context.close();
   });
 
-  test("narrow desktop 761px: the sun dial's busy halo stays clear of the Start a project button", async ({
+  test("narrow desktop 761px: the sun dial stays clear of brand and controls with no busy bar", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
@@ -397,12 +397,11 @@ test.describe("top bar", () => {
       width: 761,
       height: 800,
     });
-    await goToPos(page, 1.6); // header.busy is active here on wide screens
+    await goToPos(page, 1.6);
     const busy = await page.evaluate(() =>
       document.querySelector("header")?.classList.contains("busy"),
     );
-    expect(busy, "header.busy is active at pos 1.6").toBe(true);
-    const HALO = 6; // header.busy paints a 6px halo around #dial and .brand
+    expect(busy, "header.busy is removed").toBe(false);
     const g = await page.evaluate(() => {
       const dial = document.querySelector("header #dial");
       const brand = document.querySelector("header .brand");
@@ -419,13 +418,12 @@ test.describe("top bar", () => {
       };
     });
     expect(
-      g.dialRight + HALO,
-      "dial halo clears the right-side controls",
+      g.dialRight,
+      "dial clears the right-side controls",
     ).toBeLessThanOrEqual(g.rtLeft);
-    expect(
-      g.brandRight + HALO,
-      "brand halo clears the dial",
-    ).toBeLessThanOrEqual(g.dialLeft);
+    expect(g.brandRight, "brand clears the dial").toBeLessThanOrEqual(
+      g.dialLeft,
+    );
     tracker.assertClean();
     await context.close();
   });
@@ -616,7 +614,7 @@ test.describe("top bar", () => {
     await noJs.close();
   });
 
-  test("mobile busy bar uses flex-centered dial and one inset cream plate without shifting on wall", async ({
+  test("mobile header uses flex-centered dial with no box and does not shift on wall", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
@@ -632,13 +630,6 @@ test.describe("top bar", () => {
         touch: true,
       });
       await goToPos(page, 1.6);
-      await expect
-        .poll(() =>
-          page.evaluate(() =>
-            document.querySelector("body > header")?.classList.contains("busy"),
-          ),
-        )
-        .toBe(true);
 
       const measure = () =>
         page.evaluate(() => {
@@ -654,19 +645,26 @@ test.describe("top bar", () => {
             return { x: r.x, y: r.y, w: r.width, h: r.height };
           };
           return {
+            busy: header.classList.contains("busy"),
+            headerBg: getComputedStyle(header).backgroundColor,
             brand: rect(brand),
             dial: rect(dial),
             all: rect(all),
+            brandBg: getComputedStyle(brand).backgroundColor,
+            dialBg: getComputedStyle(dial).backgroundColor,
+            allBg: getComputedStyle(all).backgroundColor,
             brandShadow: getComputedStyle(brand).boxShadow,
             dialShadow: getComputedStyle(dial).boxShadow,
             allShadow: getComputedStyle(all).boxShadow,
+            plateContent: getComputedStyle(header, "::before").content,
             plateBg: getComputedStyle(header, "::before").backgroundColor,
           };
         });
 
-      const busy = await measure();
-      const leftGap = busy.dial.x - (busy.brand.x + busy.brand.w);
-      const rightGap = busy.all.x - (busy.dial.x + busy.dial.w);
+      const mid = await measure();
+      const leftGap = mid.dial.x - (mid.brand.x + mid.brand.w);
+      const rightGap = mid.all.x - (mid.dial.x + mid.dial.w);
+      expect(mid.busy, `${label}: header.busy is removed`).toBe(false);
       expect(
         leftGap,
         `${label}: gap between brand and dial`,
@@ -679,12 +677,23 @@ test.describe("top bar", () => {
         Math.abs(leftGap - rightGap),
         `${label}: dial centered between brand and Menu`,
       ).toBeLessThanOrEqual(1);
-      expect(busy.brandShadow, `${label}: brand has no pill shadow`).toBe(
-        "none",
+      expect(mid.headerBg, `${label}: header has no background`).toBe(
+        "rgba(0, 0, 0, 0)",
       );
-      expect(busy.dialShadow, `${label}: dial has no pill shadow`).toBe("none");
-      expect(busy.allShadow, `${label}: Menu has no pill shadow`).toBe("none");
-      expect(busy.plateBg, `${label}: inset cream plate is visible`).not.toBe(
+      expect(mid.brandBg, `${label}: brand has no background`).toBe(
+        "rgba(0, 0, 0, 0)",
+      );
+      expect(mid.dialBg, `${label}: dial has no background`).toBe(
+        "rgba(0, 0, 0, 0)",
+      );
+      expect(mid.allBg, `${label}: Menu has no background`).toBe(
+        "rgba(0, 0, 0, 0)",
+      );
+      expect(mid.brandShadow, `${label}: brand has no shadow`).toBe("none");
+      expect(mid.dialShadow, `${label}: dial has no shadow`).toBe("none");
+      expect(mid.allShadow, `${label}: Menu has no shadow`).toBe("none");
+      expect(mid.plateContent, `${label}: header::before removed`).toBe("none");
+      expect(mid.plateBg, `${label}: no plate background`).toBe(
         "rgba(0, 0, 0, 0)",
       );
 
@@ -705,19 +714,19 @@ test.describe("top bar", () => {
       const wall = await measure();
       for (const key of ["brand", "dial", "all"] as const) {
         expect(
-          Math.abs(wall[key].x - busy[key].x),
+          Math.abs(wall[key].x - mid[key].x),
           `${label}: ${key} x unchanged on wall`,
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(wall[key].y - busy[key].y),
+          Math.abs(wall[key].y - mid[key].y),
           `${label}: ${key} y unchanged on wall`,
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(wall[key].w - busy[key].w),
+          Math.abs(wall[key].w - mid[key].w),
           `${label}: ${key} width unchanged on wall`,
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(wall[key].h - busy[key].h),
+          Math.abs(wall[key].h - mid[key].h),
           `${label}: ${key} height unchanged on wall`,
         ).toBeLessThanOrEqual(1);
       }

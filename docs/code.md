@@ -28,9 +28,9 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/styles/readable.css` | Layout for the readable fallback; hidden when scripts run |
 | `src/styles/page.css` | Page styles |
 | `src/styles/404.css` | 404 page styles |
-| `src/engine/page.js` | Words, scrolling, all controls. The largest file |
+| `src/engine/page.js` | Words, scrolling, all controls and the `#skytop` header dissolve layer. The largest file |
 | `src/engine/world.js` | The scenes, the timeline, the camera, the hours |
-| `src/engine/engine.js` | The eye, light, inks and the drawing without a graphics card |
+| `src/engine/engine.js` | The eye, light, inks, `B8` dot pattern and the drawing without a graphics card |
 | `src/engine/gl.js` | The same picture made by the graphics card (WebGL) |
 | `src/engine/many.js` | The plain of little apps, the QR code, the flock, the conversation and bridge pieces |
 | `src/engine/span.js` | Bridge details, load test, the three boats |
@@ -74,6 +74,8 @@ On phones, every main text in the shortened sections stays still for at least on
 **The flock.** Thousands of small boxes in `many.js`, with their own list of scenes. They make the cloud at the start, the AI answers, the strokes, the bridge and the lanterns.
 
 **Words.** `UI` in `src/engine/page.js` has one function per part. It places the words by position, using `vis()` for showing and hiding and `tagAt()` for labels that hang on something in the scene.
+
+**Header sky layer.** `#skytop` sits right after `#sky` at `z-index: 0` with `pointer-events: none` and `aria-hidden="true"`, outside `engine.js` and `gl.js` so it never appears in the saved picture or the "See all" thumbnails. `build()` and `measure()` size it in the page's dot size `Z` (solid behind all header text, then fading via `ENG.B8` with `k = 1 - t*t*(3-2*t)`). `draw()` repaints it only when `WD.P.c.top`, cover or size changes, dissolves it in place over the QR wall (`4.514`–`4.530` out, `4.648`–`4.664` back in, `cover = q < .5 ? 1 - q/2 : 1 - q`), and picks `#000` or `#fff` header ink (switching at `q = .5`) for stronger contrast without hysteresis. `s.hqr` keeps outer QR wall dots away from header text without touching the code or its quiet zone.
 
 **State.** `s` in `src/engine/page.js` is handed to the world for every picture. It holds the position, what the visitor pressed, and the measured places of the redacted strips and windows.
 
