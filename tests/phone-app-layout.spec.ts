@@ -1,0 +1,373 @@
+import { expect, test } from "@playwright/test";
+import { goToPos, trackErrors, waitForReady } from "./helpers";
+
+interface Box {
+  l: number;
+  t: number;
+  r: number;
+  b: number;
+}
+
+const SIZES: Array<[number, number]> = [
+  [320, 568],
+  [360, 800],
+  [390, 844],
+  [412, 783],
+  [667, 375],
+  [844, 390],
+  [768, 1024],
+  [1366, 501],
+  [1366, 600],
+  [1366, 768],
+  [1920, 1080],
+];
+
+async function measurePhone(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const q = (s: string) => document.querySelector<HTMLElement>(s);
+    const boxOf = (el: Element): Box => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+    };
+    const scr = q("#scr");
+    if (!scr) throw new Error("missing #scr");
+    const sr = scr.getBoundingClientRect();
+    const ancestorsShown = (el: Element): boolean => {
+      for (
+        let n: Element | null = el;
+        n && n !== document.body;
+        n = n.parentElement
+      ) {
+        const cs = getComputedStyle(n);
+        if (cs.display === "none" || cs.visibility === "hidden") return false;
+      }
+      return true;
+    };
+    const isShown = (el: HTMLElement): boolean => {
+      if (!ancestorsShown(el)) return false;
+      let op = 1;
+      for (
+        let n: Element | null = el;
+        n && n !== scr.parentElement;
+        n = n.parentElement
+      ) {
+        op *= Number(getComputedStyle(n).opacity);
+      }
+      if (op <= 0.05) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1;
+    };
+    const outside: Array<{ sel: string; box: Box }> = [];
+    for (const sel of [
+      ".day",
+      ".vf",
+      "#found",
+      "#here",
+      ".pn",
+      ".pr",
+      ".pus",
+      ".ofl",
+      ".tb",
+      ".hms",
+      ".sbr",
+      ".isl",
+    ]) {
+      for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+        if (!isShown(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (
+          r.left < sr.left - 1 ||
+          r.top < sr.top - 1 ||
+          r.right > sr.right + 1 ||
+          r.bottom > sr.bottom + 1
+        ) {
+          outside.push({ sel, box: boxOf(el) });
+        }
+      }
+    }
+    const clipped: Array<{
+      sel: string;
+      sw: number;
+      cw: number;
+      sh: number;
+      ch: number;
+    }> = [];
+    for (const sel of [
+      ".day li button",
+      ".tb button",
+      "#found",
+      "#here",
+      ".pus",
+    ]) {
+      for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+        if (!isShown(el)) continue;
+        if (
+          el.scrollWidth > el.clientWidth + 1 ||
+          el.scrollHeight > el.clientHeight + 1
+        ) {
+          clipped.push({
+            sel,
+            sw: el.scrollWidth,
+            cw: el.clientWidth,
+            sh: el.scrollHeight,
+            ch: el.clientHeight,
+          });
+        }
+      }
+    }
+    const tabClip: Array<{
+      t: string;
+      top: number;
+      bottom: number;
+      scrBottom: number;
+    }> = [];
+    for (const b of document.querySelectorAll<HTMLElement>(".tb button")) {
+      if (!isShown(b)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      for (const r of range.getClientRects()) {
+        if (r.width < 1 || r.height < 1) continue;
+        if (
+          r.top < sr.top - 0.5 ||
+          r.bottom > sr.bottom + 0.5 ||
+          r.left < sr.left - 0.5 ||
+          r.right > sr.right + 0.5
+        ) {
+          tabClip.push({
+            t: (b.textContent ?? "").trim(),
+            top: r.top,
+            bottom: r.bottom,
+            scrBottom: sr.bottom,
+          });
+        }
+      }
+    }
+    const tb = q(".tb");
+    const tbTop = tb ? tb.getBoundingClientRect().top : sr.bottom;
+    const rowsBehindTab: Box[] = [];
+    for (const li of document.querySelectorAll<HTMLElement>(".day li")) {
+      if (!isShown(li)) continue;
+      const btn = li.querySelector<HTMLElement>("button") ?? li;
+      const r = btn.getBoundingClientRect();
+      if (r.bottom > tbTop + 0.5) rowsBehindTab.push(boxOf(btn));
+    }
+    const pus = q(".pus");
+    const pusOverlaps: Array<{ t: string; box: Box }> = [];
+    const pusShown = Boolean(pus && isShown(pus));
+    if (pus && pusShown) {
+      const pr = pus.getBoundingClientRect();
+      const walk = document.createTreeWalker(scr, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const text = n.nodeValue?.trim() ?? "";
+        if (!text) continue;
+        const pel = n.parentElement;
+        if (!pel || pus.contains(pel) || !isShown(pel)) continue;
+        let op = 1;
+        let ok = true;
+        for (
+          let a: Element | null = pel;
+          a && a !== scr.parentElement;
+          a = a.parentElement
+        ) {
+          const cs = getComputedStyle(a);
+          if (cs.display === "none" || cs.visibility === "hidden") {
+            ok = false;
+            break;
+          }
+          op *= Number(cs.opacity);
+        }
+        if (!ok || op <= 0.05) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) {
+          if (r.width < 1 || r.height < 1) continue;
+          if (
+            r.bottom <= sr.top ||
+            r.top >= sr.bottom ||
+            r.right <= sr.left ||
+            r.left >= sr.right
+          ) {
+            continue;
+          }
+          if (
+            Math.min(pr.right, r.right) - Math.max(pr.left, r.left) > 0.5 &&
+            Math.min(pr.bottom, r.bottom) - Math.max(pr.top, r.top) > 0.5
+          ) {
+            pusOverlaps.push({ t: text, box: boxOf(pel) });
+            break;
+          }
+        }
+      }
+    }
+    const pn = q(".pn");
+    const isl = q(".isl");
+    let pinIsland: Box | null = null;
+    if (pn && isl && isShown(pn) && isShown(isl)) {
+      const a = pn.getBoundingClientRect();
+      const b = isl.getBoundingClientRect();
+      if (
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0
+      ) {
+        pinIsland = boxOf(pn);
+      }
+    }
+    return {
+      outside,
+      clipped,
+      tabClip,
+      rowsBehindTab,
+      pusShown,
+      pusOverlaps,
+      pinIsland,
+      rowsShown: [...document.querySelectorAll<HTMLElement>(".day li")].filter(
+        isShown,
+      ).length,
+    };
+  });
+}
+
+test.describe("demo phone app fits its frame (#78)", () => {
+  test("tabs, list, notification, and labels fit at every size", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height] of SIZES) {
+      const label = `${width}x${height}`;
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: 1,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+
+        const tabs: Array<["Today" | "Scan" | "Map", number]> = [
+          ["Today", 4.4],
+          ["Scan", 4.64],
+          ["Map", 4.81],
+        ];
+
+        const check = async (tab: string, withPus: boolean) => {
+          const m = await measurePhone(page);
+          expect(
+            m.outside,
+            `${label} ${tab} (pus=${withPus}): elements inside screen`,
+          ).toEqual([]);
+          expect(
+            m.clipped,
+            `${label} ${tab} (pus=${withPus}): no clipped boxes`,
+          ).toEqual([]);
+          expect(
+            m.tabClip,
+            `${label} ${tab} (pus=${withPus}): tab labels visible`,
+          ).toEqual([]);
+          expect(
+            m.rowsBehindTab,
+            `${label} ${tab} (pus=${withPus}): list clear of tab bar`,
+          ).toEqual([]);
+          expect(
+            m.pinIsland,
+            `${label} ${tab} (pus=${withPus}): pin clear of cutout`,
+          ).toBeNull();
+          if (withPus) {
+            expect(m.pusShown, `${label} ${tab}: notification shown`).toBe(
+              true,
+            );
+            expect(
+              m.pusOverlaps,
+              `${label} ${tab}: notification covers no text`,
+            ).toEqual([]);
+          } else if (tab === "Today") {
+            expect(
+              m.rowsShown,
+              `${label} Today: at least one order row`,
+            ).toBeGreaterThanOrEqual(1);
+          }
+        };
+
+        for (const [tab, pos] of tabs) {
+          await goToPos(page, pos);
+          await check(tab, false);
+        }
+
+        for (const [tab, pos] of tabs) {
+          await goToPos(page, 4.35);
+          await page.locator('.cb[data-j="0"]').click();
+          await page.evaluate((p) => {
+            const w = window as unknown as {
+              HZ: { y: (p: number) => number };
+            };
+            window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
+          }, pos);
+          await page.waitForTimeout(40);
+          await page.evaluate(() => {
+            (
+              window as unknown as { HZ: { draw: (t: number) => void } }
+            ).HZ.draw(performance.now());
+          });
+          await page.waitForTimeout(20);
+          await check(tab, true);
+        }
+
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
+
+  test("map pin stays below the camera cutout on a 412 px phone", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 783 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      let hit = false;
+      for (let pos = 4.66; pos <= 4.95; pos += 0.02) {
+        await page.evaluate((p) => {
+          const w = window as unknown as {
+            HZ: { y: (p: number) => number; draw: (t: number) => void };
+          };
+          window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
+          w.HZ.draw(9000);
+        }, pos);
+        await page.waitForTimeout(15);
+        const overlap = await page.evaluate(() => {
+          const pn = document.querySelector<HTMLElement>(".pn");
+          const isl = document.querySelector<HTMLElement>(".isl");
+          if (!pn || !isl) return false;
+          const cs = getComputedStyle(pn);
+          if (cs.visibility === "hidden" || Number(cs.opacity) < 0.05)
+            return false;
+          const a = pn.getBoundingClientRect();
+          const b = isl.getBoundingClientRect();
+          return (
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0
+          );
+        });
+        if (overlap) hit = true;
+      }
+      expect(hit, "pin never touches the camera cutout").toBe(false);
+      tracker.assertClean();
+    } finally {
+      await ctx.close();
+    }
+  });
+});
