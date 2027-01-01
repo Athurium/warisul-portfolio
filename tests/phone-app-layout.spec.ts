@@ -726,4 +726,139 @@ test.describe("demo phone app fits its frame (#78)", () => {
       }
     }
   });
+
+  test("folding land sheet stays covered by the phone before vanishing (#117)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height, isMobile] of [
+      [320, 568, true],
+      [412, 783, true],
+      [667, 375, true],
+      [844, 390, true],
+      [1280, 800, false],
+      [1366, 501, false],
+      [1920, 1080, false],
+    ] as const) {
+      const label = `${width}x${height}`;
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: 1,
+        isMobile,
+        hasTouch: isMobile,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+        const results = await page.evaluate(() => {
+          const w = window as unknown as {
+            HZ: {
+              Z: number;
+              G: {
+                at: (x: number, y: number, z: number) => number[] | null;
+              };
+              WD: { scene: string; B: { V: Float32Array } };
+              s: { mapk?: number };
+              y: (p: number) => number;
+              draw: (t: number) => void;
+            };
+          };
+          const phn = document.getElementById("phn");
+          if (!phn) throw new Error("missing #phn");
+          const check = (pos: number, dir: "down" | "up") => {
+            window.scrollTo({ top: w.HZ.y(pos), behavior: "instant" });
+            w.HZ.draw(9000);
+            const scene = w.HZ.WD.scene;
+            const mapk = w.HZ.s.mapk ?? 1;
+            const V = w.HZ.WD.B.V;
+            let minX = Infinity;
+            let maxX = -Infinity;
+            let minY = Infinity;
+            let maxY = -Infinity;
+            for (let i = 0; i < V.length; i += 3) {
+              const a = w.HZ.G.at(V[i], V[i + 1], V[i + 2]);
+              if (!a) continue;
+              const x = a[0] * w.HZ.Z;
+              const y = a[1] * w.HZ.Z;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+            const pr = phn.getBoundingClientRect();
+            return {
+              dir,
+              pos,
+              scene,
+              mapk,
+              hasSheet: minX < Infinity,
+              sheet: [minX, minY, maxX, maxY],
+              phn: [pr.left, pr.top, pr.right, pr.bottom],
+            };
+          };
+          const out: Array<ReturnType<typeof check>> = [];
+          for (let i = 10; i <= 30; i++) out.push(check(4 + i / 100, "down"));
+          for (let i = 30; i >= 10; i--) out.push(check(4 + i / 100, "up"));
+          return out;
+        });
+
+        for (const r of results) {
+          if (r.scene !== "map" || !r.hasSheet) continue;
+          // Once the folded map shrinks below 0.58 scale, the phone must fully
+          // cover its bounding box so no small sheet floats outside the phone.
+          if (r.mapk < 0.58) {
+            expect(
+              r.sheet[0],
+              `${label} ${r.dir} ${r.pos.toFixed(2)}: sheet left covered`,
+            ).toBeGreaterThanOrEqual(r.phn[0] - 2);
+            expect(
+              r.sheet[2],
+              `${label} ${r.dir} ${r.pos.toFixed(2)}: sheet right covered`,
+            ).toBeLessThanOrEqual(r.phn[2] + 2);
+            expect(
+              r.sheet[1],
+              `${label} ${r.dir} ${r.pos.toFixed(2)}: sheet top covered`,
+            ).toBeGreaterThanOrEqual(r.phn[1] - 2);
+            expect(
+              r.sheet[3],
+              `${label} ${r.dir} ${r.pos.toFixed(2)}: sheet bottom covered`,
+            ).toBeLessThanOrEqual(r.phn[3] + 2);
+          }
+        }
+        // The last drawn map steps before dunes must already be tucked behind the phone.
+        const lastDownMap = [...results]
+          .filter((r) => r.dir === "down" && r.scene === "map")
+          .at(-1);
+        expect(
+          lastDownMap,
+          `${label}: has map scene before dunes`,
+        ).toBeDefined();
+        if (lastDownMap) {
+          expect(
+            lastDownMap.mapk,
+            `${label}: map finishes shrinking before vanishing`,
+          ).toBeLessThan(0.5);
+          expect(
+            lastDownMap.sheet[1],
+            `${label}: last map top behind phone`,
+          ).toBeGreaterThanOrEqual(lastDownMap.phn[1] - 2);
+          expect(
+            lastDownMap.sheet[0],
+            `${label}: last map left behind phone`,
+          ).toBeGreaterThanOrEqual(lastDownMap.phn[0] - 2);
+          expect(
+            lastDownMap.sheet[2],
+            `${label}: last map right behind phone`,
+          ).toBeLessThanOrEqual(lastDownMap.phn[2] + 2);
+        }
+
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });
