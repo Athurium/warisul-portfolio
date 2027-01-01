@@ -950,6 +950,7 @@ test.describe("demo phone app fits its frame (#78)", () => {
       [412, 800, 1.1, 4],
       [320, 568, 1, 3],
       [667, 375, 1, 1],
+      [1280, 800, 1, 4],
     ] as const) {
       const label = `${width}x${height} text=${textScale}x`;
       const ctx = await browser.newContext({
@@ -1001,6 +1002,13 @@ test.describe("demo phone app fits its frame (#78)", () => {
             !hzcLbl ||
             (hzcLbl.getBoundingClientRect().bottom <= hzcRect.bottom - 1 &&
               hzcLbl.getBoundingClientRect().top >= hzcRect.top);
+          const shownBorders = shown.map((li) => {
+            const cs = getComputedStyle(li);
+            return {
+              color: cs.borderBottomColor,
+              width: Number.parseFloat(cs.borderBottomWidth) || 0,
+            };
+          });
           return {
             shown: shown.length,
             rowH,
@@ -1008,11 +1016,26 @@ test.describe("demo phone app fits its frame (#78)", () => {
             hzcH: hzcRect.height,
             oflClearBottom: Math.abs(oflRect.bottom - hzcRect.bottom),
             lblInside,
+            shownBorders,
           };
         });
         expect(m.shown, `${label}: visible task rows`).toBeGreaterThanOrEqual(
           minRows,
         );
+        if (m.shownBorders.length > 0) {
+          const lastBorder = m.shownBorders[m.shownBorders.length - 1];
+          expect(
+            lastBorder.color === "rgba(0, 0, 0, 0)" || lastBorder.width === 0,
+            `${label}: last visible row hides bottom divider`,
+          ).toBe(true);
+          for (let i = 0; i < m.shownBorders.length - 1; i++) {
+            expect(
+              m.shownBorders[i].color !== "rgba(0, 0, 0, 0)" &&
+                m.shownBorders[i].width >= 1,
+              `${label}: row ${i} keeps bottom divider`,
+            ).toBe(true);
+          }
+        }
         expect(m.gap, `${label}: rows clear of tab bar`).toBeGreaterThanOrEqual(
           -0.5,
         );
