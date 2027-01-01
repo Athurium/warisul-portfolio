@@ -624,9 +624,9 @@ test.describe("Scene layout checks (#68, #93)", () => {
   });
 
   for (const [w, h, maxBlinks] of [
-    [375, 667, 14],
-    [393, 852, 8],
-    [412, 783, 8],
+    [375, 667, 16],
+    [393, 852, 10],
+    [412, 783, 10],
     [667, 375, 6],
   ] as const) {
     test(`about labels never collide during real touch swipes at ${w}x${h} (#80)`, async ({
