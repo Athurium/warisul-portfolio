@@ -156,8 +156,10 @@ const dl=$('#dial');let dn=0;const mv=e=>{const r=dl.getBoundingClientRect();scr
 /* far away means a cut, close by means a glide */
 const yAt=(i,p)=>p<0?lerp(mTop,tops[2],-p):lerp(tops[i],endOf(i),warpOf(i)?bend(p,1,0,i):p);
 const goTo=(i,p)=>{const y=yAt(i,p);if(Math.abs(y-scrollY)>vh*4||calm){const c=$('#cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');scrollTo({top:y,behavior:'instant'})}else scrollTo({top:y,behavior:'smooth'})};
-const ALIAS={hero:[0,0],software:[1,.42],websites:[3,.6],'how-it-works':[6,.14],'about-nda':[8,.45],contact:[10,.9]};
-const checkHash=init=>{const m=ALIAS[location.hash.slice(1)];if(!m)return;const[i,p]=m;history.replaceState(null,'','#'+ids[i]);if(init){const snap=()=>{ys=yAt(i,p);vy=0;scrollTo({top:ys,behavior:'instant'});draw(calm?9000:performance.now())};snap();addEventListener('load',snap,{once:true})}else goTo(i,p)};
+const ALIAS={hero:'hello',software:'soft',websites:'web','how-it-works':'how','about-nda':'nda',contact:'talk'};
+/* an address lands where its stop in "See all" lands, so a shared link opens on the words and not on the empty start of a section */
+const ANCHOR={};MAP.forEach(m=>{const k=m[2]<0?'many':ids0[m[1]];ANCHOR[k]||=[m[1],m[2]]});
+const checkHash=init=>{const h=location.hash.slice(1),k=ALIAS[h]??h,m=ANCHOR[k];if(!m)return;const[i,p]=m;history.replaceState(null,'','#'+k);if(init){const snap=()=>{ys=yAt(i,p);vy=0;scrollTo({top:ys,behavior:'instant'});draw(calm?9000:performance.now())};snap();addEventListener('load',snap,{once:true})}else goTo(i,p)};
 addEventListener('hashchange',()=>checkHash(false));
 const bf=$('#brief'),nd=q('#nd button'),st=q('#st button'),pickd=A=>A.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>+b.dataset.n),join=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
 const say=()=>{const n=pickd(nd),k=pickd(st)[0],B0=$('.say b'),P0=$('.say p'),se=$('[data-see]');txt(B0,n.length?`Build me ${join(n.map(i=>NEED[i][1]))}.`:'Pick one, or a few.');txt(P0,[...n.map(i=>NEED[i][2]),k>=0?STEP[k][2]:''].filter(Boolean).join(' ')||'I do all of it, because one is never enough.');se.hidden=!n.length;if(n.length)txt(se,`See ${NEED[n.at(-1)][1]} on this page`);txt($('[data-go]'),n.length?'Send this to me':'Start a project')};say();
