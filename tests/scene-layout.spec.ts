@@ -73,6 +73,9 @@ const SCENE_ROWS: SceneCheckRow[] = [
     sizes: [
       [412, 783],
       [667, 375],
+      [720, 450],
+      [740, 360],
+      [750, 600],
     ],
     positions: [7.4, 7.5, 7.6, 7.7, 7.8, 7.85, 7.9, 7.95],
     subjectAllSizes: false,
@@ -493,6 +496,7 @@ test.describe("Scene layout checks (#68, #93)", () => {
       [390, 844],
       [412, 783],
       [430, 932],
+      [568, 320],
       [667, 375],
     ] as const) {
       await page.setViewportSize({ width: w, height: h });
@@ -535,6 +539,23 @@ test.describe("Scene layout checks (#68, #93)", () => {
         return out;
       });
       expect(wrapped, `${w}x${h}: job date wrapped`).toEqual([]);
+
+      // At 568x320, Orpheus's last role and date must fit fully inside the viewport.
+      if (w === 568 && h === 320) {
+        const bottom = await page.evaluate(() => {
+          const last = document.querySelectorAll(
+            "#about .job:last-of-type li:last-child, #about .job:last-of-type li:last-child time",
+          );
+          return Math.max(
+            0,
+            ...[...last].map((el) => el.getBoundingClientRect().bottom),
+          );
+        });
+        expect(
+          bottom,
+          "568x320 @ 7.9: last role and date fit",
+        ).toBeLessThanOrEqual(h);
+      }
 
       // At 667x375, path labels (sysadmin, DevOps, etc.) must not collide with each other or #who.
       if (w === 667 && h === 375) {
@@ -602,18 +623,18 @@ test.describe("Scene layout checks (#68, #93)", () => {
     await ctx.close();
   });
 
-  test("about labels never collide during real touch swipes (#80)", async ({
-    browser,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== "phone", "runs on phone");
+  for (const [w, h, maxBlinks] of [
+    [375, 667, 16],
+    [393, 852, 10],
+    [412, 783, 10],
+    [667, 375, 6],
+  ] as const) {
+    test(`about labels never collide during real touch swipes at ${w}x${h} (#80)`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "phone", "runs on phone");
 
-    // Real touch swipes: no label overlaps another label, job text, or header on any frame.
-    for (const [w, h] of [
-      [375, 667],
-      [393, 852],
-      [412, 783],
-      [667, 375],
-    ] as const) {
+      // Real touch swipes: no label overlaps another label, job text, or header on any frame.
       const ctx = await browser.newContext({
         viewport: { width: w, height: h },
         isMobile: true,
@@ -629,9 +650,13 @@ test.describe("Scene layout checks (#68, #93)", () => {
         const win = window as unknown as {
           HZ: { s: { pos: number } };
           __cols: string[];
+          __blinks: string[];
+          __prevOp: Record<string, number>;
           __rec: boolean;
         };
         win.__cols = [];
+        win.__blinks = [];
+        win.__prevOp = {};
         win.__rec = true;
         const shown = (el: Element) => {
           let n: Element | null = el;
@@ -649,7 +674,25 @@ test.describe("Scene layout checks (#68, #93)", () => {
           return r.width > 0 && r.height > 0;
         };
         const tick = () => {
-          if (win.HZ.s.pos >= 7.05 && win.HZ.s.pos <= 8.0) {
+          const pos = win.HZ.s.pos;
+          if (pos >= 7.05 && pos <= 8.0) {
+            for (const el of document.querySelectorAll("#about .tg")) {
+              const k = (el as HTMLElement).dataset.t ?? "";
+              const st = getComputedStyle(el);
+              const op = st.visibility === "hidden" ? 0 : +st.opacity;
+              const prev = win.__prevOp[k];
+              if (
+                prev !== undefined &&
+                pos > 7.32 &&
+                pos < 7.92 &&
+                (k[0] !== "s" || pos < 7.28) &&
+                prev > 0.3 &&
+                op < 0.05
+              ) {
+                win.__blinks.push(`${k}@${pos.toFixed(3)}`);
+              }
+              win.__prevOp[k] = op;
+            }
             const labels = [...document.querySelectorAll("#about .tg")]
               .filter(shown)
               .map((el) => ({
@@ -734,14 +777,22 @@ test.describe("Scene layout checks (#68, #93)", () => {
         await page.waitForTimeout(450);
       }
 
-      const cols = await page.evaluate(() => {
-        const win = window as unknown as { __rec: boolean; __cols: string[] };
+      const res = await page.evaluate(() => {
+        const win = window as unknown as {
+          __rec: boolean;
+          __cols: string[];
+          __blinks: string[];
+        };
         win.__rec = false;
-        return win.__cols;
+        return { cols: win.__cols, blinks: win.__blinks };
       });
-      expect(cols, `${w}x${h}: swipe label collisions`).toEqual([]);
+      expect(res.cols, `${w}x${h}: swipe label collisions`).toEqual([]);
+      expect(
+        res.blinks.length,
+        `${w}x${h}: sudden opacity drops (${res.blinks.join(", ")})`,
+      ).toBeLessThanOrEqual(maxBlinks);
       tracker.assertClean();
       await ctx.close();
-    }
-  });
+    });
+  }
 });
