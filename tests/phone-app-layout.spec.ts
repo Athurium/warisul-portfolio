@@ -152,53 +152,50 @@ async function measurePhone(page: import("@playwright/test").Page) {
       if (r.bottom > tbTop + 0.5) rowsBehindTab.push(boxOf(btn));
     }
     const pus = q(".pus");
-    const pusOverlaps: Array<{ t: string; box: Box }> = [];
     const pusShown = Boolean(pus && isShown(pus));
+    let pusOnTop = false;
+    let pusSolid = false;
+    let pusClearStatus = false;
     if (pus && pusShown) {
       const pr = pus.getBoundingClientRect();
-      const walk = document.createTreeWalker(scr, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        const text = n.nodeValue?.trim() ?? "";
-        if (!text) continue;
-        const pel = n.parentElement;
-        if (!pel || pus.contains(pel) || !isShown(pel)) continue;
-        let op = 1;
-        let ok = true;
-        for (
-          let a: Element | null = pel;
-          a && a !== scr.parentElement;
-          a = a.parentElement
-        ) {
-          const cs = getComputedStyle(a);
-          if (cs.display === "none" || cs.visibility === "hidden") {
-            ok = false;
-            break;
-          }
-          op *= Number(cs.opacity);
-        }
-        if (!ok || op <= 0.05) continue;
-        const range = document.createRange();
-        range.selectNodeContents(n);
-        for (const r of range.getClientRects()) {
-          if (r.width < 1 || r.height < 1) continue;
-          if (
-            r.bottom <= sr.top ||
-            r.top >= sr.bottom ||
-            r.right <= sr.left ||
-            r.left >= sr.right
-          ) {
-            continue;
-          }
-          if (
-            Math.min(pr.right, r.right) - Math.max(pr.left, r.left) > 0.5 &&
-            Math.min(pr.bottom, r.bottom) - Math.max(pr.top, r.top) > 0.5
-          ) {
-            pusOverlaps.push({ t: text, box: boxOf(pel) });
-            break;
-          }
-        }
-      }
+      const sbr = q(".sbr");
+      const sbrBottom = sbr ? sbr.getBoundingClientRect().bottom : sr.top;
+      pusClearStatus = pr.top >= sbrBottom - 0.5;
+      const bg = getComputedStyle(pus).backgroundColor;
+      const alphaMatch = bg.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+      pusSolid =
+        bg !== "transparent" && (!alphaMatch || Number(alphaMatch[1]) >= 0.99);
+      const pts = [
+        [pr.left + pr.width / 2, pr.top + pr.height / 2],
+        [pr.left + 8, pr.top + pr.height / 2],
+        [pr.right - 8, pr.top + pr.height / 2],
+      ];
+      pusOnTop = pts.every(([x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit && (hit === pus || pus.contains(hit)));
+      });
     }
+    const rel = (el: Element | null) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        t: +(r.top - sr.top).toFixed(1),
+        h: +r.height.toFixed(1),
+      };
+    };
+    const appLayout = {
+      day: rel(q(".day")),
+      h3: rel(q(".day h3")),
+      hzc: rel(q(".hzc")),
+      ul: rel(q(".day ul")),
+      tb: rel(q(".tb")),
+      rows: [...document.querySelectorAll<HTMLElement>(".day li")].map(
+        (li) => ({
+          shown: isShown(li),
+          ...(rel(li) ?? { t: 0, h: 0 }),
+        }),
+      ),
+    };
     const isl = q(".isl");
     const islRect = isl && isShown(isl) ? isl.getBoundingClientRect() : null;
     const statusTouches: Array<{ n: string; box: Box }> = [];
@@ -245,7 +242,10 @@ async function measurePhone(page: import("@playwright/test").Page) {
       tabClip,
       rowsBehindTab,
       pusShown,
-      pusOverlaps,
+      pusOnTop,
+      pusSolid,
+      pusClearStatus,
+      appLayout,
       pinIsland,
       statusTouches,
       statusClock,
@@ -310,20 +310,70 @@ test.describe("demo phone app fits its frame (#78)", () => {
               true,
             );
             expect(
-              m.pusOverlaps,
-              `${label} ${tab}: notification covers no text`,
-            ).toEqual([]);
+              m.pusSolid,
+              `${label} ${tab}: notification background is solid`,
+            ).toBe(true);
+            expect(
+              m.pusClearStatus,
+              `${label} ${tab}: notification clears status bar`,
+            ).toBe(true);
+            expect(
+              m.pusOnTop,
+              `${label} ${tab}: notification lies on top of app`,
+            ).toBe(true);
           } else if (tab === "Today") {
             expect(
               m.rowsShown,
               `${label} Today: at least one order row`,
             ).toBeGreaterThanOrEqual(1);
           }
+          return m;
         };
 
+        const sameLayout = (
+          a: Awaited<ReturnType<typeof measurePhone>>["appLayout"],
+          b: Awaited<ReturnType<typeof measurePhone>>["appLayout"],
+          msg: string,
+        ) => {
+          for (const k of ["h3", "hzc", "ul", "tb"] as const) {
+            const x = a[k];
+            const y = b[k];
+            expect(Boolean(x), `${msg}: ${k} present`).toBe(Boolean(y));
+            if (x && y) {
+              expect(
+                Math.abs(x.t - y.t),
+                `${msg}: ${k} top unchanged`,
+              ).toBeLessThanOrEqual(0.5);
+              expect(
+                Math.abs(x.h - y.h),
+                `${msg}: ${k} height unchanged`,
+              ).toBeLessThanOrEqual(0.5);
+            }
+          }
+          expect(
+            a.rows.map((r) => r.shown),
+            `${msg}: visible task rows unchanged`,
+          ).toEqual(b.rows.map((r) => r.shown));
+          for (let i = 0; i < a.rows.length; i++) {
+            if (!a.rows[i].shown) continue;
+            expect(
+              Math.abs(a.rows[i].t - b.rows[i].t),
+              `${msg}: row ${i} top unchanged`,
+            ).toBeLessThanOrEqual(0.5);
+            expect(
+              Math.abs(a.rows[i].h - b.rows[i].h),
+              `${msg}: row ${i} height unchanged`,
+            ).toBeLessThanOrEqual(0.5);
+          }
+        };
+
+        const beforeByTab: Record<
+          string,
+          Awaited<ReturnType<typeof measurePhone>>["appLayout"]
+        > = {};
         for (const [tab, pos] of tabs) {
           await goToPos(page, pos);
-          await check(tab, false);
+          beforeByTab[tab] = (await check(tab, false)).appLayout;
         }
 
         for (const [tab, pos] of tabs) {
@@ -342,7 +392,28 @@ test.describe("demo phone app fits its frame (#78)", () => {
             ).HZ.draw(performance.now());
           });
           await page.waitForTimeout(20);
-          await check(tab, true);
+          const during = (await check(tab, true)).appLayout;
+          sameLayout(beforeByTab[tab], during, `${label} ${tab} during push`);
+          if (tab === "Today") {
+            // Also verify scroll-triggered notification (4.30..4.365) moves nothing:
+            // just before (4.29), during (4.34), and after (4.39).
+            await goToPos(page, 4.29, 0, 0.002);
+            const justBefore = (await check(tab, false)).appLayout;
+            await goToPos(page, 4.34, 0, 0.002);
+            const scrollDuring = (await check(tab, true)).appLayout;
+            await goToPos(page, 4.39, 0, 0.002);
+            const justAfter = (await check(tab, false)).appLayout;
+            sameLayout(
+              justBefore,
+              scrollDuring,
+              `${label} Today scroll before vs during`,
+            );
+            sameLayout(
+              justBefore,
+              justAfter,
+              `${label} Today scroll before vs after`,
+            );
+          }
         }
 
         tracker.assertClean();
