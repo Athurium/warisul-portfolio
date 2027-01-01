@@ -1039,4 +1039,151 @@ test.describe("demo phone app fits its frame (#78)", () => {
       }
     }
   });
+
+  test("staged and dipped demo phone stays below the screen when the address bar hides (#117)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, svh, lvh] of [
+      [412, 783, 839],
+      [667, 375, 431],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width, height: svh },
+        deviceScaleFactor: 1,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      });
+      await ctx.addInitScript(
+        ([sh, lh]) => {
+          const orig = Element.prototype.getBoundingClientRect;
+          Element.prototype.getBoundingClientRect = function (this: Element) {
+            const h = (this as HTMLElement).style?.height;
+            if (h === "100svh") return new DOMRect(0, 0, 0, sh);
+            if (h === "100lvh") return new DOMRect(0, 0, 0, lh);
+            return orig.call(this);
+          };
+          addEventListener("DOMContentLoaded", () => {
+            const fixCss = () => {
+              for (const el of document.querySelectorAll("section")) {
+                const h = el.style?.height;
+                if (h?.endsWith("svh")) {
+                  el.style.setProperty(
+                    "height",
+                    `${(Number.parseFloat(h) * sh) / 100}px`,
+                    "important",
+                  );
+                }
+              }
+            };
+            const main = document.querySelector("main") ?? document.body;
+            new MutationObserver(fixCss).observe(main, {
+              childList: true,
+              subtree: true,
+            });
+            fixCss();
+            const st = document.createElement("style");
+            st.textContent = `.st{height:${sh}px!important}`;
+            document.head.append(st);
+          });
+        },
+        [svh, lvh],
+      );
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+
+        const checkBar = async (barState: "visible" | "hidden", ih: number) => {
+          const label = `${width}x${svh}->${lvh} bar=${barState}`;
+          const rows = await page.evaluate(() => {
+            const w = window as unknown as {
+              HZ: { y: (p: number) => number; draw: (t: number) => void };
+            };
+            const pw = document.getElementById("pw");
+            if (!pw) throw new Error("missing #pw");
+            const parts = [
+              document.getElementById("phn"),
+              document.getElementById("bd"),
+              document.querySelector("#phn .sd"),
+              ...document.querySelectorAll("#phn .ky"),
+            ].filter((e): e is Element => Boolean(e));
+            const positions: number[] = [];
+            for (let i = 0; i <= 14; i++)
+              positions.push(+(4 + i / 100).toFixed(2));
+            for (let i = 47; i <= 55; i++)
+              positions.push(+(4 + i / 100).toFixed(2));
+            return positions.map((pos) => {
+              window.scrollTo({ top: w.HZ.y(pos), behavior: "instant" });
+              w.HZ.draw(9000);
+              const disp = getComputedStyle(pw).display;
+              const minTop = Math.min(
+                ...parts.map((e) => e.getBoundingClientRect().top),
+              );
+              return {
+                pos,
+                ih: window.innerHeight,
+                disp,
+                inert: Boolean(pw.inert),
+                aria: pw.getAttribute("aria-hidden"),
+                minTop,
+              };
+            });
+          });
+          for (const r of rows) {
+            expect(r.ih, `${label} ${r.pos}: innerHeight`).toBe(ih);
+            // Parked positions: initial staging (4.01..4.10) and full dip (4.48..4.54).
+            const parked =
+              (r.pos >= 4.01 && r.pos <= 4.1) ||
+              (r.pos >= 4.48 && r.pos <= 4.54);
+            if (parked && r.disp !== "none") {
+              expect(
+                r.minTop,
+                `${label} ${r.pos}: parked phone stays below bottom`,
+              ).toBeGreaterThanOrEqual(r.ih);
+              expect(r.inert, `${label} ${r.pos}: parked phone is inert`).toBe(
+                true,
+              );
+              expect(
+                r.aria,
+                `${label} ${r.pos}: parked phone is aria-hidden`,
+              ).toBe("true");
+            }
+            // Whenever actually below screen, must be inert and aria-hidden;
+            // once clearly on screen, must not be inert.
+            if (r.disp !== "none" && r.minTop >= r.ih + 4) {
+              expect(
+                r.inert,
+                `${label} ${r.pos}: off-screen phone is inert`,
+              ).toBe(true);
+              expect(
+                r.aria,
+                `${label} ${r.pos}: off-screen phone is aria-hidden`,
+              ).toBe("true");
+            }
+            if (r.disp !== "none" && r.minTop < r.ih - 8) {
+              expect(
+                r.inert,
+                `${label} ${r.pos}: visible phone is interactive`,
+              ).toBe(false);
+              expect(
+                r.aria,
+                `${label} ${r.pos}: visible phone is readable`,
+              ).toBeNull();
+            }
+          }
+        };
+
+        await checkBar("visible", svh);
+        await page.setViewportSize({ width, height: lvh });
+        await page.waitForTimeout(220);
+        await checkBar("hidden", lvh);
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });
