@@ -24,7 +24,7 @@ const PHONE_SVH: Record<string, number> = {
   apps: 840,
   game: 190,
   how: 680,
-  about: 380,
+  about: 440,
   nda: 130,
   shelf: 420,
 };
@@ -57,14 +57,10 @@ async function readSectionSvh(page: import("@playwright/test").Page) {
 }
 
 test.describe("shorter phone sections (#82)", () => {
-  test("phone heights match targets and real touch swipes stay in range", async ({
-    browser,
-  }, testInfo) => {
+  test("phone section heights match targets", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
-    const W = 412;
-    const H = 783;
     const ctx = await browser.newContext({
-      viewport: { width: W, height: H },
+      viewport: { width: 412, height: 783 },
       isMobile: true,
       hasTouch: true,
     });
@@ -81,85 +77,76 @@ test.describe("shorter phone sections (#82)", () => {
       ).toBeLessThanOrEqual(1);
     }
 
-    const bounds = await page.evaluate(() => {
-      const w = window as unknown as { HZ: { tops: () => number[] } };
-      return {
-        tops: w.HZ.tops(),
-      };
-    });
-
-    const cdp = await ctx.newCDPSession(page);
-    const swipe = async (y0: number) => {
-      const x = W / 2;
-      const d = H * 0.35;
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchStart",
-        touchPoints: [{ x, y: y0 }],
-      });
-      for (let i = 1; i <= 8; i++) {
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: "touchMove",
-          touchPoints: [{ x, y: y0 - (d * i) / 8 }],
-        });
-        await page.waitForTimeout(16);
-      }
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchEnd",
-        touchPoints: [],
-      });
-      await page.waitForTimeout(450);
-    };
-
-    const countSwipes = async (startY: number, endY: number, y0: number) => {
-      await page.evaluate(
-        (y) => window.scrollTo({ top: y, behavior: "instant" }),
-        startY,
-      );
-      await page.waitForTimeout(120);
-      let n = 0;
-      while (n < 35) {
-        const sy = await page.evaluate(() => window.scrollY);
-        if (sy >= endY) break;
-        await swipe(y0);
-        n++;
-      }
-      return n;
-    };
-
-    const ndaSwipes = await countSwipes(
-      bounds.tops[8],
-      bounds.tops[9],
-      H * 0.7,
-    );
-    expect(ndaSwipes, "nda swipes at 412x783").toBeGreaterThanOrEqual(3);
-    expect(ndaSwipes, "nda swipes at 412x783").toBeLessThanOrEqual(5);
-
-    const aboutSwipes = await countSwipes(
-      bounds.tops[7],
-      bounds.tops[8],
-      H * 0.7,
-    );
-    expect(aboutSwipes, "about swipes at 412x783").toBeGreaterThanOrEqual(10);
-    expect(aboutSwipes, "about swipes at 412x783").toBeLessThanOrEqual(14);
-
-    const shelfSwipes = await countSwipes(
-      bounds.tops[9],
-      bounds.tops[10],
-      H * 0.7,
-    );
-    expect(shelfSwipes, "shelf swipes at 412x783").toBeGreaterThanOrEqual(10);
-    expect(shelfSwipes, "shelf swipes at 412x783").toBeLessThanOrEqual(15);
-
-    const howSwipes = await countSwipes(
-      bounds.tops[6],
-      bounds.tops[7],
-      H * 0.7,
-    );
-    expect(howSwipes, "how swipes at 412x783").toBeLessThanOrEqual(25);
-
     tracker.assertClean();
     await ctx.close();
   });
+
+  for (const [name, fromIdx, toIdx, min, max] of [
+    ["nda", 8, 9, 3, 5],
+    ["about", 7, 8, 10, 14],
+    ["shelf", 9, 10, 10, 15],
+    ["how", 6, 7, 0, 25],
+  ] as const) {
+    test(`real touch swipes in ${name} stay in range at 412x783`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+      const W = 412;
+      const H = 783;
+      const ctx = await browser.newContext({
+        viewport: { width: W, height: H },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+
+      const tops = await page.evaluate(() =>
+        (window as unknown as { HZ: { tops: () => number[] } }).HZ.tops(),
+      );
+      const cdp = await ctx.newCDPSession(page);
+      await page.evaluate(
+        (y) => window.scrollTo({ top: y, behavior: "instant" }),
+        tops[fromIdx],
+      );
+      await page.waitForTimeout(120);
+      let n = 0;
+      const y0 = H * 0.7;
+      while (n < 35) {
+        const sy = await page.evaluate(() => window.scrollY);
+        if (sy >= tops[toIdx]) break;
+        const x = W / 2;
+        const d = H * 0.35;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x, y: y0 }],
+        });
+        for (let i = 1; i <= 8; i++) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x, y: y0 - (d * i) / 8 }],
+          });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForTimeout(450);
+        n++;
+      }
+
+      if (min > 0) {
+        expect(n, `${name} swipes at 412x783`).toBeGreaterThanOrEqual(min);
+      }
+      expect(n, `${name} swipes at 412x783`).toBeLessThanOrEqual(max);
+
+      tracker.assertClean();
+      await ctx.close();
+    });
+  }
 
   test("scripts-off readable page keeps normal heights on phones", async ({
     browser,
@@ -514,6 +501,165 @@ test.describe("shorter phone sections (#82)", () => {
         () => (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
       );
       expect(Math.abs(got - p), `round-trip pos=${p}`).toBeLessThan(0.015);
+    }
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  test("phone scroll pace is smooth, monotone, and round-trips cleanly (#109)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 783 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/#plain");
+    await waitForReady(page, tracker);
+
+    const results = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: {
+          s: { pos: number };
+          tops: () => number[];
+          y: (p: number, m?: number) => number;
+          draw: (t: number) => void;
+        };
+      };
+      const tops = w.HZ.tops();
+      const manyEl = document.getElementById("many");
+      const mTop = manyEl ? manyEl.offsetTop : tops[2];
+      const sections = [1, 2, 4, 6, 7, 9];
+      const dq = 0.005;
+      const out: {
+        sec: number;
+        minS: number;
+        maxS: number;
+        maxRel: number;
+        maxAbs: number;
+        backwards: boolean;
+        maxRtErr: number;
+      }[] = [];
+
+      for (const sec of sections) {
+        const start = tops[sec];
+        const end = sec === 1 ? mTop : tops[sec + 1];
+        const span = end - start;
+        const posAt = (y: number) => {
+          scrollTo({ top: y, behavior: "instant" });
+          w.HZ.draw(9000);
+          return w.HZ.s.pos - sec;
+        };
+        const samples: number[] = [];
+        for (let q = 0; q <= 1.00001; q += dq) {
+          samples.push(posAt(start + Math.min(0.999999, q) * span));
+        }
+        let minS = 1e9;
+        let maxS = 0;
+        let maxRel = 0;
+        let maxAbs = 0;
+        let backwards = false;
+        let prev: number | null = null;
+        for (let i = 0; i < samples.length - 1; i++) {
+          const dp = samples[i + 1] - samples[i];
+          if (dp <= 0) backwards = true;
+          const s = dp / dq;
+          minS = Math.min(minS, s);
+          maxS = Math.max(maxS, s);
+          if (prev !== null && prev > 0 && s > 0) {
+            maxRel = Math.max(maxRel, Math.max(s / prev, prev / s));
+            maxAbs = Math.max(maxAbs, Math.abs(s - prev));
+          }
+          prev = s;
+        }
+        // Round-trip check through HZ.y -> scroll -> HZ.s.pos
+        let maxRtErr = 0;
+        for (let p = 0.02; p <= 0.98; p += 0.04) {
+          const y = w.HZ.y(sec + p);
+          const got = posAt(y);
+          maxRtErr = Math.max(maxRtErr, Math.abs(got - p));
+        }
+        out.push({ sec, minS, maxS, maxRel, maxAbs, backwards, maxRtErr });
+      }
+      return out;
+    });
+
+    for (const r of results) {
+      expect(r.backwards, `sec ${r.sec}: never goes backwards`).toBe(false);
+      expect(r.maxS, `sec ${r.sec}: peak speed`).toBeLessThanOrEqual(2.1);
+      expect(
+        r.maxRel,
+        `sec ${r.sec}: adjacent step speed ratio (maxAbs=${r.maxAbs.toFixed(3)})`,
+      ).toBeLessThanOrEqual(1.4);
+      expect(r.maxRtErr, `sec ${r.sec}: HZ.y round-trip error`).toBeLessThan(
+        0.002,
+      );
+    }
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  test("desktop WARPS stays exact piecewise linear (#109)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    const errs = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: {
+          tops: () => number[];
+          y: (p: number) => number;
+        };
+      };
+      const tops = w.HZ.tops();
+      const desktopWarps: Record<number, [number, number][]> = {
+        2: [
+          [0, 0],
+          [0.56, 0.8],
+          [0.965, 0.985],
+          [1, 1],
+        ],
+        4: [
+          [0, 0],
+          [0.35, 0.425],
+          [0.71, 0.71],
+          [1, 1],
+        ],
+      };
+      const lin = (pts: [number, number][], p: number) => {
+        let i = 0;
+        while (i < pts.length - 2 && p > pts[i + 1][1]) i++;
+        const a = pts[i];
+        const b = pts[i + 1];
+        return a[0] + ((b[0] - a[0]) * (p - a[1])) / (b[1] - a[1]);
+      };
+      const out: { sec: number; p: number; err: number }[] = [];
+      for (const [k, pts] of Object.entries(desktopWarps)) {
+        const sec = Number(k);
+        for (const p of [0.1, 0.25, 0.5, 0.65, 0.85, 0.95]) {
+          const expected =
+            tops[sec] + (tops[sec + 1] - tops[sec]) * lin(pts, p);
+          out.push({ sec, p, err: Math.abs(w.HZ.y(sec + p) - expected) });
+        }
+      }
+      return out;
+    });
+    for (const e of errs) {
+      expect(e.err, `desktop sec ${e.sec} p=${e.p} linear`).toBeLessThan(0.01);
     }
 
     tracker.assertClean();

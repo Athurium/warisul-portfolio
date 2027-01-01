@@ -73,12 +73,14 @@ const SCENE_ROWS: SceneCheckRow[] = [
     sizes: [
       [412, 783],
       [667, 375],
+      [720, 450],
+      [740, 360],
+      [750, 600],
     ],
     positions: [7.4, 7.5, 7.6, 7.7, 7.8, 7.85, 7.9, 7.95],
     subjectAllSizes: false,
-    uiSelectors: ["header .brand", "header #dial", "header .go"],
+    uiSelectors: ["header .brand", "header #dial", "header .go", ".job"],
     labelSelector: '[data-t^="j"], [data-t^="y"]',
-    checkLabelOverlap: false,
   },
   {
     name: "job star trail labels (desktop)",
@@ -469,4 +471,328 @@ test.describe("Scene layout checks (#68, #93)", () => {
     tracker.assertClean();
     await ctx.close();
   });
+
+  test("about job dates stay on one line and 667x375 path labels stay apart (#80)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "phone", "runs on phone");
+
+    const ctx = await browser.newContext({
+      viewport: { width: 320, height: 568 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await page.evaluate(() => document.fonts?.ready);
+
+    // Job dates never break between month and year or wrap awkwardly at phone sizes.
+    for (const [w, h] of [
+      [320, 568],
+      [375, 667],
+      [390, 844],
+      [412, 783],
+      [430, 932],
+      [568, 320],
+      [667, 375],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForFunction(
+        ([tw, th]) =>
+          document.documentElement.clientWidth === tw &&
+          window.innerHeight === th,
+        [w, h],
+      );
+      await page.waitForTimeout(180);
+      await goToPos(page, 7.9);
+      const wrapped = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const el of document.querySelectorAll(".job li time")) {
+          const lines: { y: number; text: string }[] = [];
+          const range = document.createRange();
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          let node = walker.nextNode();
+          while (node) {
+            const text = node.textContent || "";
+            for (let i = 0; i < text.length; i++) {
+              range.setStart(node, i);
+              range.setEnd(node, i + 1);
+              const r = range.getBoundingClientRect();
+              if (!r.width && !r.height) continue;
+              const y = Math.round(r.top);
+              let line = lines.find((l) => Math.abs(l.y - y) < 4);
+              if (!line) {
+                line = { y, text: "" };
+                lines.push(line);
+              }
+              line.text += text[i];
+            }
+            node = walker.nextNode();
+          }
+          if (lines.length > 1) {
+            out.push(lines.map((l) => l.text.trim()).join(" / "));
+          }
+        }
+        return out;
+      });
+      expect(wrapped, `${w}x${h}: job date wrapped`).toEqual([]);
+
+      // At 568x320, Orpheus's last role and date must fit fully inside the viewport.
+      if (w === 568 && h === 320) {
+        const bottom = await page.evaluate(() => {
+          const last = document.querySelectorAll(
+            "#about .job:last-of-type li:last-child, #about .job:last-of-type li:last-child time",
+          );
+          return Math.max(
+            0,
+            ...[...last].map((el) => el.getBoundingClientRect().bottom),
+          );
+        });
+        expect(
+          bottom,
+          "568x320 @ 7.9: last role and date fit",
+        ).toBeLessThanOrEqual(h);
+      }
+
+      // At 667x375, path labels (sysadmin, DevOps, etc.) must not collide with each other or #who.
+      if (w === 667 && h === 375) {
+        for (const pos of [7.2, 7.3]) {
+          await goToPos(page, pos);
+          const hits = await page.evaluate(() => {
+            const shown = (el: Element) => {
+              let n: Element | null = el;
+              while (n) {
+                const st = getComputedStyle(n);
+                if (
+                  st.display === "none" ||
+                  st.visibility === "hidden" ||
+                  +st.opacity < 0.05
+                )
+                  return false;
+                n = n.parentElement;
+              }
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            };
+            const items = [
+              ...[...document.querySelectorAll('#about [data-t^="s"]')].map(
+                (el) => ({
+                  k: (el as HTMLElement).dataset.t ?? "",
+                  el,
+                }),
+              ),
+              ...[
+                ...document.querySelectorAll(
+                  "#about #who, header .brand, header #dial, header .go",
+                ),
+              ].map((el) => ({
+                k: el.id || el.className,
+                el,
+              })),
+            ]
+              .filter((x) => shown(x.el))
+              .map((x) => ({ k: x.k, r: x.el.getBoundingClientRect() }));
+            const out: string[] = [];
+            for (let i = 0; i < items.length; i++) {
+              for (let j = i + 1; j < items.length; j++) {
+                const a = items[i];
+                const b = items[j];
+                if (!/^[syj]/.test(a.k) && !/^[syj]/.test(b.k)) continue;
+                const ox =
+                  Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+                const oy =
+                  Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+                if (ox > 1 && oy > 1) {
+                  out.push(
+                    `${a.k} x ${b.k} (${Math.round(ox)}x${Math.round(oy)})`,
+                  );
+                }
+              }
+            }
+            return out;
+          });
+          expect(hits, `667x375 pos=${pos}: path label overlaps`).toEqual([]);
+        }
+      }
+    }
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  for (const [w, h, maxBlinks] of [
+    [375, 667, 16],
+    [393, 852, 10],
+    [412, 783, 10],
+    [667, 375, 6],
+  ] as const) {
+    test(`about labels never collide during real touch swipes at ${w}x${h} (#80)`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "phone", "runs on phone");
+
+      // Real touch swipes: no label overlaps another label, job text, or header on any frame.
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+
+      await page.evaluate(() => {
+        const win = window as unknown as {
+          HZ: { s: { pos: number } };
+          __cols: string[];
+          __blinks: string[];
+          __prevOp: Record<string, number>;
+          __rec: boolean;
+        };
+        win.__cols = [];
+        win.__blinks = [];
+        win.__prevOp = {};
+        win.__rec = true;
+        const shown = (el: Element) => {
+          let n: Element | null = el;
+          while (n) {
+            const st = getComputedStyle(n);
+            if (
+              st.display === "none" ||
+              st.visibility === "hidden" ||
+              +st.opacity < 0.05
+            )
+              return false;
+            n = n.parentElement;
+          }
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        };
+        const tick = () => {
+          const pos = win.HZ.s.pos;
+          if (pos >= 7.05 && pos <= 8.0) {
+            for (const el of document.querySelectorAll("#about .tg")) {
+              const k = (el as HTMLElement).dataset.t ?? "";
+              const st = getComputedStyle(el);
+              const op = st.visibility === "hidden" ? 0 : +st.opacity;
+              const prev = win.__prevOp[k];
+              if (
+                prev !== undefined &&
+                pos > 7.32 &&
+                pos < 7.92 &&
+                (k[0] !== "s" || pos < 7.28) &&
+                prev > 0.3 &&
+                op < 0.05
+              ) {
+                win.__blinks.push(`${k}@${pos.toFixed(3)}`);
+              }
+              win.__prevOp[k] = op;
+            }
+            const labels = [...document.querySelectorAll("#about .tg")]
+              .filter(shown)
+              .map((el) => ({
+                k: `${(el as HTMLElement).dataset.t}:${el.textContent?.trim()}`,
+                r: el.getBoundingClientRect(),
+              }));
+            const obs = [
+              ...document.querySelectorAll(
+                "header .brand, header #dial, header .go, #about .job, #about #who",
+              ),
+            ]
+              .filter(shown)
+              .map((el) => ({
+                k: el.id || el.className,
+                r: el.getBoundingClientRect(),
+              }));
+            for (let i = 0; i < labels.length; i++) {
+              for (let j = i + 1; j < labels.length; j++) {
+                const a = labels[i];
+                const b = labels[j];
+                const ox =
+                  Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+                const oy =
+                  Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+                if (ox > 1 && oy > 1) {
+                  win.__cols.push(
+                    `@${win.HZ.s.pos.toFixed(3)} ${a.k} x ${b.k} (${Math.round(ox)}x${Math.round(oy)})`,
+                  );
+                }
+              }
+              for (const o of obs) {
+                const a = labels[i];
+                const ox =
+                  Math.min(a.r.right, o.r.right) - Math.max(a.r.left, o.r.left);
+                const oy =
+                  Math.min(a.r.bottom, o.r.bottom) - Math.max(a.r.top, o.r.top);
+                if (ox > 1 && oy > 1) {
+                  win.__cols.push(
+                    `@${win.HZ.s.pos.toFixed(3)} ${a.k} x ${o.k} (${Math.round(ox)}x${Math.round(oy)})`,
+                  );
+                }
+              }
+            }
+          }
+          if (win.__rec) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+
+      const bounds = await page.evaluate(() => {
+        const hz = (window as unknown as { HZ: { y: (p: number) => number } })
+          .HZ;
+        return { y0: hz.y(7.05), y1: hz.y(7.99) };
+      });
+      await page.evaluate(
+        (y) => scrollTo({ top: y, behavior: "instant" }),
+        bounds.y0,
+      );
+      await page.waitForTimeout(150);
+      const cdp = await ctx.newCDPSession(page);
+      for (let sw = 0; sw < 25; sw++) {
+        const sy = await page.evaluate(() => scrollY);
+        if (sy >= bounds.y1) break;
+        const x = w / 2;
+        const ys = h * 0.7;
+        const d = h * 0.35;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x, y: ys }],
+        });
+        for (let i = 1; i <= 8; i++) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x, y: ys - (d * i) / 8 }],
+          });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForTimeout(450);
+      }
+
+      const res = await page.evaluate(() => {
+        const win = window as unknown as {
+          __rec: boolean;
+          __cols: string[];
+          __blinks: string[];
+        };
+        win.__rec = false;
+        return { cols: win.__cols, blinks: win.__blinks };
+      });
+      expect(res.cols, `${w}x${h}: swipe label collisions`).toEqual([]);
+      expect(
+        res.blinks.length,
+        `${w}x${h}: sudden opacity drops (${res.blinks.join(", ")})`,
+      ).toBeLessThanOrEqual(maxBlinks);
+      tracker.assertClean();
+      await ctx.close();
+    });
+  }
 });
