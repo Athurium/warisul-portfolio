@@ -932,4 +932,111 @@ test.describe("demo phone app fits its frame (#78)", () => {
       }
     }
   });
+
+  test("Today shows all four tasks on 360x700 to 412x800 even with 10% larger text (#121)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height, textScale, minRows] of [
+      [360, 700, 1, 4],
+      [360, 700, 1.1, 4],
+      [384, 740, 1, 4],
+      [384, 740, 1.1, 4],
+      [412, 740, 1, 4],
+      [412, 740, 1.1, 4],
+      [412, 783, 1, 4],
+      [412, 783, 1.1, 4],
+      [412, 800, 1, 4],
+      [412, 800, 1.1, 4],
+      [320, 568, 1, 3],
+      [667, 375, 1, 1],
+    ] as const) {
+      const label = `${width}x${height} text=${textScale}x`;
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: 1,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        if (textScale !== 1) {
+          await page.addInitScript((s) => {
+            addEventListener("DOMContentLoaded", () => {
+              const st = document.createElement("style");
+              st.textContent = `#scr{font-size:${(14 * s).toFixed(2)}px!important}.day h3{font-size:${(30 * s).toFixed(2)}px!important}.day li b{font-size:${(14 * s).toFixed(2)}px!important}.day li small{font-size:${(13 * s).toFixed(2)}px!important}.day li button{min-height:${(56 * s).toFixed(2)}px!important}.tb button{font-size:${(12 * s).toFixed(2)}px!important}`;
+              document.head.append(st);
+            });
+          }, textScale);
+        }
+        await page.goto("/");
+        await waitForReady(page, tracker);
+        await goToPos(page, 4.4, 0, 0.002);
+        const m = await page.evaluate(() => {
+          const q = (s: string) => document.querySelector<HTMLElement>(s);
+          const hzc = q(".hzc");
+          const hzcLbl = q(".hzc span");
+          const ul = q(".day ul");
+          const tb = q(".tb");
+          const ofl = q(".ofl");
+          if (!hzc || !ul || !tb || !ofl) throw new Error("missing nodes");
+          const rows = [...document.querySelectorAll<HTMLElement>(".day li")];
+          const shown = rows.filter(
+            (li) => getComputedStyle(li).display !== "none",
+          );
+          const rowH = rows[0].getBoundingClientRect().height;
+          const lastBottom = shown.length
+            ? (shown.at(-1)?.getBoundingClientRect().bottom ?? 0)
+            : ul.getBoundingClientRect().top;
+          const tbTop = tb.getBoundingClientRect().top;
+          const hzcRect = hzc.getBoundingClientRect();
+          const oflRect = ofl.getBoundingClientRect();
+          const lblShown = Boolean(
+            hzcLbl && getComputedStyle(hzcLbl).display !== "none",
+          );
+          const lblInside =
+            !lblShown ||
+            !hzcLbl ||
+            (hzcLbl.getBoundingClientRect().bottom <= hzcRect.bottom - 1 &&
+              hzcLbl.getBoundingClientRect().top >= hzcRect.top);
+          return {
+            shown: shown.length,
+            rowH,
+            gap: tbTop - lastBottom,
+            hzcH: hzcRect.height,
+            oflClearBottom: Math.abs(oflRect.bottom - hzcRect.bottom),
+            lblInside,
+          };
+        });
+        expect(m.shown, `${label}: visible task rows`).toBeGreaterThanOrEqual(
+          minRows,
+        );
+        expect(m.gap, `${label}: rows clear of tab bar`).toBeGreaterThanOrEqual(
+          -0.5,
+        );
+        expect(
+          m.hzcH,
+          `${label}: horizon picture keeps height`,
+        ).toBeGreaterThanOrEqual(31);
+        expect(m.lblInside, `${label}: horizon label readable inside box`).toBe(
+          true,
+        );
+        expect(
+          m.oflClearBottom,
+          `${label}: offline bar stays at picture lower edge`,
+        ).toBeLessThanOrEqual(5);
+        if (m.shown < 4) {
+          expect(
+            m.gap,
+            `${label}: no near-row empty gap when rows hidden`,
+          ).toBeLessThan(m.rowH * 0.7);
+        }
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });
