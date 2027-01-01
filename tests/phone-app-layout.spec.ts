@@ -534,4 +534,196 @@ test.describe("demo phone app fits its frame (#78)", () => {
       }
     }
   });
+
+  test("demo phone glides in from below without jumping or overshooting (#117)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height, isMobile, reducedMotion] of [
+      [412, 783, true, "reduce"],
+      [412, 783, true, "no-preference"],
+      [1280, 800, false, "reduce"],
+      [667, 375, true, "reduce"],
+    ] as const) {
+      const label = `${width}x${height} (${reducedMotion})`;
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: 1,
+        isMobile,
+        hasTouch: isMobile,
+        reducedMotion,
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+
+        // Before the rise, the phone must be off screen and non-interactive.
+        await goToPos(page, 4.05, 0, 0.002);
+        await page.evaluate(
+          () =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(r)),
+            ),
+        );
+        const beforeState = await page.evaluate(() => {
+          const pw = document.getElementById("pw");
+          const phn = document.getElementById("phn");
+          const btn = document.querySelector<HTMLButtonElement>(".tb button");
+          if (!pw || !phn || !btn) throw new Error("missing phone nodes");
+          btn.focus();
+          const cs = getComputedStyle(pw);
+          const pr = phn.getBoundingClientRect();
+          const hiddenTree =
+            cs.display === "none" ||
+            cs.visibility === "hidden" ||
+            (pw.inert && pw.getAttribute("aria-hidden") === "true");
+          return {
+            display: cs.display,
+            hiddenTree,
+            focused: document.activeElement === btn,
+            top: pr.top,
+            vh: window.innerHeight,
+          };
+        });
+        expect(beforeState.hiddenTree, `${label}: not exposed at 4.05`).toBe(
+          true,
+        );
+        expect(beforeState.focused, `${label}: not focusable at 4.05`).toBe(
+          false,
+        );
+        if (beforeState.display !== "none") {
+          expect(
+            beforeState.top,
+            `${label}: staged strictly below viewport at 4.05`,
+          ).toBeGreaterThanOrEqual(beforeState.vh);
+        }
+
+        // Measure resting top at 4.30.
+        await goToPos(page, 4.3, 0, 0.002);
+        const restState = await page.evaluate(() => {
+          const pw = document.getElementById("pw");
+          const phn = document.getElementById("phn");
+          if (!pw || !phn) throw new Error("missing phone nodes");
+          return {
+            inert: Boolean(pw.inert),
+            ariaHidden: pw.getAttribute("aria-hidden"),
+            top: phn.getBoundingClientRect().top,
+            height: phn.getBoundingClientRect().height,
+          };
+        });
+        expect(restState.inert, `${label}: interactive at 4.30`).toBe(false);
+        expect(restState.ariaHidden, `${label}: readable at 4.30`).toBeNull();
+
+        // Walk down then back up across 4.05..4.30 in fixed scroll steps.
+        await goToPos(page, 4.05, 0, 0.002);
+        const samples = await page.evaluate(async (isReduce) => {
+          const w = window as unknown as {
+            HZ: {
+              y: (p: number) => number;
+              draw: (t: number) => void;
+              s: { pos: number };
+            };
+          };
+          const pw = document.getElementById("pw");
+          const phn = document.getElementById("phn");
+          if (!pw || !phn) throw new Error("missing phone nodes");
+          const y0 = w.HZ.y(4.05);
+          const y1 = w.HZ.y(4.3);
+          const step = Math.max(25, Math.round((y1 - y0) / 40));
+          const read = (dir: "down" | "up") => {
+            const cs = getComputedStyle(pw);
+            const shown = cs.display !== "none" && cs.visibility !== "hidden";
+            return {
+              dir,
+              effY: w.HZ.y(w.HZ.s.pos),
+              pos: w.HZ.s.pos,
+              shown,
+              top: phn.getBoundingClientRect().top,
+              vh: window.innerHeight,
+            };
+          };
+          const out: Array<ReturnType<typeof read>> = [];
+          const stepTo = async (y: number) => {
+            window.scrollTo({ top: y, behavior: "instant" });
+            if (isReduce) {
+              w.HZ.draw(9000);
+            } else {
+              for (let f = 0; f < 4; f++) {
+                await new Promise((r) => requestAnimationFrame(r));
+              }
+            }
+          };
+          await stepTo(y0);
+          out.push(read("down"));
+          for (let y = y0 + step; y < y1; y += step) {
+            await stepTo(y);
+            out.push(read("down"));
+          }
+          await stepTo(y1);
+          out.push(read("down"));
+          for (let y = y1 - step; y > y0; y -= step) {
+            await stepTo(y);
+            out.push(read("up"));
+          }
+          await stepTo(y0);
+          out.push(read("up"));
+          return out;
+        }, reducedMotion === "reduce");
+
+        let minTop = Infinity;
+        for (const dir of ["down", "up"] as const) {
+          const list = samples.filter((s) => s.dir === dir);
+          for (let i = 1; i < list.length; i++) {
+            const prev = list[i - 1];
+            const curr = list[i];
+            if (curr.shown && curr.top < minTop) minTop = curr.top;
+            const dEff = Math.abs(curr.effY - prev.effY);
+            if (!prev.shown && curr.shown) {
+              expect(
+                curr.vh - curr.top,
+                `${label} ${dir}: first visible peek at ${curr.pos.toFixed(3)}`,
+              ).toBeLessThanOrEqual(60);
+              continue;
+            }
+            if (prev.shown && curr.shown && dEff > 1) {
+              const speed = Math.abs(curr.top - prev.top) / dEff;
+              expect(
+                speed,
+                `${label} ${dir}: speed ${prev.pos.toFixed(3)}->${curr.pos.toFixed(3)}`,
+              ).toBeLessThanOrEqual(1.25);
+            }
+          }
+        }
+        expect(
+          minTop,
+          `${label}: never overshoots above resting top`,
+        ).toBeGreaterThanOrEqual(restState.top - 2);
+        // At 4.10 the phone is still completely below the bottom edge.
+        await goToPos(page, 4.1, 0, 0.002);
+        const at410 = await page.evaluate(() => {
+          const pw = document.getElementById("pw");
+          const phn = document.getElementById("phn");
+          if (!pw || !phn) throw new Error("missing phone nodes");
+          return {
+            top: phn.getBoundingClientRect().top,
+            vh: window.innerHeight,
+            inert: Boolean(pw.inert),
+            ariaHidden: pw.getAttribute("aria-hidden"),
+          };
+        });
+        expect(
+          at410.top,
+          `${label}: fully below viewport at 4.10`,
+        ).toBeGreaterThanOrEqual(at410.vh);
+        expect(at410.inert, `${label}: inert at 4.10`).toBe(true);
+        expect(at410.ariaHidden, `${label}: aria-hidden at 4.10`).toBe("true");
+
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });

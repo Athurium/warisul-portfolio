@@ -47,7 +47,7 @@ section{position:relative}.st{position:fixed;inset:0 0 auto;height:100%;height:1
 .note p:empty{display:none}
 #ndx{background:none}.rd:after{display:none}.rd span{transition:opacity .25s;color:#a8420a}.rd.up span{color:#a8420a}
 /* the phone: a real thing that turns */
-#pw{position:fixed;z-index:6;left:0;top:0;perspective:1400px;display:none;pointer-events:none}#phn{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:auto}
+#pw{position:fixed;z-index:6;left:0;top:0;perspective:1400px;display:none;pointer-events:none;will-change:transform}#pw[inert] #phn{pointer-events:none}#phn{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:auto}
 #phn .sd{position:absolute;inset:0;border-radius:calc(var(--u)*13);background:#17141f;transform:translateZ(calc(var(--u)*-9));box-shadow:inset 0 0 0 2px #4a4358}
 #phn .ky{position:absolute;width:4px;background:#2a2536;border-radius:3px}
 #bd{position:absolute;inset:0;border-radius:calc(var(--u)*13);border:calc(var(--u)*3.4) solid #17141f;box-shadow:0 0 0 1.5px #5b5470;pointer-events:none;z-index:9}
