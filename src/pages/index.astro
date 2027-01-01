@@ -32,6 +32,7 @@ const meJs = `window.ME="${meUri}"`;
       body > .skip,
       body > header,
       body > #sky,
+      body > #skytop,
       body > #pace,
       body > #stop,
       body > dialog,
@@ -54,6 +55,7 @@ const meJs = `window.ME="${meUri}"`;
     <script is:inline set:html={worldJs} />
   </Fragment>
   <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="skytop" aria-hidden="true"></canvas>
   <a class="skip" href="#talk">Skip to message</a>
   <header>
     <a
