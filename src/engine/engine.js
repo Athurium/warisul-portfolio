@@ -78,7 +78,7 @@ l+=b*1.05;out[o]=p[64+(l<0?0:l>11?11:l+.5|0)];continue}
 /* water: the sky upside down, and the sheet upside down in it */
 const xx=x+r1+Math.sin(y*.7-t*.0027+x*.02)*(q*.02)|0,xc=xx<0?0:xx>=W?W-1:xx,oo=y*W+xc;if(RZ[oo]){const m=RC[oo];let tt=RT[oo]+b*1.15;if(b>.1+.25*q/H0){out[o]=p[86];continue}tt=tt<0?0:tt>7?7:tt+.5|0;out[o]=p[m*8+tt];continue}
 if(mask&&my2>=0&&my2<H&&mask[my2*W+xc]>90&&b<.36){out[o]=p[82];continue}
-const s=nn<.98&&Math.abs(xc-(inw?sX:sx))<S1*.055*(1+q*.01)&&hash(x>>2,y+(t*.004|0))>.35+q/H0*.62;if(s){out[o]=p[85];continue}if(hash(x>>3,y*7+(t*.0016|0))<.05){out[o]=p[83];continue}if(b>.16+.2*q/H0){out[o]=p[86];continue}
+const nt=Math.min(1,Math.max(0,nn/.4)),bl=nt*nt*(3-2*nt),tv=TR?1-(TR.on||0):1,bx=(inw?sX:sx)+(mx-(inw?sX:sx))*bl,s=tv>0&&Math.abs(xc-bx)<S1*.055*(1+q*.01)*tv*(1-.3*nn)&&hash(x>>2,y+(t*.004|0))>.35+q/H0*.62+.08*nn;if(s){out[o]=p[85];continue}if(hash(x>>3,y*7+(t*.0016|0))<.05){out[o]=p[83];continue}if(b>.16+.2*q/H0){out[o]=p[86];continue}
 const i=xc>>2,a=SK[yo+i],l=a+(SK[yo+i+1]-a)*(xc&3)*.25+b*1.05;out[o]=p[64+(l<0?0:l>11?11:l+.5|0)];continue}
 const m=C[o];let tt=T[o];
 if(m===4){tt+=b;out[o]=p[32+(tt<0?0:tt>7?7:tt+.5|0)];continue}
