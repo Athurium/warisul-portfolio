@@ -352,7 +352,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       page.locator('#talk a[href="https://status.warisul.com"]'),
     ).toHaveText("Service status");
     await expect(page.locator(".readable-foot")).toHaveText(
-      "© 2026 SM Warisul A. Rafin",
+      `© ${new Date().getFullYear()} SM Warisul A. Rafin`,
     );
 
     await assertNoHorizontalOverflow(page);
