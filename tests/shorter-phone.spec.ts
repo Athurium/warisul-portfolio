@@ -57,14 +57,10 @@ async function readSectionSvh(page: import("@playwright/test").Page) {
 }
 
 test.describe("shorter phone sections (#82)", () => {
-  test("phone heights match targets and real touch swipes stay in range", async ({
-    browser,
-  }, testInfo) => {
+  test("phone section heights match targets", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
-    const W = 412;
-    const H = 783;
     const ctx = await browser.newContext({
-      viewport: { width: W, height: H },
+      viewport: { width: 412, height: 783 },
       isMobile: true,
       hasTouch: true,
     });
@@ -81,85 +77,76 @@ test.describe("shorter phone sections (#82)", () => {
       ).toBeLessThanOrEqual(1);
     }
 
-    const bounds = await page.evaluate(() => {
-      const w = window as unknown as { HZ: { tops: () => number[] } };
-      return {
-        tops: w.HZ.tops(),
-      };
-    });
-
-    const cdp = await ctx.newCDPSession(page);
-    const swipe = async (y0: number) => {
-      const x = W / 2;
-      const d = H * 0.35;
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchStart",
-        touchPoints: [{ x, y: y0 }],
-      });
-      for (let i = 1; i <= 8; i++) {
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: "touchMove",
-          touchPoints: [{ x, y: y0 - (d * i) / 8 }],
-        });
-        await page.waitForTimeout(16);
-      }
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchEnd",
-        touchPoints: [],
-      });
-      await page.waitForTimeout(450);
-    };
-
-    const countSwipes = async (startY: number, endY: number, y0: number) => {
-      await page.evaluate(
-        (y) => window.scrollTo({ top: y, behavior: "instant" }),
-        startY,
-      );
-      await page.waitForTimeout(120);
-      let n = 0;
-      while (n < 35) {
-        const sy = await page.evaluate(() => window.scrollY);
-        if (sy >= endY) break;
-        await swipe(y0);
-        n++;
-      }
-      return n;
-    };
-
-    const ndaSwipes = await countSwipes(
-      bounds.tops[8],
-      bounds.tops[9],
-      H * 0.7,
-    );
-    expect(ndaSwipes, "nda swipes at 412x783").toBeGreaterThanOrEqual(3);
-    expect(ndaSwipes, "nda swipes at 412x783").toBeLessThanOrEqual(5);
-
-    const aboutSwipes = await countSwipes(
-      bounds.tops[7],
-      bounds.tops[8],
-      H * 0.7,
-    );
-    expect(aboutSwipes, "about swipes at 412x783").toBeGreaterThanOrEqual(10);
-    expect(aboutSwipes, "about swipes at 412x783").toBeLessThanOrEqual(14);
-
-    const shelfSwipes = await countSwipes(
-      bounds.tops[9],
-      bounds.tops[10],
-      H * 0.7,
-    );
-    expect(shelfSwipes, "shelf swipes at 412x783").toBeGreaterThanOrEqual(10);
-    expect(shelfSwipes, "shelf swipes at 412x783").toBeLessThanOrEqual(15);
-
-    const howSwipes = await countSwipes(
-      bounds.tops[6],
-      bounds.tops[7],
-      H * 0.7,
-    );
-    expect(howSwipes, "how swipes at 412x783").toBeLessThanOrEqual(25);
-
     tracker.assertClean();
     await ctx.close();
   });
+
+  for (const [name, fromIdx, toIdx, min, max] of [
+    ["nda", 8, 9, 3, 5],
+    ["about", 7, 8, 10, 14],
+    ["shelf", 9, 10, 10, 15],
+    ["how", 6, 7, 0, 25],
+  ] as const) {
+    test(`real touch swipes in ${name} stay in range at 412x783`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+      const W = 412;
+      const H = 783;
+      const ctx = await browser.newContext({
+        viewport: { width: W, height: H },
+        isMobile: true,
+        hasTouch: true,
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+
+      const tops = await page.evaluate(() =>
+        (window as unknown as { HZ: { tops: () => number[] } }).HZ.tops(),
+      );
+      const cdp = await ctx.newCDPSession(page);
+      await page.evaluate(
+        (y) => window.scrollTo({ top: y, behavior: "instant" }),
+        tops[fromIdx],
+      );
+      await page.waitForTimeout(120);
+      let n = 0;
+      const y0 = H * 0.7;
+      while (n < 35) {
+        const sy = await page.evaluate(() => window.scrollY);
+        if (sy >= tops[toIdx]) break;
+        const x = W / 2;
+        const d = H * 0.35;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x, y: y0 }],
+        });
+        for (let i = 1; i <= 8; i++) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x, y: y0 - (d * i) / 8 }],
+          });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForTimeout(450);
+        n++;
+      }
+
+      if (min > 0) {
+        expect(n, `${name} swipes at 412x783`).toBeGreaterThanOrEqual(min);
+      }
+      expect(n, `${name} swipes at 412x783`).toBeLessThanOrEqual(max);
+
+      tracker.assertClean();
+      await ctx.close();
+    });
+  }
 
   test("scripts-off readable page keeps normal heights on phones", async ({
     browser,

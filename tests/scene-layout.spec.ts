@@ -73,6 +73,9 @@ const SCENE_ROWS: SceneCheckRow[] = [
     sizes: [
       [412, 783],
       [667, 375],
+      [720, 450],
+      [740, 360],
+      [750, 600],
     ],
     positions: [7.4, 7.5, 7.6, 7.7, 7.8, 7.85, 7.9, 7.95],
     subjectAllSizes: false,
@@ -602,18 +605,18 @@ test.describe("Scene layout checks (#68, #93)", () => {
     await ctx.close();
   });
 
-  test("about labels never collide during real touch swipes (#80)", async ({
-    browser,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== "phone", "runs on phone");
+  for (const [w, h] of [
+    [375, 667],
+    [393, 852],
+    [412, 783],
+    [667, 375],
+  ] as const) {
+    test(`about labels never collide during real touch swipes at ${w}x${h} (#80)`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "phone", "runs on phone");
 
-    // Real touch swipes: no label overlaps another label, job text, or header on any frame.
-    for (const [w, h] of [
-      [375, 667],
-      [393, 852],
-      [412, 783],
-      [667, 375],
-    ] as const) {
+      // Real touch swipes: no label overlaps another label, job text, or header on any frame.
       const ctx = await browser.newContext({
         viewport: { width: w, height: h },
         isMobile: true,
@@ -742,6 +745,6 @@ test.describe("Scene layout checks (#68, #93)", () => {
       expect(cols, `${w}x${h}: swipe label collisions`).toEqual([]);
       tracker.assertClean();
       await ctx.close();
-    }
-  });
+    });
+  }
 });
