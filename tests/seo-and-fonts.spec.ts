@@ -331,10 +331,9 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     await expect(
       page.locator('#shelf a[href="https://homelab.athurium.com"]'),
     ).toHaveText("homelab.athurium.com");
-    await expect(page.locator("#shelf")).toContainText(
-      "Proxmox, Docker, Pangolin",
-    );
-    await expect(page.locator("#shelf")).toContainText("Ollama, Jellyfin");
+    await expect(
+      page.locator('#shelf a[href="https://live.warisul.com"]'),
+    ).toHaveText("See what's running");
 
     await expect(
       page.locator('#talk a[href="mailto:contact@warisul.com"]'),
@@ -349,7 +348,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       page.locator('#talk a[href="https://blog.warisul.com"]'),
     ).toHaveText("Blog");
     await expect(
-      page.locator('#talk a[href="https://status.warisul.com"]'),
+      page.locator('#talk a[href="https://status.athurium.com"]'),
     ).toHaveText("Service status");
     await expect(page.locator(".readable-foot")).toHaveText(
       `© ${new Date().getFullYear()} SM Warisul A. Rafin`,
