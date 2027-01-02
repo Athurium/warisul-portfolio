@@ -39,6 +39,8 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 | Three paper labels behind the header's parts | looked stuck on | the sky's top colour dissolving down in the page's dots |
 | Light bar behind the header (`header.busy`) | clashed with the horizon line and hid the sky | the sky's top colour dissolving down in the page's dots |
 | Ten homelab tool buttons (Proxmox to Jellyfin) | named admin tools in public and didn't show what is running | one "See what's running" button linking to live.warisul.com |
+| Flat homelab link buttons | owner chose rack blades from mock-ups | notched rack-blade links (amber 2U bay and teal 1U blade, both opening in a new tab with diagonal arrows), above the house with the moon shifted clear on portrait phones |
+| Offline pill in the demo phone title row | crowded the title row and hid W and Today | full-width strip directly above the tabs (ink while offline, check-mark teal for "N sent"), height permanently reserved |
 
 ## Confidentiality wording
 
