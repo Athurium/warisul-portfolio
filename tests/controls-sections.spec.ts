@@ -519,4 +519,284 @@ test.describe("section controls", () => {
       await context.close();
     }
   });
+
+  test("Workshop B1 design, notes, crane clearance, and no-JS line (#167)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "Desktop-only multi-viewport check",
+    );
+    test.setTimeout(120_000);
+    const notes = [
+      "Complete and documented.",
+      "Core works, edges still rough.",
+      "Early prototype, pieces missing.",
+      "Paused or archived for reference.",
+    ];
+
+    // No-JS fallback carries the new line of text.
+    const noJsCtx = await browser.newContext({ javaScriptEnabled: false });
+    const noJsPage = await noJsCtx.newPage();
+    try {
+      await noJsPage.goto("/");
+      await expect(noJsPage.locator("#shelf")).toContainText(
+        "Every project I've started, from shipped to unfinished.",
+      );
+    } finally {
+      await noJsCtx.close();
+    }
+
+    const sizes: Array<[number, number]> = [
+      [320, 568],
+      [360, 640],
+      [412, 783],
+      [568, 320],
+      [667, 375],
+      [844, 390],
+      [768, 1024],
+      [900, 800],
+      [1366, 768],
+      [2000, 1070],
+      [2560, 1371],
+    ];
+    for (const [w, h] of sizes) {
+      const isPhone = w <= 760;
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        hasTouch: isPhone,
+        isMobile: isPhone,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+        await page.evaluate(() => document.fonts?.ready);
+        await goToPos(page, 9.24);
+        const res = await page.evaluate((notes) => {
+          const door = document.querySelector<HTMLElement>(
+            '.door[data-d="0"].wk-b1',
+          );
+          if (!door) throw new Error("missing Workshop B1");
+          const pri = door.querySelector<HTMLAnchorElement>(".wk-pri");
+          const note = door.querySelector<HTMLElement>(".wk-note");
+          const stack = door.querySelector<HTMLElement>(".wk-stack");
+          const pks = [...door.querySelectorAll<HTMLButtonElement>(".pk")];
+          const leds = [...door.querySelectorAll<HTMLElement>(".wk-led")];
+          if (!pri || !note || !stack) throw new Error("missing B1 elements");
+
+          const pksWrap = door.querySelector<HTMLElement>(".pks");
+          if (!pksWrap) throw new Error("missing .pks");
+          const hs: number[] = [note.getBoundingClientRect().height];
+          const tops: number[] = [pksWrap.getBoundingClientRect().top];
+          const shown: string[] = [];
+          for (let i = 0; i < 4; i++) {
+            pks[i].click();
+            hs.push(note.getBoundingClientRect().height);
+            tops.push(pksWrap.getBoundingClientRect().top);
+            shown.push(note.textContent ?? "");
+            if (pks[i].getAttribute("aria-pressed") !== "true") {
+              throw new Error(`chip ${i} not pressed`);
+            }
+          }
+          pks[3].click();
+          const offText = note.textContent ?? "";
+          const offPressed = pks.every(
+            (b) => b.getAttribute("aria-pressed") === "false",
+          );
+          pks[1].click();
+
+          const priR = pri.getBoundingClientRect();
+          const stackR = stack.getBoundingClientRect();
+          const noteR = note.getBoundingClientRect();
+          const pkRs = pks.map((b) => b.getBoundingClientRect());
+          let pkOverlap = false;
+          for (let i = 0; i < pkRs.length; i++) {
+            for (let j = i + 1; j < pkRs.length; j++) {
+              const a = pkRs[i];
+              const b = pkRs[j];
+              if (
+                a.left < b.right &&
+                a.right > b.left &&
+                a.top < b.bottom &&
+                a.bottom > b.top
+              ) {
+                pkOverlap = true;
+              }
+            }
+          }
+          const hdrB = Math.max(
+            ...[
+              ...document.querySelectorAll(
+                "header .brand, header #dial, header .go",
+              ),
+            ].map((el) => el.getBoundingClientRect().bottom),
+          );
+          const alphaMatch =
+            getComputedStyle(note).backgroundColor.match(/[\d.]+\)$/);
+          const noteAlpha = alphaMatch ? parseFloat(alphaMatch[0]) : 1;
+          const h2 = door.querySelector<HTMLElement>("h2");
+          const h2R = h2 ? h2.getBoundingClientRect() : priR;
+          return {
+            hasBays: door.querySelectorAll(".wk-bays").length,
+            line: door.querySelector("p")?.textContent ?? "",
+            btnText: pri.querySelector(".rk-label")?.textContent ?? "",
+            btnHref: pri.getAttribute("href"),
+            btnTarget: pri.getAttribute("target"),
+            prompt: door.querySelector(".wk-pr")?.textContent ?? "",
+            ariaLive: note.getAttribute("aria-live"),
+            noteBr: getComputedStyle(note).borderRadius,
+            ledBr: leds.map((l) => getComputedStyle(l).borderRadius),
+            noteAlpha,
+            noteW: noteR.width,
+            stackW: stackR.width,
+            sameH: new Set(hs.map((v) => Math.round(v))).size === 1,
+            sameTop: new Set(tops.map((v) => Math.round(v))).size === 1,
+            shown,
+            offText,
+            offPressed,
+            priH: priR.height,
+            pkMinH: Math.min(...pkRs.map((r) => r.height)),
+            pkOverlap,
+            hdrGap: h2R.top - hdrB,
+            outOfEdge:
+              stackR.left < 0 ||
+              stackR.right > innerWidth ||
+              noteR.bottom > innerHeight,
+            overflowX: document.documentElement.scrollWidth > innerWidth,
+            matchesNotes: shown.every((t, i) => t === notes[i]),
+          };
+        }, notes);
+
+        const label = `${w}x${h}`;
+        expect(res.hasBays, `${label}: bar icon removed`).toBe(0);
+        expect(res.line, `${label}: Workshop copy`).toBe(
+          "Every project I've started, from shipped to unfinished.",
+        );
+        expect(res.btnText, `${label}: button label`).toBe(
+          "Browse the workshop",
+        );
+        expect(res.btnHref).toBe("https://projects.warisul.com/");
+        expect(res.btnTarget).toBe("_blank");
+        expect(res.prompt).toBe("Highlight a stage on the pier");
+        expect(res.ariaLive).toBe("polite");
+        expect(res.noteBr, `${label}: note border-radius`).toBe("0px");
+        expect(
+          res.ledBr.every((b) => b === "0px"),
+          `${label}: LED dots stay square`,
+        ).toBe(true);
+        expect(
+          res.noteAlpha,
+          `${label}: dark backing over horizon`,
+        ).toBeGreaterThanOrEqual(0.88);
+        expect(
+          Math.abs(res.noteW - res.stackW),
+          `${label}: note matches stack width`,
+        ).toBeLessThanOrEqual(1);
+        expect(res.sameH, `${label}: note height never jumps`).toBe(true);
+        expect(res.sameTop, `${label}: chips never jump`).toBe(true);
+        expect(res.matchesNotes, `${label}: stage notes match`).toBe(true);
+        expect(res.offText, `${label}: toggle off clears note`).toBe("");
+        expect(res.offPressed, `${label}: toggle off unpresses chips`).toBe(
+          true,
+        );
+        expect(res.priH, `${label}: primary >= 44px`).toBeGreaterThanOrEqual(
+          44,
+        );
+        expect(res.pkMinH, `${label}: chips >= 44px`).toBeGreaterThanOrEqual(
+          44,
+        );
+        expect(res.pkOverlap, `${label}: chips do not overlap`).toBe(false);
+        expect(res.hdrGap, `${label}: clears header`).toBeGreaterThanOrEqual(0);
+        expect(res.outOfEdge, `${label}: stays within viewport`).toBe(false);
+        expect(res.overflowX, `${label}: no horizontal overflow`).toBe(false);
+
+        if (w === 1366) {
+          await page.locator('.door[data-d="0"] .wk-pri').focus();
+          const outline = await page
+            .locator('.door[data-d="0"] .wk-pri')
+            .evaluate((el) => getComputedStyle(el).outlineStyle);
+          expect(outline, "focus ring visible on button").not.toBe("none");
+        }
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    // Crane post clearance >= 12px across 761..2560px
+    const ctx = await browser.newContext({
+      viewport: { width: 1366, height: 768 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+      for (const [w, h] of [
+        [761, 768],
+        [844, 390],
+        [900, 800],
+        [1024, 768],
+        [1200, 800],
+        [1250, 800],
+        [1280, 720],
+        [1280, 800],
+        [1366, 768],
+        [1440, 900],
+        [1520, 900],
+        [1600, 900],
+        [1920, 1080],
+        [2000, 1070],
+        [2560, 1371],
+        [2560, 1440],
+      ] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForFunction(
+          ([tw, th]) =>
+            document.documentElement.clientWidth === tw &&
+            window.innerHeight === th,
+          [w, h],
+        );
+        await page.waitForTimeout(160);
+        await goToPos(page, 9.24);
+        const gap = await page.evaluate(() => {
+          const w = window as unknown as {
+            HZ: {
+              Z: number;
+              G: { at: (x: number, y: number, z: number) => number[] | null };
+            };
+          };
+          const pri = document
+            .querySelector('.door[data-d="0"] .wk-pri')
+            ?.getBoundingClientRect();
+          if (!pri) throw new Error("missing .wk-pri");
+          let postL = Infinity;
+          let postT = Infinity;
+          for (const z of [2.7, 15.3]) {
+            for (const dx of [-12.36, -12.04]) {
+              for (const y of [0.9, 5.8, 10.76]) {
+                const pt = w.HZ.G.at(-24 + dx, y, z);
+                if (!pt) continue;
+                if (pt[0] * w.HZ.Z < postL) postL = pt[0] * w.HZ.Z;
+                if (pt[1] * w.HZ.Z < postT) postT = pt[1] * w.HZ.Z;
+              }
+            }
+          }
+          return Math.max(postL - (pri.right + 4), postT - (pri.bottom + 5));
+        });
+        expect(
+          gap,
+          `${w}x${h}: button gap to crane post`,
+        ).toBeGreaterThanOrEqual(12);
+      }
+      tracker.assertClean();
+    } finally {
+      await ctx.close();
+    }
+  });
 });
