@@ -254,6 +254,8 @@ test.describe("section controls", () => {
       "https://homelab.athurium.com",
     );
     await expect(labLinks.nth(0)).toContainText("homelab.athurium.com");
+    await expect(labLinks.nth(0)).toHaveAttribute("target", "_blank");
+    await expect(labLinks.nth(0)).toHaveAttribute("rel", "noopener");
     await expect(labLinks.nth(1)).toHaveAttribute(
       "href",
       "https://live.warisul.com",
@@ -262,6 +264,42 @@ test.describe("section controls", () => {
     await expect(labLinks.nth(1)).toContainText("live.warisul.com");
     await expect(labLinks.nth(1)).toHaveAttribute("target", "_blank");
     await expect(labLinks.nth(1)).toHaveAttribute("rel", "noopener");
+    const bladeMeta = await page.evaluate(() => {
+      const links = [
+        ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
+      ];
+      const deco = [
+        ...document.querySelectorAll<HTMLElement>(
+          '.door[data-d="1"] .rk-vents, .door[data-d="1"] .rk-bar, .door[data-d="1"] .rk-bar-sm, .door[data-d="1"] .rk-dot',
+        ),
+      ];
+      return {
+        heights: links.map((l) => l.getBoundingClientRect().height),
+        arrows: links.map(
+          (l) =>
+            l
+              .querySelector(".rk-key path, .rk-go-sm path")
+              ?.getAttribute("d") ?? "",
+        ),
+        decoHidden: deco.every(
+          (el) => el.getAttribute("aria-hidden") === "true",
+        ),
+        decoAnim: deco.map((el) => getComputedStyle(el).animationName),
+      };
+    });
+    for (const h of bladeMeta.heights) {
+      expect(h, "homelab blade min height 44px").toBeGreaterThanOrEqual(44);
+    }
+    expect(bladeMeta.arrows[0], "primary link uses diagonal arrow").toContain(
+      "M4 2h8v2H4z",
+    );
+    expect(bladeMeta.arrows[1], "both links share diagonal arrow").toBe(
+      bladeMeta.arrows[0],
+    );
+    expect(bladeMeta.decoHidden, "decorative lights hidden from SR").toBe(true);
+    for (const anim of bladeMeta.decoAnim) {
+      expect(anim, "decorative lights do not blink").toBe("none");
+    }
 
     // Redacted strips
     await goToPos(page, 8.45);
