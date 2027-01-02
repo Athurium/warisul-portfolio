@@ -206,7 +206,7 @@ test.describe("404 page (the little world)", () => {
     expect(navResponse.status()).toBe(200);
     await page.waitForURL(`${baseURL}/`);
     await expect(page).toHaveTitle(
-      "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
+      "SM Warisul A. Rafin - building software, AI & apps",
     );
   });
 
@@ -573,7 +573,7 @@ test.describe("404 page (the little world)", () => {
     expect(navResponse.status()).toBe(200);
     await page.waitForURL(`${baseURL}/`);
     await expect(page).toHaveTitle(
-      "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
+      "SM Warisul A. Rafin - building software, AI & apps",
     );
     await context.close();
   });

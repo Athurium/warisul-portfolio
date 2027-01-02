@@ -244,17 +244,62 @@ test.describe("section controls", () => {
 
     // Homelab
     await goToPos(page, 9.7);
-    await page.locator('button[data-l="3"]').click();
-    await expect(page.locator('button[data-l="3"]')).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    expect(await page.locator('[data-l], .door[data-d="1"] .pk').count()).toBe(
+      0,
     );
-    const labLink = page.locator('#shelf .door[data-d="1"] a.en');
-    await expect(labLink).toHaveAttribute(
+    const labLinks = page.locator('#shelf .door[data-d="1"] a.en');
+    await expect(labLinks).toHaveCount(2);
+    await expect(labLinks.nth(0)).toHaveAttribute(
       "href",
       "https://homelab.athurium.com",
     );
-    await expect(labLink).toContainText("homelab.athurium.com");
+    await expect(labLinks.nth(0)).toContainText("homelab.athurium.com");
+    await expect(labLinks.nth(0)).toHaveAttribute("target", "_blank");
+    await expect(labLinks.nth(0)).toHaveAttribute("rel", "noopener");
+    await expect(labLinks.nth(1)).toHaveAttribute(
+      "href",
+      "https://live.warisul.com",
+    );
+    await expect(labLinks.nth(1)).toContainText("See what's running");
+    await expect(labLinks.nth(1)).toContainText("live.warisul.com");
+    await expect(labLinks.nth(1)).toHaveAttribute("target", "_blank");
+    await expect(labLinks.nth(1)).toHaveAttribute("rel", "noopener");
+    const bladeMeta = await page.evaluate(() => {
+      const links = [
+        ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
+      ];
+      const deco = [
+        ...document.querySelectorAll<HTMLElement>(
+          '.door[data-d="1"] .rk-vents, .door[data-d="1"] .rk-bar, .door[data-d="1"] .rk-bar-sm, .door[data-d="1"] .rk-dot',
+        ),
+      ];
+      return {
+        heights: links.map((l) => l.getBoundingClientRect().height),
+        arrows: links.map(
+          (l) =>
+            l
+              .querySelector(".rk-key path, .rk-go-sm path")
+              ?.getAttribute("d") ?? "",
+        ),
+        decoHidden: deco.every(
+          (el) => el.getAttribute("aria-hidden") === "true",
+        ),
+        decoAnim: deco.map((el) => getComputedStyle(el).animationName),
+      };
+    });
+    for (const h of bladeMeta.heights) {
+      expect(h, "homelab blade min height 44px").toBeGreaterThanOrEqual(44);
+    }
+    expect(bladeMeta.arrows[0], "primary link uses diagonal arrow").toContain(
+      "M4 2h8v2H4z",
+    );
+    expect(bladeMeta.arrows[1], "both links share diagonal arrow").toBe(
+      bladeMeta.arrows[0],
+    );
+    expect(bladeMeta.decoHidden, "decorative lights hidden from SR").toBe(true);
+    for (const anim of bladeMeta.decoAnim) {
+      expect(anim, "decorative lights do not blink").toBe("none");
+    }
 
     // Redacted strips
     await goToPos(page, 8.45);
@@ -344,6 +389,131 @@ test.describe("section controls", () => {
       );
       await expect(page.locator(".ofl")).toHaveText("Offline, 2 waiting");
 
+      tracker.assertClean();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("homelab blades keep >= 12px gap from roof across 761..1250 x 560..1200", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "Desktop-only viewport check",
+    );
+    const context = await browser.newContext({
+      viewport: { width: 900, height: 800 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      for (const [w, h] of [
+        [761, 560],
+        [761, 1200],
+        [820, 1180],
+        [860, 900],
+        [890, 900],
+        [891, 900],
+        [900, 800],
+        [940, 1180],
+        [1000, 760],
+        [1050, 900],
+        [1112, 900],
+        [1250, 1200],
+      ] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(200);
+        const res = await page.evaluate(() => {
+          const win = window as unknown as {
+            HZ: {
+              y: (p: number) => number;
+              draw: (t: number) => void;
+              Z: number;
+              G: { at: (x: number, y: number, z: number) => number[] | null };
+            };
+          };
+          const roofPts: Array<[number, number, number]> = [];
+          for (let i = 0; i < 4; i++) {
+            const cy = 9.65 + i * 0.55;
+            const sx = 8.6 - i * 2.1;
+            const sy = 0.28;
+            const sz = 3.7 - i * 0.3;
+            for (const dx of [-sx, sx]) {
+              for (const dy of [-sy, sy]) {
+                for (const dz of [-sz, sz]) {
+                  roofPts.push([dx, cy + dy, 10.2 + dz]);
+                }
+              }
+            }
+          }
+          const roofLAt = (p: number) => {
+            scrollTo({ top: win.HZ.y(p), behavior: "instant" });
+            win.HZ.draw(9000);
+            let ml = 1e9;
+            for (const [x, y, z] of roofPts) {
+              const q = win.HZ.G.at(24 + x, y, z);
+              if (q && q[0] * win.HZ.Z < ml) ml = q[0] * win.HZ.Z;
+            }
+            return ml;
+          };
+          const gaps: number[] = [];
+          const links = [
+            ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
+          ];
+          const textIssues: string[] = [];
+          for (const p of [9.7, 9.79]) {
+            const roofL = roofLAt(p);
+            const maxVisR = Math.max(
+              ...links.map((el) => el.getBoundingClientRect().right + 4),
+            );
+            gaps.push(roofL - maxVisR);
+          }
+          roofLAt(9.7);
+          for (const [i, el] of links.entries()) {
+            const lbl = el.querySelector(".rk-label");
+            const sm = el.querySelector("small");
+            const vents = el.querySelector(".rk-vents");
+            const stopEl =
+              vents && getComputedStyle(vents).display !== "none"
+                ? vents
+                : el.querySelector(".rk-key, .rk-go-sm");
+            if (!lbl || !sm || !stopEl) continue;
+            const lr = lbl.getBoundingClientRect();
+            const sr = sm.getBoundingClientRect();
+            const sameRow =
+              Math.min(lr.bottom, sr.bottom) - Math.max(lr.top, sr.top) > 1;
+            const gap = sameRow ? sr.left - lr.right : sr.top - lr.bottom;
+            if (gap < 0.5) textIssues.push(`link${i}:gap=${gap.toFixed(1)}`);
+            const rg1 = document.createRange();
+            rg1.selectNodeContents(lbl);
+            const rg2 = document.createRange();
+            rg2.selectNodeContents(sm);
+            const stopL = stopEl.getBoundingClientRect().left;
+            const maxTextR = Math.max(
+              rg1.getBoundingClientRect().right,
+              rg2.getBoundingClientRect().right,
+            );
+            if (maxTextR > stopL - 2) {
+              textIssues.push(
+                `link${i}:right=${(stopL - maxTextR).toFixed(1)}`,
+              );
+            }
+          }
+          return { gap97: gaps[0], gap979: gaps[1], textIssues };
+        });
+        expect(res.gap97, `${w}x${h} @9.7 gap >= 12px`).toBeGreaterThanOrEqual(
+          12,
+        );
+        expect(
+          res.gap979,
+          `${w}x${h} @9.79 gap >= 12px`,
+        ).toBeGreaterThanOrEqual(12);
+        expect(res.textIssues, `${w}x${h} label/address clearance`).toEqual([]);
+      }
       tracker.assertClean();
     } finally {
       await context.close();

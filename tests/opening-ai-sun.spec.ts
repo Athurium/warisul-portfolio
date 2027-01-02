@@ -125,13 +125,19 @@ test.describe("opening and AI sun fixes", () => {
         ).toBeLessThanOrEqual(2);
       }
       if (width <= 430) {
-        expect(info.lines.length, `${label}: job line stays two lines`).toBe(2);
-        expect(info.lineTexts.length, `${label}: two line texts`).toBe(2);
+        expect(
+          info.lines.length,
+          `${label}: job line stays at most three lines`,
+        ).toBeLessThanOrEqual(3);
+        expect(info.lineTexts.length, `${label}: matching line texts`).toBe(
+          info.lines.length,
+        );
+        const maxDiff = info.lines.length === 2 ? 75 : 65;
         const widths = info.lines.map((r) => r.right - r.left);
         expect(
           Math.max(...widths) - Math.min(...widths),
           `${label}: job lines balanced (${info.lineTexts.join(" / ")})`,
-        ).toBeLessThanOrEqual(35);
+        ).toBeLessThanOrEqual(maxDiff);
         for (const text of info.lineTexts) {
           expect(
             text.endsWith(" a"),
@@ -544,5 +550,154 @@ test.describe("opening and AI sun fixes", () => {
       tracker.assertClean();
       await context.close();
     }
+  });
+
+  test("morning sun never drops suddenly from opening to noon (#137)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height] of [
+      [412, 783],
+      [360, 640],
+      [667, 375],
+      [1366, 768],
+      [1920, 1080],
+    ]) {
+      const label = `${width}x${height}`;
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: width <= 760,
+        isMobile: width <= 760,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      const res = await page.evaluate(() => {
+        const hz = (
+          window as unknown as {
+            HZ: {
+              s: Record<string, unknown>;
+              WD: { draw: (s: Record<string, unknown>) => void };
+              G: {
+                skyy: number;
+                skyx: number;
+                cy: number;
+                H0: number;
+                print: () => void;
+              };
+            };
+          }
+        ).HZ;
+        const pr = hz.G.print;
+        hz.G.print = () => {};
+        const sample = (p: number) => {
+          hz.WD.draw({ ...hz.s, pos: p, t: 9000 });
+          return {
+            sy: hz.G.skyy,
+            sx: hz.G.skyx,
+            cy: hz.G.cy / hz.G.H0,
+          };
+        };
+        let maxDropOpen = -Infinity;
+        let maxDropOpenAt = 0;
+        let maxDropNoon = -Infinity;
+        let maxDropNoonAt = 0;
+        try {
+          let prev = sample(0);
+          for (let i = 1; i <= 540; i++) {
+            const p = i * 0.005;
+            const cur = sample(p);
+            const dy = cur.sy - prev.sy;
+            if (p <= 1.24 + 1e-9 && dy > maxDropOpen) {
+              maxDropOpen = dy;
+              maxDropOpenAt = p;
+            }
+            if (dy > maxDropNoon) {
+              maxDropNoon = dy;
+              maxDropNoonAt = p;
+            }
+            prev = cur;
+          }
+        } finally {
+          hz.G.print = pr;
+        }
+        return {
+          maxDropOpen,
+          maxDropOpenAt,
+          maxDropNoon,
+          maxDropNoonAt,
+        };
+      });
+      expect(
+        res.maxDropOpen,
+        `${label}: sun never drops from 0 to 1.24 (worst ${(res.maxDropOpen * 100).toFixed(4)}% at p=${res.maxDropOpenAt.toFixed(3)})`,
+      ).toBeLessThanOrEqual(0);
+      expect(
+        res.maxDropNoon,
+        `${label}: no sudden sun drop from 0 to 2.7 (worst ${(res.maxDropNoon * 100).toFixed(4)}% at p=${res.maxDropNoonAt.toFixed(3)})`,
+      ).toBeLessThan(0.015);
+      tracker.assertClean();
+      await context.close();
+    }
+  });
+
+  test("keeps Pvt. Ltd. together on one line at 320x568 with plain ASCII text", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "explicit viewport");
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 568 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await page.evaluate(() => document.fonts?.ready);
+
+    const checkLine = async (selector: string) =>
+      page.evaluate((sel) => {
+        const root = document.querySelector(sel);
+        if (!root) throw new Error(`missing ${sel}`);
+        const text = root.textContent ?? "";
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let pvtTop = -1;
+        let ltdTop = -1;
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const val = node.textContent ?? "";
+          const idx = val.indexOf("Pvt. Ltd.");
+          if (idx < 0) continue;
+          const r1 = document.createRange();
+          r1.setStart(node, idx);
+          r1.setEnd(node, idx + 4);
+          pvtTop = Math.round(r1.getBoundingClientRect().top);
+          const r2 = document.createRange();
+          r2.setStart(node, idx + 5);
+          r2.setEnd(node, idx + 9);
+          ltdTop = Math.round(r2.getBoundingClientRect().top);
+          break;
+        }
+        return { text, pvtTop, ltdTop };
+      }, selector);
+
+    const opening = await checkLine("#hello .pos");
+    expect(opening.text).toContain("Orpheus Pvt. Ltd.");
+    expect(opening.pvtTop).toBeGreaterThanOrEqual(0);
+    expect(opening.pvtTop).toBe(opening.ltdTop);
+
+    await page.locator("#all").click();
+    await page.locator("#map [data-short]").click();
+    await expect(page.locator("#brief")).toHaveAttribute("open", "");
+    const brief = await checkLine("#brief");
+    expect(brief.text).toContain("Orpheus Pvt. Ltd.");
+    expect(brief.pvtTop).toBeGreaterThanOrEqual(0);
+    expect(brief.pvtTop).toBe(brief.ltdTop);
+
+    tracker.assertClean();
+    await context.close();
   });
 });

@@ -46,7 +46,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`web`, websites.** A client's message turns, letter by letter, into code, and the code into a website in a browser window. Outside the window it is afternoon, inside it is night until morning comes. A button switches the hour. The window can be dragged. Client, buildings and numbers are made up. The address shown is example.com.
 
-**`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets. Tap the map to move the pin.
+**`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. Offline status appears as a full-width strip directly above the tabs (dark ink while offline, check-mark teal when sent), with its height permanently reserved so nothing shifts. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets; its card reads "It's a real code. Any phone can scan it." Tap the map to move the pin.
 
 **`game`, the drawing game.** Draw the given word in the sky. On touch screens, swipes scroll the page until you tap "Tap to draw"; tap "Done drawing" (or leave the section) to return to scrolling. A mouse or pen draws at once. A small neural network guesses in the browser. The drawing stays up as stars in clear sky.
 
@@ -56,7 +56,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`nda`, client work.** Two redacted lines. Pressing a black strip lifts it to show a joke, such as "nice try". Under them are the three confidentiality lines. See [decisions.md](decisions.md).
 
-**`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack with ten services that light up when picked. It leads to homelab.athurium.com.
+**`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack whose lights blink and glow (brightening on hover). Two rack-blade links sit under the text and above the house, leading to homelab.athurium.com and live.warisul.com ("See what's running"), both opening in a new tab with diagonal arrows. On portrait phones the moon shifts down smoothly to stay clear of the links and roof.
 
 **`talk`, write to me.** Each word typed lets more lanterns go. Sending brings the sunrise. The visitor can save a picture of it with their own hills, or start again.
 

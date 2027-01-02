@@ -718,11 +718,34 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
           const y0 = Math.max(0, Math.floor(win[1]));
           const x1 = Math.min(st.width, Math.ceil(win[2]));
           const y1 = Math.min(st.height, Math.ceil(win[3]));
+          const wr = win[8] || 0;
+          const cx = (win[0] + win[2]) * 0.5;
+          const cy = (win[1] + win[3]) * 0.5;
+          const hx = (win[2] - win[0]) * 0.5 - wr;
+          const hy = (win[3] - win[1]) * 0.5 - wr;
           if (x1 > x0 && y1 > y0) {
             winOverlap = true;
             const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-            for (let i = 3; i < d.length; i += 4) {
-              if (d[i] > 0) winAlpha++;
+            for (let y = y0; y < y1; y++) {
+              for (let x = x0; x < x1; x++) {
+                const px = x + 0.5;
+                const py = y + 0.5;
+                if (
+                  px < win[0] ||
+                  px >= win[2] ||
+                  py < win[1] ||
+                  py >= win[3]
+                ) {
+                  continue;
+                }
+                if (wr > 0) {
+                  const dx = Math.max(Math.abs(px - cx) - hx, 0);
+                  const dy = Math.max(Math.abs(py - cy) - hy, 0);
+                  if (dx * dx + dy * dy > wr * wr) continue;
+                }
+                const i = ((y - y0) * (x1 - x0) + (x - x0)) * 4 + 3;
+                if (d[i] > 0) winAlpha++;
+              }
             }
           }
         }
