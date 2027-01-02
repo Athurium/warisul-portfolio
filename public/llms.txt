@@ -36,3 +36,5 @@ warisul.com is a single scrolling page. Its sections are listed below as anchors
 ## Optional
 
 - [Drawing game](https://warisul.com/#game): an in-browser neural network that guesses your drawings, trained on the "Quick, Draw!" dataset by Google.
+- [What's new](https://warisul.com/changelog): how warisul.com has grown, newest version first.
+- [Workbench](https://workbench.warisul.com)

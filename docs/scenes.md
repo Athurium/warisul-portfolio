@@ -58,7 +58,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, under "Highlight a stage on the pier"; pressing one lights it up and shows a short note in a dark strip. Its "Browse the workshop" rack-blade button leads to projects.warisul.com in a new tab. The homelab is a rack whose lights blink and glow (brightening on hover). Two rack-blade links sit under the text and above the house, leading to homelab.athurium.com and live.warisul.com ("See what's running"), both opening in a new tab with diagonal arrows. On portrait phones the moon shifts down smoothly to stay clear of the Workshop and homelab links and roof.
 
-**`talk`, write to me.** Each word typed lets more lanterns go. Sending brings the sunrise. The visitor can save a picture of it with their own hills, or start again.
+**`talk`, write to me.** Each word typed lets more lanterns go. Under the message box, the line reads "Every word lets more of the lights go. Or write to hello@warisul.com." (the address is a mail link). Sending brings the sunrise; the visitor can save a picture of it with their own hills, or start again. The footer is four small rack blades aligned with the heading: the copyright year, Workbench (`workbench.warisul.com`, new tab), What's new (`/changelog`, same tab) and Service status (`status.athurium.com`, new tab). On phones it sits as a 2×2 grid (stacked row below 370 px); on wide and short screens it sits in one strip.
 
 ## Phones, small windows and reduced motion
 

@@ -11,6 +11,12 @@ export const GET: APIRoute = () => {
     <changefreq>monthly</changefreq>
     <priority>1</priority>
   </url>
+  <url>
+    <loc>${SITE_URL}/changelog</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
 </urlset>
 `;
   return new Response(xml, {

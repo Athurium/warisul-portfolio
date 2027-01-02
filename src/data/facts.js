@@ -133,6 +133,7 @@ globalThis.W = {
     ["Blog", "https://blog.warisul.com"],
   ],
   mail: "hello@warisul.com",
+  workbench: "https://workbench.warisul.com",
   status: "https://status.athurium.com",
   foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };

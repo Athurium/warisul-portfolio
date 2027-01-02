@@ -49,6 +49,7 @@ export interface Facts {
   lab: { p: string; url: string; liveUrl: string; live: string };
   links: [string, string][];
   mail: string;
+  workbench: string;
   status: string;
   foot: string;
 }

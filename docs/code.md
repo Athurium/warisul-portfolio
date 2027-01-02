@@ -7,12 +7,13 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | File | What it holds |
 |---|---|
 | `src/pages/index.astro` | The page shell, style and script load order, and the `<noscript>` rule for the readable fallback |
+| `src/pages/changelog.astro` | The "What's new" page (`/changelog`), readable without scripts, with versions 3.1, 3.0, 2.1, 2.0 and 1.0 |
 | `src/pages/404.astro` | The 404 page shell, title, `noindex`, styles and script load order |
-| `src/layouts/Base.astro` | Shared head: title, description, canonical, Open Graph and Twitter tags, icons, `theme-color`, inlined `fonts.css` and JSON-LD (or bare `noindex` head for 404) |
+| `src/layouts/Base.astro` | Shared head: title, description, canonical, Open Graph and Twitter tags, icons, `theme-color`, inlined `fonts.css` and JSON-LD (optional `description`, `canonicalPath` and `schema` props; or bare `noindex` head for 404) |
 | `src/components/Readable.astro` | The main text in `<main>` when scripts are off, built from `facts.js`; `page.js` replaces it when scripts run |
 | `src/lib/facts.ts` | Reads `src/data/facts.js` at build time (`globalThis.W`) without editing the file |
 | `src/lib/seo.ts` | Title, description, share image, keywords and the JSON-LD `@graph`; career dates are derived from `facts.js` |
-| `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` | Generated `/robots.txt` and `/sitemap.xml` endpoints |
+| `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts` | Generated `/robots.txt` and `/sitemap.xml` endpoints (the sitemap lists `/` and `/changelog`) |
 | `public/fonts/` | Self-hosted Latin `.woff2` files: Instrument Serif regular and italic, Inter and JetBrains Mono variable |
 | `public/llms.txt`, `public/_headers` | Assistant summary, Cloudflare cache, security and `workers.dev` noindex headers, copied into `dist/` |
 | `wrangler.jsonc` | Cloudflare Workers preview: serves `dist/` as static assets with a 404 page, no `warisul.com` routes |
@@ -99,6 +100,7 @@ On phones, every main text in the shortened sections stays still for at least on
 | 404 page world, places and ending | `src/404/world.js` (keep `DEF` and `land` in step with the opening hills of the main page) |
 | 404 page styles | `src/styles/404.css` |
 | 404 page title and `noindex` | `Base` props in `src/pages/404.astro` |
+| What's new page (`/changelog`) | `src/pages/changelog.astro` |
 | Page title, description, share image, keywords, JSON-LD | `src/lib/seo.ts` and `src/layouts/Base.astro` |
 | Fonts | `src/styles/fonts.css` and `public/fonts/` |
 | Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |

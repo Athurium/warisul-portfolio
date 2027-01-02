@@ -27,6 +27,7 @@ npm run format    # fix formatting
 | Page shell and script order | `src/pages/index.astro` |
 | Shared head tags, share image, fonts CSS, JSON-LD | `src/layouts/Base.astro` and `src/lib/seo.ts` |
 | Readable text without scripts | `src/components/Readable.astro` and `src/styles/readable.css` |
+| What's new page (`/changelog`) | `src/pages/changelog.astro` |
 | Self-hosted fonts | `src/styles/fonts.css` and `public/fonts/` |
 | `robots.txt`, `sitemap.xml`, `llms.txt`, cache headers | `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `public/llms.txt`, `public/_headers` |
 | Cloudflare Workers preview | `wrangler.jsonc` (serves `dist/`, 404 page) and `public/_headers` (`workers.dev` noindex) |

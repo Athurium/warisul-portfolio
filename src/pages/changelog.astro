@@ -1,0 +1,331 @@
+---
+import Base from "../layouts/Base.astro";
+import { facts } from "../lib/facts";
+---
+
+<Base
+  title="What's new - SM Warisul A. Rafin"
+  description="Recent updates to warisul.com."
+  canonicalPath="/changelog"
+  schema={false}
+>
+  <style slot="head" is:inline>
+  :root {
+    --pa: #fdf4e2;
+    --ik: #262433;
+    --mu: #5d5666;
+    --ac: #cf4a22;
+    --serif: "Instrument Serif", Georgia, serif;
+    --sans: Inter, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    background: var(--pa);
+    color: var(--ik);
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+  body {
+    margin: 0;
+    background: var(--pa);
+    color: var(--ik);
+    font: 1.0625rem / 1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(24px, 4vw, 40px) clamp(20px, 5vw, 40px) 44px;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    color: inherit;
+    font: 400 1.5625rem / 1.15 var(--serif);
+    word-spacing: 0.06em;
+    text-decoration: none;
+    overflow-wrap: break-word;
+  }
+  .brand:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-thickness: 1px;
+  }
+  .sun {
+    display: block;
+    width: 32px;
+    height: 32px;
+    flex: none;
+  }
+  .sun .sb,
+  .sun .sp {
+    fill: var(--ac);
+  }
+  .sun .si {
+    fill: var(--ik);
+  }
+  h1 {
+    margin: clamp(22px, 4vw, 34px) 0 0;
+    font: 400 clamp(2.6rem, 6.5vw, 3.8rem) / 0.98 var(--serif);
+    letter-spacing: 0;
+    word-spacing: 0.05em;
+  }
+  .lead {
+    margin: 14px 0 0;
+    max-width: 60ch;
+    color: var(--mu);
+  }
+  .rel {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #26243333;
+  }
+  .rel-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+  }
+  h2 {
+    margin: 0;
+    font: 400 clamp(1.9rem, 4.2vw, 2.6rem) / 1.05 var(--serif);
+    letter-spacing: 0;
+  }
+  .dt {
+    margin: 0;
+    font: 400 0.84375rem / 1.3 var(--mono);
+    color: var(--mu);
+  }
+  ul {
+    margin: 14px 0 0;
+    padding: 0 0 0 1.2em;
+    max-width: 60ch;
+  }
+  li + li {
+    margin-top: 8px;
+  }
+  footer {
+    margin-top: 30px;
+    padding-top: 16px;
+    border-top: 1px solid #26243322;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--mu);
+  }
+  footer p {
+    margin: 0;
+    max-width: 60ch;
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    margin-top: 16px;
+    padding: 6px 14px;
+    border: 1.5px solid var(--ik);
+    border-radius: 3px;
+    color: var(--ik);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+  .back:hover {
+    background: var(--ik);
+    color: var(--pa);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--ac);
+    color: var(--pa);
+  }
+  @media (max-width: 480px) {
+    .brand {
+      font-size: 1.3125rem;
+    }
+    .sun {
+      width: 28px;
+      height: 28px;
+    }
+  }
+  </style>
+  <main>
+    <div class="top">
+      <a class="brand" href="/">
+        <svg
+          class="sun"
+          width="32"
+          height="32"
+          viewBox="0 0 64 64"
+          aria-hidden="true"
+          focusable="false"
+          shape-rendering="crispEdges"
+        >
+          <path
+            class="sb"
+            d="M20 20L20 24L28 24L28 36L48 36L48 48L44 48L44 56L40 56L40 60L32 60L32 64L16 64L16 60L8 60L8 56L4 56L4 48L0 48L0 32L4 32L4 24L8 24L8 20Z"
+          />
+          <path class="sp" d="M44 20L44 32L32 32L32 20Z" />
+          <path class="sp" d="M56 28L56 36L48 36L48 28Z" />
+          <path class="sp" d="M44 4L44 12L36 12L36 4Z" />
+          <path class="sp" d="M56 44L56 48L52 48L52 44Z" />
+          <path class="sp" d="M28 4L28 8L24 8L24 4Z" />
+          <path class="sp" d="M64 20L64 24L60 24L60 20Z" />
+          <path class="si" d="M52 20L52 24L48 24L48 20Z" />
+          <path class="si" d="M60 8L60 16L52 16L52 8Z" />
+        </svg>
+        <span>{facts.short}</span>
+      </a>
+    </div>
+
+    <h1>What's new</h1>
+    <p class="lead">
+      This is how warisul.com, the site of SM Warisul A. Rafin, has grown,
+      newest version first.
+    </p>
+
+    <section class="rel" aria-labelledby="v31">
+      <div class="rel-hd">
+        <h2 id="v31">Version 3.1</h2>
+        <p class="dt">January 2027</p>
+      </div>
+      <ul>
+        <li>
+          Just scroll, and the demo phone loses its signal, saves a task and
+          sends it when the signal returns. Scroll back to rewind.
+        </li>
+        <li>
+          Client work now unrolls like a sheet of paper, and the black strips
+          land one after another.
+        </li>
+        <li>Each job hands over to the next more gently, with less stutter.</li>
+        <li>
+          Press shipped, beta, alpha or unfinished at the Workshop, and a short
+          note tells you what it means.
+        </li>
+        <li>A small orange sun now sits beside the name.</li>
+        <li>
+          On phones, sections are shorter, and you can scroll past the drawing
+          game without drawing by accident.
+        </li>
+        <li>There's a new address for writing to me: hello@warisul.com.</li>
+      </ul>
+    </section>
+
+    <section class="rel" aria-labelledby="v30">
+      <div class="rel-hd">
+        <h2 id="v30">Version 3.0: Horizon</h2>
+        <p class="dt">December 2026</p>
+      </div>
+      <ul>
+        <li>
+          The whole page became a single stretch of land. It starts at 5:40 in
+          the morning, folds into software, a website, an app and a bridge as
+          you scroll, and ends at the next sunrise. In a hurry? Drag the sun at
+          the top.
+        </li>
+        <li>
+          Shape the hills at the start and they stay yours all day. You can save
+          a picture of them at the last sunrise.
+        </li>
+        <li>
+          Draw in the evening sky while a small AI guesses along. Your drawing
+          stays up as stars.
+        </li>
+        <li>
+          Client work stays private, behind black strips. Go on, press one.
+        </li>
+        <li>
+          Jobs became star trails: the longer the job, the longer the arc.
+        </li>
+        <li>Two lit piers lead to the Workshop and the homelab.</li>
+        <li>
+          Lost pages lead to a little world. Spin it, and some animals will help
+          you look.
+        </li>
+      </ul>
+    </section>
+
+    <section class="rel" aria-labelledby="v21">
+      <div class="rel-hd">
+        <h2 id="v21">Version 2.1</h2>
+        <p class="dt">November 2026</p>
+      </div>
+      <ul>
+        <li>
+          The full name opens the page, then glides into the top bar as you
+          scroll.
+        </li>
+        <li>
+          A new About part, with a portrait, dated jobs, the homelab and a note
+          on private client work.
+        </li>
+        <li>
+          Phones load the page faster and scroll more naturally, and the text is
+          easier to read.
+        </li>
+        <li>
+          A quiet horizon appeared behind the page, a hint of what came next.
+        </li>
+      </ul>
+    </section>
+
+    <section class="rel" aria-labelledby="v20">
+      <div class="rel-hd">
+        <h2 id="v20">Version 2.0</h2>
+        <p class="dt">August 2026</p>
+      </div>
+      <ul>
+        <li>
+          One page in the style of an architect's sketchbook: warm paper, ink
+          and a touch of terracotta.
+        </li>
+        <li>
+          Software, AI, websites and apps each got a scene that moved as you
+          scrolled.
+        </li>
+        <li>
+          The first drawing game, with a small AI guessing in your browser.
+        </li>
+        <li>Dark mode and a way back to the top followed in October.</li>
+      </ul>
+    </section>
+
+    <section class="rel" aria-labelledby="v10">
+      <div class="rel-hd">
+        <h2 id="v10">Version 1.0</h2>
+        <p class="dt">January 2025</p>
+      </div>
+      <ul>
+        <li>
+          The first site: a photo, a line that typed itself, skills, experience
+          and a contact form.
+        </li>
+        <li>Projects sat in a row of covers you could swipe through.</li>
+        <li>In April it became easier to find in search engines.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>
+        No trackers. Your drawing stays in your browser, and your message is
+        copied for you to email, not sent from the page. The drawing game was
+        trained on Google's "Quick, Draw!" data (CC BY 4.0).
+      </p>
+      <a class="back" href="/">Back to the horizon</a>
+    </footer>
+  </main>
+</Base>
