@@ -8,7 +8,7 @@ globalThis.W = {
   name: "SM Warisul Alam Rafin",
   short: "SM Warisul A. Rafin",
   role: "Chief Vision Officer",
-  org: "Orpheus",
+  org: "Orpheus Pvt. Ltd.",
   orgNote: "a software & AI studio",
   orgUrl: "https://orpheuslimited.com",
   pitch: "Your idea. Your language. Your rules.",
@@ -68,7 +68,8 @@ globalThis.W = {
   end: END_M,
   jobs: [
     {
-      org: "Orpheus",
+      org: "Orpheus Pvt. Ltd.",
+      short: "Orpheus",
       url: "https://orpheuslimited.com",
       kind: "a software & AI studio",
       roles: [

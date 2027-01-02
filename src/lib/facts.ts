@@ -11,6 +11,7 @@ export type Role = [
 
 export interface Job {
   org: string;
+  short?: string;
   url?: string;
   kind: string;
   roles: Role[];

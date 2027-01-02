@@ -100,7 +100,7 @@ const structuredData = {
       },
       jobTitle: facts.role,
       description:
-        "Chief Vision Officer at Orpheus and founder of Athurium. A freelance full-stack developer and systems engineer since 2023, he started as a sysadmin and moved through DevOps to AI architecture.",
+        "Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium. A freelance full-stack developer and systems engineer since 2023, he started as a sysadmin and moved through DevOps to AI architecture.",
       worksFor: { "@id": ORPHEUS_ID },
       affiliation: { "@id": ATHURIUM_ID },
       hasOccupation: {
@@ -137,7 +137,8 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": ORPHEUS_ID,
-      name: orpheus.org,
+      name: orpheus.short ?? orpheus.org,
+      legalName: orpheus.org,
       url: new URL(facts.orgUrl).href,
       description: "A software and AI studio.",
       employee: employeeRoles(orpheus),

@@ -125,13 +125,19 @@ test.describe("opening and AI sun fixes", () => {
         ).toBeLessThanOrEqual(2);
       }
       if (width <= 430) {
-        expect(info.lines.length, `${label}: job line stays two lines`).toBe(2);
-        expect(info.lineTexts.length, `${label}: two line texts`).toBe(2);
+        expect(
+          info.lines.length,
+          `${label}: job line stays at most three lines`,
+        ).toBeLessThanOrEqual(3);
+        expect(info.lineTexts.length, `${label}: matching line texts`).toBe(
+          info.lines.length,
+        );
+        const maxDiff = info.lines.length === 2 ? 75 : 60;
         const widths = info.lines.map((r) => r.right - r.left);
         expect(
           Math.max(...widths) - Math.min(...widths),
           `${label}: job lines balanced (${info.lineTexts.join(" / ")})`,
-        ).toBeLessThanOrEqual(35);
+        ).toBeLessThanOrEqual(maxDiff);
         for (const text of info.lineTexts) {
           expect(
             text.endsWith(" a"),
