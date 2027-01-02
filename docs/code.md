@@ -66,7 +66,7 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 | Part | 0 | 1 | many | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Section | hello | soft | many | ai | web | apps | game | how | about | nda | shelf | talk |
-| Desktop height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1500 | 560 | 140 | 960 | by content |
+| Desktop height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1300 | 560 | 140 | 840 | by content |
 | Phone height (svh, <= 760 px) | 270 | 500 | 540 | 980 | 740 | 840 | 113 | 680 | 440 | 130 | 420 | by content |
 
 On phones, every main text in the shortened sections stays still for at least one swipe (416 px at 412x783), and the shelf hides its doors before the contact heading scrolls into view.
@@ -88,7 +88,7 @@ On phones, every main text in the shortened sections stays still for at least on
 | Name, jobs, links, most texts | `W` in `src/data/facts.js` |
 | Job arcs in the sky | `W.end` in `src/data/facts.js` (dynamic end month from Jan 2023 = 0, `>= 48`), `JB` in `src/engine/world.js`, and `s.month` in `src/engine/page.js` and `src/engine/world.js` |
 | Confidentiality lines | `const NDA` in `src/engine/page.js` |
-| Services in the homelab | `W.lab.tools` in `src/data/facts.js`, and the rack in `src/engine/isles.js` |
+| Homelab links | `W.lab` in `src/data/facts.js` (`url` and `liveUrl`), and the rack in `src/engine/isles.js` |
 | Stops of "See all" | `const MAP` in `src/engine/page.js` |
 | Choices of "In short" | `const NEED` and `STEP` in `src/engine/page.js` |
 | Client website demo | `CODE`, `BL` and the `#fr` block in `src/engine/page.js` |

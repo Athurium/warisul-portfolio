@@ -331,10 +331,9 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     await expect(
       page.locator('#shelf a[href="https://homelab.athurium.com"]'),
     ).toHaveText("homelab.athurium.com");
-    await expect(page.locator("#shelf")).toContainText(
-      "Proxmox, Docker, Pangolin",
-    );
-    await expect(page.locator("#shelf")).toContainText("Ollama, Jellyfin");
+    await expect(
+      page.locator('#shelf a[href="https://live.warisul.com"]'),
+    ).toHaveText("See what's running");
 
     await expect(
       page.locator('#talk a[href="mailto:contact@warisul.com"]'),
@@ -349,7 +348,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       page.locator('#talk a[href="https://blog.warisul.com"]'),
     ).toHaveText("Blog");
     await expect(
-      page.locator('#talk a[href="https://status.warisul.com"]'),
+      page.locator('#talk a[href="https://status.athurium.com"]'),
     ).toHaveText("Service status");
     await expect(page.locator(".readable-foot")).toHaveText(
       `© ${new Date().getFullYear()} SM Warisul A. Rafin`,
@@ -509,14 +508,29 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       "content",
       "width=device-width,initial-scale=1",
     );
-    const themeColors = await page
-      .locator('meta[name="theme-color"]')
-      .evaluateAll((els) =>
-        els.map((el) => [el.getAttribute("media"), el.getAttribute("content")]),
-      );
-    expect(themeColors).toEqual([
-      ["(prefers-color-scheme: light)", "#ebeae8"],
-      ["(prefers-color-scheme: dark)", "#161513"],
+    expect(html).toMatch(
+      /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#ebeae8">/,
+    );
+    expect(html).toMatch(
+      /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#161513">/,
+    );
+    const themeColors = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { WD: { P: { c: { top: number[] } } } };
+      };
+      const hex =
+        "#" +
+        w.HZ.WD.P.c.top.map((v) => v.toString(16).padStart(2, "0")).join("");
+      return {
+        hex,
+        metas: [...document.querySelectorAll('meta[name="theme-color"]')].map(
+          (el) => [el.getAttribute("media"), el.getAttribute("content")],
+        ),
+      };
+    });
+    expect(themeColors.metas).toEqual([
+      ["(prefers-color-scheme: light)", themeColors.hex],
+      ["(prefers-color-scheme: dark)", themeColors.hex],
     ]);
 
     await expect(

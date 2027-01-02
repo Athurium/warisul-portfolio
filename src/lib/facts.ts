@@ -45,7 +45,7 @@ export interface Facts {
   nda: { a: string };
   shop: { n: string; url: string; t: string };
   gh: string;
-  lab: { p: string; url: string; tools: string[] };
+  lab: { p: string; url: string; liveUrl: string; live: string };
   links: [string, string][];
   mail: string;
   status: string;
