@@ -379,6 +379,100 @@ test.describe("short windows", () => {
     await context.close();
   });
 
+  test("homelab second button keeps >= 12px gap or wraps cleanly across desktop widths (#134)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height] of [
+      [761, 800],
+      [768, 1024],
+      [800, 600],
+      [844, 390],
+      [900, 800],
+      [1024, 600],
+      [1366, 768],
+      [1920, 1080],
+    ]) {
+      const { context, page, tracker } = await openAt(browser, width, height);
+      const label = `${width}x${height}`;
+      await goToPos(page, 9.7);
+      await page.waitForTimeout(100);
+      const m = await page.evaluate(() => {
+        const p = document.querySelector<HTMLElement>('.door[data-d="1"] p');
+        const pri = document.querySelector<HTMLElement>(
+          '.door[data-d="1"] .en-pri',
+        );
+        const sec = document.querySelector<HTMLElement>(
+          '.door[data-d="1"] .en-sec',
+        );
+        const lbl = sec?.querySelector<HTMLElement>(".rk-label");
+        const sm = sec?.querySelector<HTMLElement>("small");
+        if (!p || !pri || !sec || !lbl || !sm) {
+          throw new Error("missing homelab elements");
+        }
+        const pr = p.getBoundingClientRect();
+        const r0 = pri.getBoundingClientRect();
+        const r1 = sec.getBoundingClientRect();
+        const lr = lbl.getBoundingClientRect();
+        const sr = sm.getBoundingClientRect();
+        const sameLine = Math.abs(lr.top - sr.top) < 8;
+        return {
+          overflowX: document.documentElement.scrollWidth > innerWidth,
+          sameLine,
+          gapX: sr.left - lr.right,
+          gapY: sr.top - lr.bottom,
+          priGap: r0.top - pr.bottom,
+          priBottom: r0.bottom,
+          secBottom: r1.bottom,
+          priH: r0.height,
+          secH: r1.height,
+          secRight: r1.right,
+          lblInside: lr.right <= r1.right - 1,
+          smInside: sr.right <= r1.right - 1,
+          secOverflow: sec.scrollWidth > sec.clientWidth + 1,
+        };
+      });
+      expect(m.overflowX, `${label}: no horizontal overflow`).toBe(false);
+      expect(m.priH, `${label}: primary height >= 44px`).toBeGreaterThanOrEqual(
+        44,
+      );
+      expect(
+        m.secH,
+        `${label}: secondary height >= 44px`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        m.secBottom,
+        `${label}: buttons fit vertically`,
+      ).toBeLessThanOrEqual(height);
+      expect(
+        m.secRight,
+        `${label}: buttons fit horizontally`,
+      ).toBeLessThanOrEqual(width);
+      expect(m.lblInside, `${label}: label fits inside button`).toBe(true);
+      expect(m.smInside, `${label}: address fits inside button`).toBe(true);
+      expect(m.secOverflow, `${label}: no horizontal button overflow`).toBe(
+        false,
+      );
+      expect(
+        m.priGap,
+        `${label}: clear gap between sentence and first button`,
+      ).toBeGreaterThanOrEqual(14);
+      if (m.sameLine) {
+        expect(
+          m.gapX,
+          `${label}: same-line name/address gap >= 12px`,
+        ).toBeGreaterThanOrEqual(12);
+      } else {
+        expect(
+          m.gapY,
+          `${label}: stacked address clears name`,
+        ).toBeGreaterThanOrEqual(0);
+      }
+      tracker.assertClean();
+      await context.close();
+    }
+  });
+
   test("talk: heading clears the header in very short windows", async ({
     browser,
   }, testInfo) => {
