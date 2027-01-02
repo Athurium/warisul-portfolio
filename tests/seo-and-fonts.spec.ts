@@ -3,9 +3,9 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { assertNoHorizontalOverflow, trackErrors } from "./helpers";
 
-const TITLE = "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect";
+const TITLE = "SM Warisul A. Rafin - building software, AI & apps";
 const DESCRIPTION =
-  "SM Warisul Alam Rafin is Chief Vision Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
+  "SM Warisul Alam Rafin builds software, AI systems, websites and apps. Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium.";
 const OG_ALT =
   "SM Warisul Alam Rafin — AI Architect. Your idea. Your language. Your rules. Sysadmin + DevOps + Full-Stack + AI.";
 

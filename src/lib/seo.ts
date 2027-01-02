@@ -3,9 +3,9 @@ import { facts } from "./facts";
 
 export const SITE_URL = "https://warisul.com";
 export const SITE_NAME = facts.short;
-export const TITLE = "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect";
+export const TITLE = "SM Warisul A. Rafin - building software, AI & apps";
 export const DESCRIPTION =
-  "SM Warisul Alam Rafin is Chief Vision Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
+  "SM Warisul Alam Rafin builds software, AI systems, websites and apps. Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium.";
 export const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
