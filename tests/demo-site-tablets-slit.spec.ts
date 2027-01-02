@@ -94,6 +94,33 @@ test.describe("demo website, tablets and sideways phone screen", () => {
             const inR = inn.getBoundingClientRect();
             const rg = document.createRange();
             rg.selectNodeContents(pillB);
+            const lines = [...el.children]
+              .filter((ch): ch is HTMLElement => ch instanceof HTMLElement)
+              .map((ch) => {
+                const lcs = getComputedStyle(ch);
+                const lr = ch.getBoundingClientRect();
+                const tr = document.createRange();
+                tr.selectNodeContents(ch);
+                const tRects = [...tr.getClientRects()].filter(
+                  (rc) => rc.width > 1 && rc.height > 1,
+                );
+                const tw = tRects.length
+                  ? Math.max(...tRects.map((rc) => rc.right)) -
+                    Math.min(...tRects.map((rc) => rc.left))
+                  : 0;
+                return {
+                  text: ch.textContent?.trim() ?? "",
+                  bg: lcs.backgroundColor,
+                  borderTop: lcs.borderTopWidth,
+                  left: lr.left,
+                  right: lr.right,
+                  top: lr.top,
+                  bottom: lr.bottom,
+                  width: lr.width,
+                  textWidth: tw,
+                  lineCount: tRects.length,
+                };
+              });
             const rects: Array<{
               t: string;
               x: number;
@@ -127,10 +154,13 @@ test.describe("demo website, tablets and sideways phone screen", () => {
               pillBottom: pr.bottom,
               elTop: er.top,
               elRight: er.right,
+              erBox: { l: er.left, t: er.top, r: er.right, b: er.bottom },
               inRight: inR.right,
               bg: cs.backgroundColor,
+              boxShadow: cs.boxShadow,
               borderTop: cs.borderTopWidth,
               color: cs.color,
+              lines,
               rects,
             };
           }, sel);
@@ -151,24 +181,51 @@ test.describe("demo website, tablets and sideways phone screen", () => {
             m.elRight,
             `${label} @${pos} ${theme}: backing fits inside website frame`,
           ).toBeLessThanOrEqual(m.inRight + 0.5);
+          expect(
+            m.bg,
+            `${label} @${pos} ${theme}: outer container has no slab background`,
+          ).toBe("rgba(0, 0, 0, 0)");
+          expect(
+            m.boxShadow,
+            `${label} @${pos} ${theme}: outer container has no slab shadow`,
+          ).toBe("none");
           expect(m.borderTop, `${label} @${pos} ${theme}: no card border`).toBe(
             "0px",
           );
           expect(
-            m.bg,
-            `${label} @${pos} ${theme}: backing follows site theme`,
-          ).toContain(theme === "morning" ? "253, 244, 226" : "32, 38, 74");
+            m.lines.length,
+            `${label} @${pos} ${theme}: has per-line elements`,
+          ).toBe(pos === 3.6 ? 2 : 3);
+          for (const ln of m.lines) {
+            expect(
+              ln.borderTop,
+              `${label} @${pos} ${theme} "${ln.text}": no line border`,
+            ).toBe("0px");
+            expect(
+              ln.bg,
+              `${label} @${pos} ${theme} "${ln.text}": backing follows site theme`,
+            ).toContain(theme === "morning" ? "253, 244, 226" : "32, 38, 74");
+            expect(
+              ln.width - ln.textWidth,
+              `${label} @${pos} ${theme} "${ln.text}": backing hugs line width`,
+            ).toBeLessThanOrEqual(14);
+            expect(
+              ln.right,
+              `${label} @${pos} ${theme} "${ln.text}": line fits inside frame`,
+            ).toBeLessThanOrEqual(m.inRight + 0.5);
+          }
 
-          // Verify real pixel contrast behind every text node is >= 4.5:1.
+          // Verify every rendered glyph stays inside its backing box and has >= 4.5:1 real-pixel contrast.
+          const pngVis = await page.screenshot({ animations: "disabled" });
           await page.evaluate((s) => {
             const st = document.createElement("style");
             st.id = "__wt_test";
-            st.textContent = `${s}, ${s} small { color: transparent !important; }`;
+            st.textContent = `${s}, ${s} small, ${s} span { color: transparent !important; }`;
             document.head.appendChild(st);
           }, sel);
-          const png = await page.screenshot({ animations: "disabled" });
+          const pngBg = await page.screenshot({ animations: "disabled" });
           const results = await page.evaluate(
-            async ([b64, colStr, rects]) => {
+            async ([b64Vis, b64Bg, colStr, lines, erBox]) => {
               document.getElementById("__wt_test")?.remove();
               const mc = colStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
               const fg = mc ? [+mc[1], +mc[2], +mc[3]] : [0, 0, 0];
@@ -184,40 +241,75 @@ test.describe("demo website, tablets and sideways phone screen", () => {
               const cr = (a: number, b: number) =>
                 (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
               const fl = lum(fg[0], fg[1], fg[2]);
-              const bmp = await createImageBitmap(
-                await (await fetch(`data:image/png;base64,${b64}`)).blob(),
-              );
-              const c = document.createElement("canvas");
-              c.width = bmp.width;
-              c.height = bmp.height;
-              const g = c.getContext("2d");
-              if (!g) throw new Error("no 2d context");
-              g.drawImage(bmp, 0, 0);
-              const d = g.getImageData(0, 0, bmp.width, bmp.height).data;
-              return rects.map((rc) => {
-                let minC = 99;
-                for (let y = rc.y; y < Math.min(bmp.height, rc.y + rc.h); y++) {
-                  for (
-                    let x = rc.x;
-                    x < Math.min(bmp.width, rc.x + rc.w);
-                    x++
-                  ) {
-                    const o = (y * bmp.width + x) * 4;
-                    const c0 = cr(fl, lum(d[o], d[o + 1], d[o + 2]));
+              const load = async (b64: string) => {
+                const bmp = await createImageBitmap(
+                  await (await fetch(`data:image/png;base64,${b64}`)).blob(),
+                );
+                const c = document.createElement("canvas");
+                c.width = bmp.width;
+                c.height = bmp.height;
+                const g = c.getContext("2d");
+                if (!g) throw new Error("no 2d context");
+                g.drawImage(bmp, 0, 0);
+                return {
+                  w: bmp.width,
+                  h: bmp.height,
+                  d: g.getImageData(0, 0, bmp.width, bmp.height).data,
+                };
+              };
+              const vis = await load(b64Vis);
+              const bg = await load(b64Bg);
+              const x0 = Math.max(0, Math.floor(erBox.l - 6));
+              const x1 = Math.min(vis.w, Math.ceil(erBox.r + 6));
+              const y0 = Math.max(0, Math.floor(erBox.t - 6));
+              const y1 = Math.min(vis.h, Math.ceil(erBox.b + 6));
+              let glyphOutside = 0;
+              let minC = 99;
+              let glyphCount = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const o = (y * vis.w + x) * 4;
+                  const diff =
+                    Math.abs(vis.d[o] - bg.d[o]) +
+                    Math.abs(vis.d[o + 1] - bg.d[o + 1]) +
+                    Math.abs(vis.d[o + 2] - bg.d[o + 2]);
+                  if (diff > 18) {
+                    glyphCount++;
+                    const inside = lines.some(
+                      (ln) =>
+                        x + 0.5 >= ln.left &&
+                        x + 0.5 <= ln.right &&
+                        y + 0.5 >= ln.top &&
+                        y + 0.5 <= ln.bottom,
+                    );
+                    if (!inside) glyphOutside++;
+                    const c0 = cr(fl, lum(bg.d[o], bg.d[o + 1], bg.d[o + 2]));
                     if (c0 < minC) minC = c0;
                   }
                 }
-                return { t: rc.t, minC };
-              });
+              }
+              return { glyphCount, glyphOutside, minC };
             },
-            [png.toString("base64"), m.color, m.rects] as const,
+            [
+              pngVis.toString("base64"),
+              pngBg.toString("base64"),
+              m.color,
+              m.lines,
+              m.erBox,
+            ] as const,
           );
-          for (const item of results) {
-            expect(
-              item.minC,
-              `${label} @${pos} ${theme} "${item.t}" contrast`,
-            ).toBeGreaterThanOrEqual(4.5);
-          }
+          expect(
+            results.glyphCount,
+            `${label} @${pos} ${theme}: found rendered glyphs`,
+          ).toBeGreaterThan(20);
+          expect(
+            results.glyphOutside,
+            `${label} @${pos} ${theme}: every glyph pixel sits inside its line backing`,
+          ).toBe(0);
+          expect(
+            results.minC,
+            `${label} @${pos} ${theme}: glyph background contrast`,
+          ).toBeGreaterThanOrEqual(4.5);
         }
       }
       tracker.assertClean();
