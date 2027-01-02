@@ -15,6 +15,7 @@ const {
   soft,
   status,
   web,
+  workbench,
 } = facts;
 ---
 
@@ -125,7 +126,12 @@ const {
     <h2>The homelab</h2>
     <p>{lab.p}</p>
     <p><a href={lab.url}>homelab.athurium.com</a></p>
-    <p>Tools: {lab.tools.join(", ")}.</p>
+    <p>
+      <a href={lab.liveUrl}>{lab.live}</a> ({lab.liveUrl.replace(
+        /^https?:\/\//,
+        "",
+      )})
+    </p>
   </section>
 
   <section id="talk">
@@ -139,6 +145,8 @@ const {
         </li>
       ))}
     </ul>
+    <p><a href={workbench}>Workbench</a></p>
+    <p><a href="/changelog">What's new</a></p>
     <p><a href={status}>Service status</a></p>
   </section>
 
