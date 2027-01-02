@@ -695,6 +695,180 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     }
   });
 
+  test("skytop stays empty inside s.paper and first NDA line keeps >= 4.5 contrast at 8.1, 8.45 and 8.85 (#84)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "explicit viewports");
+    for (const [vw, vh, mobile] of [
+      [360, 640, true],
+      [412, 783, true],
+      [1366, 768, false],
+    ] as const) {
+      const label = `${vw}x${vh}`;
+      const ctx = await browser.newContext({
+        viewport: { width: vw, height: vh },
+        deviceScaleFactor: 1,
+        isMobile: mobile,
+        hasTouch: mobile,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+
+      for (const pos of [8.1, 8.45, 8.85]) {
+        const info = await page.evaluate((p) => {
+          const w = window as unknown as {
+            HZ: {
+              y: (p: number) => number;
+              Z: number;
+              draw: (t: number) => void;
+              s: { paper: number[] | null };
+            };
+          };
+          window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
+          w.HZ.draw(9000);
+          const st = document.querySelector("#skytop") as HTMLCanvasElement;
+          const g = st.getContext("2d");
+          const pp = w.HZ.s.paper;
+          let paperOverlap = false;
+          let paperAlpha = 0;
+          if (g && pp) {
+            const x0 = Math.max(0, Math.floor(pp[0]));
+            const y0 = Math.max(0, Math.floor(pp[1]));
+            const x1 = Math.min(st.width, Math.ceil(pp[2]));
+            const y1 = Math.min(st.height, Math.ceil(pp[3]));
+            if (x1 > x0 && y1 > y0) {
+              paperOverlap = true;
+              const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+              for (let i = 3; i < d.length; i += 4) {
+                if (d[i] > 0) paperAlpha++;
+              }
+            }
+          }
+          const ndx = document.querySelector("#ndx") as HTMLElement;
+          const ndxOp =
+            getComputedStyle(ndx).visibility === "hidden"
+              ? 0
+              : parseFloat(getComputedStyle(ndx).opacity);
+          const firstP = document.querySelector("#ndx p.l") as HTMLElement;
+          const fgMatch = getComputedStyle(firstP).color.match(
+            /rgba?\((\d+),\s*(\d+),\s*(\d+)/,
+          );
+          const fg: [number, number, number] = fgMatch
+            ? [+fgMatch[1], +fgMatch[2], +fgMatch[3]]
+            : [20, 19, 24];
+          const rects: Array<{
+            text: string;
+            x: number;
+            y: number;
+            w: number;
+            h: number;
+          }> = [];
+          if (ndxOp >= 0.5) {
+            for (const n of firstP.childNodes) {
+              if (n.nodeType !== 3 || !n.nodeValue?.trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              for (const r of range.getClientRects()) {
+                if (r.width > 1 && r.height > 1) {
+                  rects.push({
+                    text: n.nodeValue.trim(),
+                    x: Math.max(0, Math.floor(r.left)),
+                    y: Math.max(0, Math.floor(r.top)),
+                    w: Math.ceil(r.width),
+                    h: Math.ceil(r.height),
+                  });
+                }
+              }
+            }
+          }
+          return {
+            paperOverlap,
+            paperAlpha,
+            ndxOp,
+            fg,
+            rects,
+          };
+        }, pos);
+
+        expect(
+          info.paperOverlap,
+          `${label} pos=${pos}: s.paper overlaps #skytop`,
+        ).toBe(true);
+        expect(
+          info.paperAlpha,
+          `${label} pos=${pos}: #skytop empty inside s.paper`,
+        ).toBe(0);
+
+        if (info.rects.length > 0) {
+          const clipH = Math.min(
+            vh,
+            Math.max(...info.rects.map((r) => r.y + r.h + 2)),
+          );
+          await page.evaluate(() => {
+            const s = document.createElement("style");
+            s.id = "__nda_notxt";
+            s.textContent = "#ndx p.l { color: transparent !important; }";
+            document.head.appendChild(s);
+          });
+          const png = await page.screenshot({
+            clip: { x: 0, y: 0, width: vw, height: clipH },
+            animations: "disabled",
+          });
+          const lums = await page.evaluate(
+            async ([b64, W, H, rects]) => {
+              document.getElementById("__nda_notxt")?.remove();
+              const bmp = await createImageBitmap(
+                await (await fetch(`data:image/png;base64,${b64}`)).blob(),
+              );
+              const c = document.createElement("canvas");
+              c.width = W;
+              c.height = H;
+              const g = c.getContext("2d");
+              if (!g) throw new Error("no 2d");
+              g.drawImage(bmp, 0, 0, W, H);
+              const d = g.getImageData(0, 0, W, H).data;
+              const lum = (r: number, gr: number, b: number) => {
+                const f = (v: number) => {
+                  const n = v / 255;
+                  return n <= 0.04045
+                    ? n / 12.92
+                    : ((n + 0.055) / 1.055) ** 2.4;
+                };
+                return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b);
+              };
+              return rects.map((rc) => {
+                let sum = 0;
+                let n = 0;
+                for (let y = rc.y; y < Math.min(H, rc.y + rc.h); y++) {
+                  for (let x = rc.x; x < Math.min(W, rc.x + rc.w); x++) {
+                    const o = (y * W + x) * 4;
+                    sum += lum(d[o], d[o + 1], d[o + 2]);
+                    n++;
+                  }
+                }
+                return { text: rc.text, bgLum: n ? sum / n : 0 };
+              });
+            },
+            [png.toString("base64"), vw, clipH, info.rects] as const,
+          );
+          for (const item of lums) {
+            const actual = contrast(relLum(info.fg), item.bgLum);
+            expect(
+              actual,
+              `${label} pos=${pos} "${item.text}" real-pixel contrast`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+      tracker.assertClean();
+      await ctx.close();
+    }
+  });
+
   test("header never has a box, uses outlined CTA and 1.25 sun dot stroke (#84)", async ({
     browser,
   }, testInfo) => {
