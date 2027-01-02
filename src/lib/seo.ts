@@ -3,9 +3,9 @@ import { facts } from "./facts";
 
 export const SITE_URL = "https://warisul.com";
 export const SITE_NAME = facts.short;
-export const TITLE = "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect";
+export const TITLE = "SM Warisul A. Rafin - building software, AI & apps";
 export const DESCRIPTION =
-  "SM Warisul Alam Rafin is Chief Vision Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
+  "SM Warisul Alam Rafin builds software, AI systems, websites and apps. Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium.";
 export const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
@@ -100,7 +100,7 @@ const structuredData = {
       },
       jobTitle: facts.role,
       description:
-        "Chief Vision Officer at Orpheus and founder of Athurium. A freelance full-stack developer and systems engineer since 2023, he started as a sysadmin and moved through DevOps to AI architecture.",
+        "Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium. A freelance full-stack developer and systems engineer since 2023, he started as a sysadmin and moved through DevOps to AI architecture.",
       worksFor: { "@id": ORPHEUS_ID },
       affiliation: { "@id": ATHURIUM_ID },
       hasOccupation: {
@@ -137,7 +137,8 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": ORPHEUS_ID,
-      name: orpheus.org,
+      name: orpheus.short ?? orpheus.org,
+      legalName: orpheus.org,
       url: new URL(facts.orgUrl).href,
       description: "A software and AI studio.",
       employee: employeeRoles(orpheus),

@@ -4,7 +4,7 @@
 
 **v3.0.0 · Codename: Horizon**
 
-The personal site of SM Warisul Alam Rafin, Chief Vision Officer at Orpheus and founder of Athurium. It will replace the current site at [warisul.com](https://warisul.com).
+The personal site of SM Warisul Alam Rafin, Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium. It will replace the current site at [warisul.com](https://warisul.com).
 
 One sheet of land carries the whole page. It starts at 5:40 in the morning, folds into software, AI, a website, an app and a bridge as you scroll, and ends in the next sunrise.
 

@@ -433,7 +433,7 @@ test.describe("Cloudflare Workers configuration", () => {
     expect(rootWorker.headers["content-type"]).toContain("text/html");
     expect(rootWorker.headers["x-robots-tag"]).toBe("noindex, nofollow");
     expect(rootWorker.body).toContain(
-      "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect",
+      "SM Warisul A. Rafin - building software, AI &amp; apps",
     );
 
     const missingWorker = await fetchLocal(port, "/a/b/c", WORKER_HOST);

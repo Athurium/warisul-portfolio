@@ -52,15 +52,21 @@ jobs:
       matrix:
         include:
           - name: desktop-1
-            args: --project=desktop --shard=1/5
+            args: --project=desktop --shard=1/8
           - name: desktop-2
-            args: --project=desktop --shard=2/5
+            args: --project=desktop --shard=2/8
           - name: desktop-3
-            args: --project=desktop --shard=3/5
+            args: --project=desktop --shard=3/8
           - name: desktop-4
-            args: --project=desktop --shard=4/5
+            args: --project=desktop --shard=4/8
           - name: desktop-5
-            args: --project=desktop --shard=5/5
+            args: --project=desktop --shard=5/8
+          - name: desktop-6
+            args: --project=desktop --shard=6/8
+          - name: desktop-7
+            args: --project=desktop --shard=7/8
+          - name: desktop-8
+            args: --project=desktop --shard=8/8
           - name: phone
             args: --project=phone
     steps:

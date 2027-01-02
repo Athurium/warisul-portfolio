@@ -1,11 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { assertNoHorizontalOverflow, trackErrors } from "./helpers";
+import {
+  assertNoHorizontalOverflow,
+  goToPos,
+  trackErrors,
+  waitForReady,
+} from "./helpers";
 
-const TITLE = "SM Warisul Alam Rafin — CVO at Orpheus · AI Architect";
+const TITLE = "SM Warisul A. Rafin - building software, AI & apps";
 const DESCRIPTION =
-  "SM Warisul Alam Rafin is Chief Vision Officer at Orpheus and founder of Athurium. Sysadmin turned DevOps, full-stack and AI architect building SaaS and LLMs.";
+  "SM Warisul Alam Rafin builds software, AI systems, websites and apps. Chief Vision Officer at Orpheus Pvt. Ltd. and founder of Athurium.";
 const OG_ALT =
   "SM Warisul Alam Rafin — AI Architect. Your idea. Your language. Your rules. Sysadmin + DevOps + Full-Stack + AI.";
 
@@ -254,7 +259,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       "Turn on JavaScript to load the interactive horizon.",
     );
     await expect(page.locator(".readable-lead")).toHaveText(
-      "Chief Vision Officer at Orpheus, a software & AI studio.",
+      "Chief Vision Officer at Orpheus Pvt. Ltd., a software & AI studio.",
     );
     await expect(page.locator(".readable-lead a")).toHaveAttribute(
       "href",
@@ -299,7 +304,8 @@ test.describe("search, sharing, readable HTML and fonts", () => {
 
     const jobs = page.locator(".readable-jobs > li");
     await expect(jobs).toHaveCount(4);
-    await expect(jobs.nth(0)).toContainText("Orpheus");
+    await expect(jobs.nth(0)).toContainText("Orpheus Pvt. Ltd.");
+    expect(await readable.textContent()).not.toContain("Ltd..");
     await expect(jobs.nth(0)).toContainText(
       "Chief Vision Officer (Nov 2026 to present)",
     );
@@ -331,14 +337,13 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     await expect(
       page.locator('#shelf a[href="https://homelab.athurium.com"]'),
     ).toHaveText("homelab.athurium.com");
-    await expect(page.locator("#shelf")).toContainText(
-      "Proxmox, Docker, Pangolin",
-    );
-    await expect(page.locator("#shelf")).toContainText("Ollama, Jellyfin");
+    await expect(
+      page.locator('#shelf a[href="https://live.warisul.com"]'),
+    ).toHaveText("See what's running");
 
     await expect(
-      page.locator('#talk a[href="mailto:contact@warisul.com"]'),
-    ).toHaveText("contact@warisul.com");
+      page.locator('#talk a[href="mailto:hello@warisul.com"]'),
+    ).toHaveText("hello@warisul.com");
     await expect(
       page.locator('#talk a[href="https://github.com/wari-sul"]'),
     ).toHaveText("GitHub");
@@ -349,7 +354,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       page.locator('#talk a[href="https://blog.warisul.com"]'),
     ).toHaveText("Blog");
     await expect(
-      page.locator('#talk a[href="https://status.warisul.com"]'),
+      page.locator('#talk a[href="https://status.athurium.com"]'),
     ).toHaveText("Service status");
     await expect(page.locator(".readable-foot")).toHaveText(
       `© ${new Date().getFullYear()} SM Warisul A. Rafin`,
@@ -373,7 +378,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
 
     await page.locator("#talk").scrollIntoViewIfNeeded();
     await expect(
-      page.locator('#talk a[href="mailto:contact@warisul.com"]'),
+      page.locator('#talk a[href="mailto:hello@warisul.com"]'),
     ).toBeVisible();
     const talkBox = await page.locator("#talk").boundingBox();
     expect(talkBox).not.toBeNull();
@@ -509,14 +514,29 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       "content",
       "width=device-width,initial-scale=1",
     );
-    const themeColors = await page
-      .locator('meta[name="theme-color"]')
-      .evaluateAll((els) =>
-        els.map((el) => [el.getAttribute("media"), el.getAttribute("content")]),
-      );
-    expect(themeColors).toEqual([
-      ["(prefers-color-scheme: light)", "#ebeae8"],
-      ["(prefers-color-scheme: dark)", "#161513"],
+    expect(html).toMatch(
+      /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#ebeae8">/,
+    );
+    expect(html).toMatch(
+      /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#161513">/,
+    );
+    const themeColors = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { WD: { P: { c: { top: number[] } } } };
+      };
+      const hex =
+        "#" +
+        w.HZ.WD.P.c.top.map((v) => v.toString(16).padStart(2, "0")).join("");
+      return {
+        hex,
+        metas: [...document.querySelectorAll('meta[name="theme-color"]')].map(
+          (el) => [el.getAttribute("media"), el.getAttribute("content")],
+        ),
+      };
+    });
+    expect(themeColors.metas).toEqual([
+      ["(prefers-color-scheme: light)", themeColors.hex],
+      ["(prefers-color-scheme: dark)", themeColors.hex],
     ]);
 
     await expect(
@@ -572,6 +592,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       url: "https://warisul.com/ppic.png",
     });
     expect(person.jobTitle).toBe("Chief Vision Officer");
+    expect(person.description).toContain("Orpheus Pvt. Ltd.");
     expect(person.worksFor).toEqual({
       "@id": "https://orpheuslimited.com/#organization",
     });
@@ -595,6 +616,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
       "https://orpheuslimited.com/#organization",
     );
     expect(orpheus.name).toBe("Orpheus");
+    expect(orpheus.legalName).toBe("Orpheus Pvt. Ltd.");
     expect(orpheus.url).toBe("https://orpheuslimited.com/");
     expect(orpheus.employee).toEqual([
       {
@@ -729,9 +751,11 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     expect(llms.headers()["content-type"]).toContain("text/plain");
     const llmsText = await llms.text();
     expect(llmsText).toContain("# SM Warisul Alam Rafin");
+    expect(llmsText).toContain("Orpheus Pvt. Ltd.");
+    expect(llmsText).not.toContain("Ltd..");
     expect(llmsText).toContain("https://warisul.com/#about");
     expect(llmsText).toContain("https://warisul.com/#soft");
-    expect(llmsText).toContain("contact@warisul.com");
+    expect(llmsText).toContain("hello@warisul.com");
     expect(llmsText).toContain("https://projects.warisul.com/");
     expect(llmsText).not.toContain("covered by NDAs");
     expect(llmsText).not.toContain("stays under NDA");
@@ -800,6 +824,53 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(TITLE);
     await assertSelfHostedFonts(page, log, baseURL);
+    tracker.assertClean();
+  });
+
+  test("shows Orpheus Pvt. Ltd. in copy, keeps Orpheus on the star trail, and keeps the tab title while scrolling", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const tracker = trackErrors(page);
+    const response = await page.goto("/");
+    expect(response?.status()).toBe(200);
+    await waitForReady(page, tracker);
+
+    await expect(page).toHaveTitle(TITLE);
+    await expect(page.locator("#hello .pos")).toContainText(
+      "Orpheus Pvt. Ltd., a software",
+    );
+    expect(await page.locator("#hello .pos").textContent()).not.toContain(
+      "Ltd..",
+    );
+
+    const shortBtn = page.locator("#short");
+    if (await shortBtn.isVisible()) {
+      await shortBtn.click();
+    } else {
+      await page.locator("#all").click();
+      await page.locator("#map [data-short]").click();
+    }
+    await expect(page.locator("#brief")).toHaveAttribute("open", "");
+    const briefText = (await page.locator("#brief").textContent()) ?? "";
+    expect(briefText).toContain(
+      "Chief Vision Officer at Orpheus Pvt. Ltd., a software & AI studio.",
+    );
+    expect(briefText).not.toContain("Ltd..");
+    await page.locator("#brief [data-x]").click();
+
+    await goToPos(page, 4.5);
+    await expect(page).toHaveTitle(TITLE);
+
+    await goToPos(page, 7.9);
+    await expect(page).toHaveTitle(TITLE);
+    await expect(page.locator("#about .job h3").last()).toHaveText(
+      "Orpheus Pvt. Ltd.",
+    );
+    await expect(page.locator('#about .tg[data-t="j3"]')).toHaveText("Orpheus");
+
+    await goToPos(page, 10.6);
+    await expect(page).toHaveTitle(TITLE);
     tracker.assertClean();
   });
 

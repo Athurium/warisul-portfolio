@@ -8,7 +8,7 @@ globalThis.W = {
   name: "SM Warisul Alam Rafin",
   short: "SM Warisul A. Rafin",
   role: "Chief Vision Officer",
-  org: "Orpheus",
+  org: "Orpheus Pvt. Ltd.",
   orgNote: "a software & AI studio",
   orgUrl: "https://orpheuslimited.com",
   pitch: "Your idea. Your language. Your rules.",
@@ -68,7 +68,8 @@ globalThis.W = {
   end: END_M,
   jobs: [
     {
-      org: "Orpheus",
+      org: "Orpheus Pvt. Ltd.",
+      short: "Orpheus",
       url: "https://orpheuslimited.com",
       kind: "a software & AI studio",
       roles: [
@@ -115,25 +116,15 @@ globalThis.W = {
   shop: {
     n: "projects.warisul.com",
     url: "https://projects.warisul.com/",
-    t: "The workshop: every project I've started, shipped to unfinished.",
+    t: "Every project I've started, from shipped to unfinished.",
   },
 
   gh: "https://github.com/wari-sul",
   lab: {
     p: "Self-hosted at home on Proxmox, LXC and Docker Compose.",
     url: "https://homelab.athurium.com",
-    tools: [
-      "Proxmox",
-      "Docker",
-      "Pangolin",
-      "Zoraxy",
-      "Coolify",
-      "Forgejo",
-      "Vaultwarden",
-      "Beszel",
-      "Ollama",
-      "Jellyfin",
-    ],
+    liveUrl: "https://live.warisul.com",
+    live: "See what's running",
   },
 
   links: [
@@ -141,7 +132,7 @@ globalThis.W = {
     ["LinkedIn", "https://www.linkedin.com/in/warisul-rafin"],
     ["Blog", "https://blog.warisul.com"],
   ],
-  mail: "contact@warisul.com",
-  status: "https://status.warisul.com",
+  mail: "hello@warisul.com",
+  status: "https://status.athurium.com",
   foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };

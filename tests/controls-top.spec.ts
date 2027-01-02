@@ -143,7 +143,7 @@ test.describe("top controls and dialogs", () => {
       "Your message is copied.",
     );
     await expect(
-      page.locator('#note a[href^="mailto:contact@warisul.com"]'),
+      page.locator('#note a[href^="mailto:hello@warisul.com"]'),
     ).toHaveCount(1);
 
     const copied = await page.evaluate(() => navigator.clipboard.readText());
