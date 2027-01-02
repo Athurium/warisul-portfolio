@@ -36,6 +36,8 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 | The sudden cut after layer 12/12 | felt abrupt | the rings open into a flower |
 | The old line that all client work is under NDA | it did not match the real commitments | the three lines below |
 | Any real client address | asked for a placeholder | example.com |
+| Three paper labels behind the header's parts | looked stuck on | the sky's top colour dissolving down in the page's dots |
+| Light bar behind the header (`header.busy`) | clashed with the horizon line and hid the sky | the sky's top colour dissolving down in the page's dots |
 
 ## Confidentiality wording
 
@@ -54,3 +56,4 @@ What the owner asked for: a personal guarantee when clients engage directly, NDA
 - **Words are real text.** Only the pictures are on the canvas, so words can be selected and read aloud.
 - **The visitor's line stays.** The hills drawn at the start return in the board, the shores, the drawing on the phone and the last sunrise.
 - **Nothing is sent.** The message is copied, and a mail link is offered. See [launch.md](launch.md).
+- **The header sits on the sky itself.** A separate small canvas (`#skytop`) fills the top of the screen with `WD.P.c.top` and dissolves down using the page's 8x8 dot pattern (`ENG.B8`), with no bar, labels or boxes. Text is `#000` or `#fff`, whichever has stronger contrast (no hysteresis), "Start a project" is outlined in that colour with no fill, and the clock's sun dot has a `1.25` stroke. Over the QR wall (`4.514`–`4.530` out, `4.648`–`4.664` back in), the sky layer dissolves in place dot by dot using position only, with dark text on the wall's paper and outer wall dots kept clear of the header text.

@@ -982,7 +982,9 @@ test.describe("demo phone app fits its frame (#78)", () => {
           const ul = q(".day ul");
           const tb = q(".tb");
           const ofl = q(".ofl");
-          if (!hzc || !ul || !tb || !ofl) throw new Error("missing nodes");
+          const h3 = q(".day h3");
+          if (!hzc || !ul || !tb || !ofl || !h3)
+            throw new Error("missing nodes");
           const rows = [...document.querySelectorAll<HTMLElement>(".day li")];
           const shown = rows.filter(
             (li) => getComputedStyle(li).display !== "none",
@@ -994,6 +996,9 @@ test.describe("demo phone app fits its frame (#78)", () => {
           const tbTop = tb.getBoundingClientRect().top;
           const hzcRect = hzc.getBoundingClientRect();
           const oflRect = ofl.getBoundingClientRect();
+          const todayRange = document.createRange();
+          if (h3.firstChild) todayRange.selectNodeContents(h3.firstChild);
+          const todayRight = todayRange.getBoundingClientRect().right;
           const lblShown = Boolean(
             hzcLbl && getComputedStyle(hzcLbl).display !== "none",
           );
@@ -1014,7 +1019,13 @@ test.describe("demo phone app fits its frame (#78)", () => {
             rowH,
             gap: tbTop - lastBottom,
             hzcH: hzcRect.height,
-            oflClearBottom: Math.abs(oflRect.bottom - hzcRect.bottom),
+            oflAbovePicture: hzcRect.top - oflRect.bottom,
+            oflClearToday: oflRect.left - todayRight,
+            h3Hidden:
+              Number.parseFloat(getComputedStyle(h3).opacity) === 0 &&
+              Boolean(
+                document.getElementById("pw")?.classList.contains("narrow"),
+              ),
             lblInside,
             shownBorders,
           };
@@ -1047,9 +1058,15 @@ test.describe("demo phone app fits its frame (#78)", () => {
           true,
         );
         expect(
-          m.oflClearBottom,
-          `${label}: offline bar stays at picture lower edge`,
-        ).toBeLessThanOrEqual(5);
+          m.oflAbovePicture,
+          `${label}: offline label stays clear above the picture (#133)`,
+        ).toBeGreaterThanOrEqual(-0.5);
+        if (!m.h3Hidden) {
+          expect(
+            m.oflClearToday,
+            `${label}: offline label stays clear of Today (#133)`,
+          ).toBeGreaterThanOrEqual(1);
+        }
         if (m.shown < 4) {
           expect(
             m.gap,

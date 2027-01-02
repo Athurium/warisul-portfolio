@@ -28,9 +28,9 @@ Code lives in `src/` and `public/`. See the [README](../README.md#file-structure
 | `src/styles/readable.css` | Layout for the readable fallback; hidden when scripts run |
 | `src/styles/page.css` | Page styles |
 | `src/styles/404.css` | 404 page styles |
-| `src/engine/page.js` | Words, scrolling, all controls. The largest file |
+| `src/engine/page.js` | Words, scrolling, all controls and the `#skytop` header dissolve layer. The largest file |
 | `src/engine/world.js` | The scenes, the timeline, the camera, the hours |
-| `src/engine/engine.js` | The eye, light, inks and the drawing without a graphics card |
+| `src/engine/engine.js` | The eye, light, inks, `B8` dot pattern and the drawing without a graphics card |
 | `src/engine/gl.js` | The same picture made by the graphics card (WebGL) |
 | `src/engine/many.js` | The plain of little apps, the QR code, the flock, the conversation and bridge pieces |
 | `src/engine/span.js` | Bridge details, load test, the three boats |
@@ -66,14 +66,16 @@ The missing address is read from `location.pathname`, decoded and inserted as pl
 | Part | 0 | 1 | many | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Section | hello | soft | many | ai | web | apps | game | how | about | nda | shelf | talk |
-| Desktop height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1500 | 560 | 400 | 960 | by content |
-| Phone height (svh, <= 760 px) | 270 | 500 | 540 | 980 | 740 | 840 | 113 | 680 | 380 | 130 | 420 | by content |
+| Desktop height (svh) | 270 | 700 | 760 | 1300 | 860 | 1120 | 190 | 1500 | 560 | 140 | 960 | by content |
+| Phone height (svh, <= 760 px) | 270 | 500 | 540 | 980 | 740 | 840 | 113 | 680 | 440 | 130 | 420 | by content |
 
 On phones, every main text in the shortened sections stays still for at least one swipe (416 px at 412x783), and the shelf hides its doors before the contact heading scrolls into view.
 
 **The flock.** Thousands of small boxes in `many.js`, with their own list of scenes. They make the cloud at the start, the AI answers, the strokes, the bridge and the lanterns.
 
 **Words.** `UI` in `src/engine/page.js` has one function per part. It places the words by position, using `vis()` for showing and hiding and `tagAt()` for labels that hang on something in the scene.
+
+**Header sky layer.** `#skytop` sits right after `#sky` at `z-index: 0` with `pointer-events: none` and `aria-hidden="true"`, outside `engine.js` and `gl.js` so it never appears in the saved picture or the "See all" thumbnails. `build()` and `measure()` size it in the page's dot size `Z` (solid behind all header text, then fading via `ENG.B8` with `k = 1 - t*t*(3-2*t)`, using `clamp(G.cy * Z, 96, 170)` px rounded to whole dots on tall phones and fixed `stE` elsewhere) and set `G.moonY` on wide screens so the crescent moon stays below the strip (falling back to `H0 * .17` when unset). `draw()` repaints `#skytop` only when `WD.P.c.top`, cover, size or an overlapping `s.win` or `s.paper` cutout changes, leaves `s.win` and `s.paper` empty so the demo phone, website windows and NDA paper see straight through to `#sky`, dissolves it in place over the QR wall (`4.514`–`4.530` out, `4.648`–`4.664` back in, `cover = q < .5 ? 1 - q/2 : 1 - q`), and picks `#000` or `#fff` header ink (switching at `q = .5`) for stronger contrast without hysteresis. `s.hqr` keeps outer QR wall dots away from header text without touching the code or its quiet zone.
 
 **State.** `s` in `src/engine/page.js` is handed to the world for every picture. It holds the position, what the visitor pressed, and the measured places of the redacted strips and windows.
 

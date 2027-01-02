@@ -11,7 +11,7 @@ const DESKTOP_SVH: Record<string, number> = {
   game: 190,
   how: 1500,
   about: 560,
-  nda: 400,
+  nda: 140,
   shelf: 960,
 };
 
@@ -639,6 +639,12 @@ test.describe("shorter phone sections (#82)", () => {
           [0.71, 0.71],
           [1, 1],
         ],
+        8: [
+          [0, 0],
+          [0.24, 0.16],
+          [0.8, 0.86],
+          [1, 1],
+        ],
       };
       const lin = (pts: [number, number][], p: number) => {
         let i = 0;
@@ -661,6 +667,193 @@ test.describe("shorter phone sections (#82)", () => {
     for (const e of errs) {
       expect(e.err, `desktop sec ${e.sec} p=${e.p} linear`).toBeLessThan(0.01);
     }
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  test("desktop NDA section uses approved length, warp, wheel pace and navigation (#132)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({
+      viewport: { width: 1366, height: 768 },
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    // Exact section and phase distances at 1366x768.
+    const dist = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { tops: () => number[]; y: (p: number) => number };
+      };
+      const tops = w.HZ.tops();
+      const total = tops[9] - tops[8];
+      const arriving = w.HZ.y(8.16) - tops[8];
+      const still = w.HZ.y(8.86) - w.HZ.y(8.16);
+      const leaving = tops[9] - w.HZ.y(8.86);
+      return { total, arriving, still, leaving, start: tops[8], end: tops[9] };
+    });
+    expect(Math.abs(dist.total - 1075), "nda total px").toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(dist.arriving - 258),
+      "nda arriving px",
+    ).toBeLessThanOrEqual(2);
+    expect(Math.abs(dist.still - 602), "nda still px").toBeLessThanOrEqual(2);
+    expect(Math.abs(dist.leaving - 215), "nda leaving px").toBeLessThanOrEqual(
+      2,
+    );
+
+    // Real 100 px wheel steps across 11:00–11:20 PM (pos 8..9): 8–9 steps?
+    // Wait for scroll spring each step; track card opacity.
+    const readNda = () =>
+      page.evaluate(() => {
+        const w = window as unknown as { HZ: { s: { pos: number } } };
+        const el = document.getElementById("ndx");
+        if (!el) throw new Error("missing #ndx");
+        const cs = getComputedStyle(el);
+        const op = cs.visibility === "hidden" ? 0 : parseFloat(cs.opacity);
+        const time = document.querySelector("#dial text")?.textContent ?? "";
+        return { pos: w.HZ.s.pos, op, time, y: window.scrollY };
+      });
+    const settle = async (targetY: number) => {
+      await page.waitForFunction(
+        (ty) => Math.abs(window.scrollY - ty) < 2,
+        targetY,
+        { timeout: 5000 },
+      );
+      await page.waitForTimeout(350);
+    };
+
+    await page.evaluate((y) => {
+      window.scrollTo({ top: y, behavior: "instant" });
+    }, dist.start);
+    await page.waitForTimeout(200);
+    await page.mouse.move(683, 384);
+
+    const steps: Array<{ pos: number; op: number; time: string; y: number }> =
+      [];
+    let cur = await readNda();
+    steps.push(cur);
+    let clockSteps = 0;
+    for (let i = 0; i < 14; i++) {
+      const target = cur.y + 100;
+      await page.mouse.wheel(0, 100);
+      await settle(target);
+      cur = await readNda();
+      steps.push(cur);
+      if (cur.time.startsWith("11:") && cur.time.endsWith("PM")) {
+        const min = Number(cur.time.slice(3, 5));
+        if (min <= 20) clockSteps++;
+      }
+      if (cur.pos >= 9.05) break;
+    }
+
+    const fullSteps = steps.filter((s) => s.op >= 0.995).length;
+    console.log(
+      "NDA wheel steps:",
+      JSON.stringify({
+        clockSteps,
+        fullSteps,
+        steps: steps.map((s) => ({
+          p: +s.pos.toFixed(2),
+          op: +s.op.toFixed(2),
+          t: s.time,
+        })),
+      }),
+    );
+    expect(fullSteps, `nda fully visible wheel steps`).toBeGreaterThanOrEqual(
+      6,
+    );
+    expect(clockSteps, `11:00–11:20 PM wheel steps`).toBeGreaterThanOrEqual(7);
+    expect(clockSteps, `11:00–11:20 PM wheel steps`).toBeLessThanOrEqual(11);
+    for (let i = 1; i < steps.length; i++) {
+      expect(
+        steps[i - 1].op === 0 && steps[i].op >= 0.995,
+        `never jumps 0 -> 1 in one wheel step (${steps[i - 1].pos}->${steps[i].pos})`,
+      ).toBe(false);
+    }
+
+    // Three quick wheel steps from start cannot skip the card.
+    await page.evaluate((y) => {
+      window.scrollTo({ top: y, behavior: "instant" });
+    }, dist.start);
+    await page.waitForTimeout(200);
+    await page.mouse.wheel(0, 100);
+    await page.mouse.wheel(0, 100);
+    await page.mouse.wheel(0, 100);
+    await settle(dist.start + 300);
+    const afterThree = await readNda();
+    expect(afterThree.pos, "3 quick steps stay inside nda").toBeLessThan(9);
+    expect(afterThree.op, "3 quick steps show the card").toBeGreaterThan(0.9);
+
+    // Scrolling back up returns smoothly to the top of nda.
+    await page.mouse.wheel(0, -100);
+    await settle(dist.start + 200);
+    expect((await readNda()).pos).toBeLessThan(afterThree.pos);
+
+    // #nda link, "See all", back button.
+    await page.evaluate(() => {
+      window.location.hash = "#about";
+    });
+    await expect
+      .poll(async () => (await readNda()).pos, { timeout: 10_000 })
+      .toBeCloseTo(7.2, 1);
+    await page.evaluate(() => {
+      window.location.hash = "#nda";
+    });
+    await expect
+      .poll(async () => (await readNda()).pos, { timeout: 10_000 })
+      .toBeCloseTo(8.45, 1);
+    await page.goBack();
+    await expect
+      .poll(async () => (await readNda()).pos, { timeout: 10_000 })
+      .toBeCloseTo(7.2, 1);
+    await page.locator("#all").click();
+    await expect(page.locator("#map")).toHaveAttribute("open", "");
+    await page.locator('#map [data-m="15"]').click();
+    await expect
+      .poll(async () => (await readNda()).pos, { timeout: 10_000 })
+      .toBeCloseTo(8.45, 1);
+
+    // Tab order goes through the 5 strips + link and on to the Workshop.
+    await page.locator(".rd").first().focus();
+    const seen: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press("Tab");
+      seen.push(
+        await page.evaluate(() =>
+          (document.activeElement?.textContent ?? "").trim(),
+        ),
+      );
+    }
+    expect(seen.at(-1)).toBe("Ask what I can share");
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            Boolean(document.activeElement?.closest('.door[data-d="0"]')),
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+
+    // "Let it play" rolls through nda with the card showing.
+    await page.evaluate((y) => {
+      window.scrollTo({ top: y, behavior: "instant" });
+    }, dist.start - 50);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => {
+      (document.getElementById("film") as HTMLButtonElement).click();
+    });
+    await expect
+      .poll(async () => (await readNda()).op, { timeout: 8000 })
+      .toBeGreaterThan(0.95);
+    await page.locator("#stop").click();
 
     tracker.assertClean();
     await ctx.close();

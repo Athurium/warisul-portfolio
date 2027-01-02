@@ -243,9 +243,9 @@ test.describe("layout fixes", () => {
     await assertWebglActive(page);
 
     await goToPos(page, 7.9);
-    // Wait for the quiet zones to be recomputed for this stop (they include
-    // the visible job card plus the header controls, within gl.js's 12-rect
-    // cap).
+    // Wait for the quiet zones to be recomputed for this stop (they cover
+    // the visible job card within gl.js's 12-rect cap; header controls are
+    // covered by #skytop instead of cutting holes in the star trails).
     await page.waitForFunction(() => {
       const w = window as unknown as {
         HZ: { Z: number; G: { quiet?: number[][] } };
@@ -289,7 +289,7 @@ test.describe("layout fixes", () => {
           q[2] >= h.x + h.w - 0.5 &&
           q[3] >= h.y + h.h - 0.5,
       );
-      expect(covered, `trail quiet zone covers "${h.t}"`).toBe(true);
+      expect(covered, `trail quiet zone does not cover "${h.t}"`).toBe(false);
     }
 
     const jobs = await visibleBoxes(page, "#about .job");
@@ -390,10 +390,7 @@ test.describe("layout fixes", () => {
         s.index[0],
         `active job card quiet rect within first 12 at ${pos}`,
       ).toBeGreaterThanOrEqual(0);
-      const header = await headerBoxes(page);
-      expect(s.len, `only the visible job card is collected at ${pos}`).toBe(
-        header.length + 1,
-      );
+      expect(s.len, `only the visible job card is collected at ${pos}`).toBe(1);
     }
 
     tracker.assertClean();

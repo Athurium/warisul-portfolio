@@ -87,7 +87,7 @@ test.describe("section controls", () => {
     await expect(page.locator(".day li button small").nth(2)).toHaveText(
       "Saved on the phone",
     );
-    await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+    await expect(page.locator(".ofl")).toHaveText("Offline, 1 waiting");
 
     // Also verify clicking works with a positive rotateY tilt (pointer right of center)
     await page.mouse.move(vp.width - 20, vp.height * 0.65);
@@ -110,10 +110,16 @@ test.describe("section controls", () => {
     await expect(page.locator(".day li button small").nth(3)).toHaveText(
       "Saved on the phone",
     );
-    await expect(page.locator(".ofl")).toHaveText("Works offline, 2 waiting");
+    await expect(page.locator(".ofl")).toHaveText("Offline, 2 waiting");
 
     await page.locator('.cb[data-j="1"]').click();
     await expect(page.locator(".ofl")).toHaveText("2 sent");
+    await expect(page.locator(".day li button small").nth(2)).toHaveText(
+      "Sent",
+    );
+    await expect(page.locator(".day li button small").nth(3)).toHaveText(
+      "Sent",
+    );
 
     await goToPos(page, 2.55);
     await expect(page.locator('.ch[data-c="2"]')).toBeVisible();
@@ -319,7 +325,7 @@ test.describe("section controls", () => {
       await expect(page.locator(".day li button small").nth(2)).toHaveText(
         "Saved on the phone",
       );
-      await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+      await expect(page.locator(".ofl")).toHaveText("Offline, 1 waiting");
 
       await page.mouse.move(824, 250);
       await expect.poll(getRotateY, { timeout: 20_000 }).toBeGreaterThan(3);
@@ -336,7 +342,7 @@ test.describe("section controls", () => {
       await expect(page.locator(".day li button small").nth(3)).toHaveText(
         "Saved on the phone",
       );
-      await expect(page.locator(".ofl")).toHaveText("Works offline, 2 waiting");
+      await expect(page.locator(".ofl")).toHaveText("Offline, 2 waiting");
 
       tracker.assertClean();
     } finally {
