@@ -259,22 +259,29 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
       try {
         await page.goto("/");
         await waitForReady(page, tracker);
-        await goToPos(page, 5.0, 0, 0.01);
-        await goToPos(page, 5.3, 0, 0.01);
-        const hits = await page.evaluate(() => {
+        // Scroll directly (without jumping via 10.9) so G.quiet must refresh on
+        // the exact frame #gm becomes visible under reduced motion.
+        const result = await page.evaluate(() => {
           const hz = window as unknown as {
             HZ: {
               Z: number;
+              y: (p: number) => number;
+              draw: (t: number) => void;
               G: {
                 nb: number;
                 B: Float32Array;
+                quiet: number[][];
                 at: (x: number, y: number, z: number) => number[] | null;
               };
             };
           };
+          for (const pos of [4.9, 5.0, 5.004, 5.3]) {
+            window.scrollTo({ top: hz.HZ.y(pos), behavior: "instant" });
+            hz.HZ.draw(9000);
+          }
           const gm = document.querySelector("#gm")?.getBoundingClientRect();
-          if (!gm) return -1;
-          let count = 0;
+          if (!gm) return { quietLen: -1, hits: -1 };
+          let hits = 0;
           for (let i = 0; i < hz.HZ.G.nb; i++) {
             const o = i * 12;
             const pt = hz.HZ.G.at(
@@ -291,12 +298,19 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
               sy >= gm.top &&
               sy <= gm.bottom
             ) {
-              count++;
+              hits++;
             }
           }
-          return count;
+          return { quietLen: hz.HZ.G.quiet.length, hits };
         });
-        expect(hits, "reduced motion 5.0 -> 5.3 has zero hits on #gm").toBe(0);
+        expect(
+          result.quietLen,
+          "reduced motion direct scroll 4.9->5.0->5.004->5.3 sets G.quiet in same frame",
+        ).toBeGreaterThanOrEqual(1);
+        expect(
+          result.hits,
+          "reduced motion direct scroll 4.9->5.0->5.004->5.3 has zero hits on #gm",
+        ).toBe(0);
         tracker.assertClean();
       } finally {
         await ctx.close();
@@ -503,6 +517,27 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
           [sel, sub] as const,
         );
 
+      // At the opening (pos 0, .brand not .on), hovering the empty top-left corner must not draw a line.
+      await goToPos(page, 0);
+      const hiddenBrandBox = await page.locator(".brand").boundingBox();
+      expect(hiddenBrandBox).not.toBeNull();
+      if (hiddenBrandBox) {
+        await page.mouse.move(
+          hiddenBrandBox.x + hiddenBrandBox.width / 2,
+          hiddenBrandBox.y + hiddenBrandBox.height / 2,
+        );
+      }
+      const hiddenBrandHover = await page.evaluate(() => {
+        const b = document.querySelector(".brand");
+        return b
+          ? {
+              on: b.classList.contains("on"),
+              boxShadow: getComputedStyle(b).boxShadow,
+            }
+          : null;
+      });
+      expect(hiddenBrandHover).toEqual({ on: false, boxShadow: "none" });
+
       await goToPos(page, 1.42);
       for (const [sel, subs, name] of [
         [".brand", [], "brand"],
@@ -537,7 +572,7 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
       // Confirm all three hover rules live inside @media (hover: hover)
       const hoverScoped = await page.evaluate(() => {
         const targets = [
-          ".brand:hover",
+          ".brand.on:hover",
           "#dial:hover path",
           "#dial:hover circle",
           "#dial:hover text",
@@ -570,7 +605,7 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
         );
       });
       expect(hoverScoped).toEqual({
-        ".brand:hover": true,
+        ".brand.on:hover": true,
         "#dial:hover path": true,
         "#dial:hover circle": true,
         "#dial:hover text": true,
@@ -618,6 +653,8 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
             ],
           ],
           [2.85, [{ sel: "#rl button.pk", name: "ai-pk" }]],
+          [4.4, [{ sel: ".cb", name: "cb-top" }]],
+          [4.81, [{ sel: ".cb", name: "cb-all" }]],
           [
             5.4,
             [
@@ -676,7 +713,7 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
           );
         }
 
-        // "In short" pick buttons (including AI width >= 44)
+        // "In short" pick buttons (AI widened to >=44 without widening #st "Something exists")
         await page.locator("#all").click();
         await page.locator("#map [data-short]").click();
         const ndRs = await measureTaps(page, [
@@ -690,6 +727,16 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
             44,
           );
         }
+        const stAfter = await page.evaluate(() => {
+          const el = document.querySelector('#st button[data-n="1"]');
+          if (!el) return null;
+          const af = getComputedStyle(el, "::after");
+          return { left: af.left, right: af.right };
+        });
+        expect(stAfter, `${w}x${h}: #st Something exists not widened`).toEqual({
+          left: "0px",
+          right: "0px",
+        });
 
         // Real CDP touch on expanded invisible edges at 390x844
         if (w === 390) {
@@ -717,6 +764,7 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
             await page.locator("#stop").click();
           }
 
+          // At the opening already checked above; move to 1.42 for CDP brand tap.
           await goToPos(page, 1.42);
           const brBox = await page.locator(".brand").boundingBox();
           expect(brBox).not.toBeNull();
@@ -742,6 +790,58 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
           }
         }
 
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    // Sideways phones: Workshop .pk and redacted strips .rd stay >= 44x44 without overlap
+    for (const [w, h] of [
+      [568, 320],
+      [667, 375],
+      [740, 360],
+      [480, 400],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+
+        for (const [pos, sel, name] of [
+          [9.24, '.door[data-d="0"] .pk', "shop-pk"],
+          [8.45, ".rd", "rd"],
+        ] as const) {
+          await goToPos(page, pos);
+          const rs = await measureTaps(page, [{ sel, name }]);
+          for (const r of rs) {
+            expect(r.tapW, `${w}x${h} ${r.label} width`).toBeGreaterThanOrEqual(
+              44,
+            );
+            expect(
+              r.tapH,
+              `${w}x${h} ${r.label} height`,
+            ).toBeGreaterThanOrEqual(44);
+          }
+          for (let i = 0; i < rs.length; i++) {
+            for (let j = i + 1; j < rs.length; j++) {
+              const a = rs[i].box;
+              const b = rs[j].box;
+              if (!a || !b) continue;
+              expect(
+                a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
+                `${w}x${h}: ${rs[i].label} overlaps ${rs[j].label}`,
+              ).toBe(false);
+            }
+          }
+        }
         tracker.assertClean();
       } finally {
         await ctx.close();
