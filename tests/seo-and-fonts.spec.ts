@@ -331,10 +331,9 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     await expect(
       page.locator('#shelf a[href="https://homelab.athurium.com"]'),
     ).toHaveText("homelab.athurium.com");
-    await expect(page.locator("#shelf")).toContainText(
-      "Proxmox, Docker, Pangolin",
-    );
-    await expect(page.locator("#shelf")).toContainText("Ollama, Jellyfin");
+    await expect(
+      page.locator('#shelf a[href="https://live.warisul.com"]'),
+    ).toHaveText("See what's running");
 
     await expect(
       page.locator('#talk a[href="mailto:contact@warisul.com"]'),

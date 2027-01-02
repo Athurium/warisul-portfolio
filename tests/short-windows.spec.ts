@@ -189,7 +189,7 @@ test.describe("short windows", () => {
     }
   });
 
-  test("homelab: all ten buttons fit short windows", async ({
+  test("homelab: both link buttons fit short windows", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
@@ -206,7 +206,7 @@ test.describe("short windows", () => {
       await page.waitForTimeout(120);
       const buttons = await page.evaluate(() =>
         [
-          ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] .pk'),
+          ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
         ].map((el) => {
           const r = el.getBoundingClientRect();
           return {
@@ -218,7 +218,11 @@ test.describe("short windows", () => {
           };
         }),
       );
-      expect(buttons, `${label}: homelab buttons`).toHaveLength(10);
+      expect(buttons, `${label}: homelab buttons`).toHaveLength(2);
+      expect(
+        buttons[1].y,
+        `${label}: second button clears first button`,
+      ).toBeGreaterThanOrEqual(buttons[0].bottom + 8);
       for (const b of buttons) {
         expect(b.y, `${label}: "${b.t}" starts in view`).toBeGreaterThanOrEqual(
           0,

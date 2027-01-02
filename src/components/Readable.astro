@@ -125,7 +125,7 @@ const {
     <h2>The homelab</h2>
     <p>{lab.p}</p>
     <p><a href={lab.url}>homelab.athurium.com</a></p>
-    <p>Tools: {lab.tools.join(", ")}.</p>
+    <p><a href={lab.liveUrl}>{lab.live}</a> ({lab.liveUrl.replace(/^https?:\/\//, "")})</p>
   </section>
 
   <section id="talk">

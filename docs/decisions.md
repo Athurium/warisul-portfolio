@@ -38,6 +38,7 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 | Any real client address | asked for a placeholder | example.com |
 | Three paper labels behind the header's parts | looked stuck on | the sky's top colour dissolving down in the page's dots |
 | Light bar behind the header (`header.busy`) | clashed with the horizon line and hid the sky | the sky's top colour dissolving down in the page's dots |
+| Ten homelab tool buttons (Proxmox to Jellyfin) | named admin tools in public and didn't show what is running | one "See what's running" button linking to live.warisul.com |
 
 ## Confidentiality wording
 

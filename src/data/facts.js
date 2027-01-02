@@ -122,18 +122,8 @@ globalThis.W = {
   lab: {
     p: "Self-hosted at home on Proxmox, LXC and Docker Compose.",
     url: "https://homelab.athurium.com",
-    tools: [
-      "Proxmox",
-      "Docker",
-      "Pangolin",
-      "Zoraxy",
-      "Coolify",
-      "Forgejo",
-      "Vaultwarden",
-      "Beszel",
-      "Ollama",
-      "Jellyfin",
-    ],
+    liveUrl: "https://live.warisul.com",
+    live: "See what's running",
   },
 
   links: [

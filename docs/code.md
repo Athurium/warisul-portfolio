@@ -88,7 +88,7 @@ On phones, every main text in the shortened sections stays still for at least on
 | Name, jobs, links, most texts | `W` in `src/data/facts.js` |
 | Job arcs in the sky | `W.end` in `src/data/facts.js` (dynamic end month from Jan 2023 = 0, `>= 48`), `JB` in `src/engine/world.js`, and `s.month` in `src/engine/page.js` and `src/engine/world.js` |
 | Confidentiality lines | `const NDA` in `src/engine/page.js` |
-| Services in the homelab | `W.lab.tools` in `src/data/facts.js`, and the rack in `src/engine/isles.js` |
+| Homelab links | `W.lab` in `src/data/facts.js` (`url` and `liveUrl`), and the rack in `src/engine/isles.js` |
 | Stops of "See all" | `const MAP` in `src/engine/page.js` |
 | Choices of "In short" | `const NEED` and `STEP` in `src/engine/page.js` |
 | Client website demo | `CODE`, `BL` and the `#fr` block in `src/engine/page.js` |

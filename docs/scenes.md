@@ -56,7 +56,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`nda`, client work.** Two redacted lines. Pressing a black strip lifts it to show a joke, such as "nice try". Under them are the three confidentiality lines. See [decisions.md](decisions.md).
 
-**`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack with ten services that light up when picked. It leads to homelab.athurium.com.
+**`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack whose lights blink and glow (brightening on hover). It leads to homelab.athurium.com and live.warisul.com ("See what's running").
 
 **`talk`, write to me.** Each word typed lets more lanterns go. Sending brings the sunrise. The visitor can save a picture of it with their own hills, or start again.
 

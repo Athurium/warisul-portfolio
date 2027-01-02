@@ -238,17 +238,24 @@ test.describe("section controls", () => {
 
     // Homelab
     await goToPos(page, 9.7);
-    await page.locator('button[data-l="3"]').click();
-    await expect(page.locator('button[data-l="3"]')).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    expect(await page.locator('[data-l], .door[data-d="1"] .pk').count()).toBe(
+      0,
     );
-    const labLink = page.locator('#shelf .door[data-d="1"] a.en');
-    await expect(labLink).toHaveAttribute(
+    const labLinks = page.locator('#shelf .door[data-d="1"] a.en');
+    await expect(labLinks).toHaveCount(2);
+    await expect(labLinks.nth(0)).toHaveAttribute(
       "href",
       "https://homelab.athurium.com",
     );
-    await expect(labLink).toContainText("homelab.athurium.com");
+    await expect(labLinks.nth(0)).toContainText("homelab.athurium.com");
+    await expect(labLinks.nth(1)).toHaveAttribute(
+      "href",
+      "https://live.warisul.com",
+    );
+    await expect(labLinks.nth(1)).toContainText("See what's running");
+    await expect(labLinks.nth(1)).toContainText("live.warisul.com");
+    await expect(labLinks.nth(1)).toHaveAttribute("target", "_blank");
+    await expect(labLinks.nth(1)).toHaveAttribute("rel", "noopener");
 
     // Redacted strips
     await goToPos(page, 8.45);

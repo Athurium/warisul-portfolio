@@ -26,6 +26,7 @@ There are no libraries, trackers or stock pictures. The page makes no outside re
 |---|---|
 | <https://projects.warisul.com/> | Workshop, In short |
 | <https://homelab.athurium.com> | Homelab, In short |
+| <https://live.warisul.com> | Homelab ("See what's running") |
 | <https://orpheuslimited.com> | Hero, jobs, In short |
 | <https://athurium.com> | Jobs |
 | <https://github.com/wari-sul>, <https://www.linkedin.com/in/warisul-rafin>, <https://blog.warisul.com> | About, In short |
