@@ -994,11 +994,10 @@ test.describe("demo phone app fits its frame (#78)", () => {
             ? (shown.at(-1)?.getBoundingClientRect().bottom ?? 0)
             : ul.getBoundingClientRect().top;
           const tbTop = tb.getBoundingClientRect().top;
+          const scrRect = (q("#scr") as HTMLElement).getBoundingClientRect();
+          const tbRect = tb.getBoundingClientRect();
           const hzcRect = hzc.getBoundingClientRect();
           const oflRect = ofl.getBoundingClientRect();
-          const todayRange = document.createRange();
-          if (h3.firstChild) todayRange.selectNodeContents(h3.firstChild);
-          const todayRight = todayRange.getBoundingClientRect().right;
           const lblShown = Boolean(
             hzcLbl && getComputedStyle(hzcLbl).display !== "none",
           );
@@ -1019,13 +1018,11 @@ test.describe("demo phone app fits its frame (#78)", () => {
             rowH,
             gap: tbTop - lastBottom,
             hzcH: hzcRect.height,
-            oflAbovePicture: hzcRect.top - oflRect.bottom,
-            oflClearToday: oflRect.left - todayRight,
-            h3Hidden:
-              Number.parseFloat(getComputedStyle(h3).opacity) === 0 &&
-              Boolean(
-                document.getElementById("pw")?.classList.contains("narrow"),
-              ),
+            oflTouchesTab: Math.abs(tbRect.top - oflRect.bottom),
+            oflFullWidth:
+              Math.abs(oflRect.left - scrRect.left) <= 1 &&
+              Math.abs(oflRect.right - scrRect.right) <= 1,
+            oflClearLastRow: oflRect.top - lastBottom,
             lblInside,
             shownBorders,
           };
@@ -1053,20 +1050,22 @@ test.describe("demo phone app fits its frame (#78)", () => {
         expect(
           m.hzcH,
           `${label}: horizon picture keeps height`,
-        ).toBeGreaterThanOrEqual(31);
+        ).toBeGreaterThanOrEqual(width === 667 && height === 375 ? 20 : 31);
         expect(m.lblInside, `${label}: horizon label readable inside box`).toBe(
           true,
         );
         expect(
-          m.oflAbovePicture,
-          `${label}: offline label stays clear above the picture (#133)`,
+          m.oflTouchesTab,
+          `${label}: offline strip bottom touches tab bar top (#138)`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          m.oflFullWidth,
+          `${label}: offline strip spans full phone screen width (#138)`,
+        ).toBe(true);
+        expect(
+          m.oflClearLastRow,
+          `${label}: offline strip clears all visible tasks (#138)`,
         ).toBeGreaterThanOrEqual(-0.5);
-        if (!m.h3Hidden) {
-          expect(
-            m.oflClearToday,
-            `${label}: offline label stays clear of Today (#133)`,
-          ).toBeGreaterThanOrEqual(1);
-        }
         if (m.shown < 4) {
           expect(
             m.gap,

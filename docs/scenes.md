@@ -46,7 +46,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`web`, websites.** A client's message turns, letter by letter, into code, and the code into a website in a browser window. Outside the window it is afternoon, inside it is night until morning comes. A button switches the hour. The window can be dragged. Client, buildings and numbers are made up. The address shown is example.com.
 
-**`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets. Tap the map to move the pin.
+**`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. Offline status appears as a full-width strip directly above the tabs (dark ink while offline, check-mark teal when sent), with its height permanently reserved so nothing shifts. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets; its card reads "It's a real code. Any phone can scan it." Tap the map to move the pin.
 
 **`game`, the drawing game.** Draw the given word in the sky. On touch screens, swipes scroll the page until you tap "Tap to draw"; tap "Done drawing" (or leave the section) to return to scrolling. A mouse or pen draws at once. A small neural network guesses in the browser. The drawing stays up as stars in clear sky.
 
