@@ -38,6 +38,12 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 | Any real client address | asked for a placeholder | example.com |
 | Three paper labels behind the header's parts | looked stuck on | the sky's top colour dissolving down in the page's dots |
 | Light bar behind the header (`header.busy`) | clashed with the horizon line and hid the sky | the sky's top colour dissolving down in the page's dots |
+| Ten homelab tool buttons (Proxmox to Jellyfin) | named admin tools in public and didn't show what is running | one "See what's running" button linking to live.warisul.com |
+| Flat homelab link buttons | owner chose rack blades from mock-ups | notched rack-blade links (amber 2U bay and teal 1U blade, both opening in a new tab with diagonal arrows), above the house with the moon shifted clear on portrait phones |
+| Offline pill in the demo phone title row | crowded the title row and hid W and Today | full-width strip directly above the tabs (ink while offline, check-mark teal for "N sent"), height permanently reserved |
+| Redesigned, smaller flower | owner asked for the same flower, only framed so none of it is cut off on desktop | the same flower framed with `aiFit` on desktop (`small` unchanged) |
+| Striped ball between the flower and the gears | stood alone without words before turning into gears | pieces rise straight from the flower into the gears |
+| Flat Workshop "Walk in" button without arrow or stage notes | didn't match the homelab blades, hid that it opens in a new tab, and left the four states unexplained | B1 rack-blade sibling ("Browse the workshop" with diagonal arrow, LED stage chips, and fixed-height note strip) |
 
 ## Confidentiality wording
 
@@ -57,3 +63,4 @@ What the owner asked for: a personal guarantee when clients engage directly, NDA
 - **The visitor's line stays.** The hills drawn at the start return in the board, the shores, the drawing on the phone and the last sunrise.
 - **Nothing is sent.** The message is copied, and a mail link is offered. See [launch.md](launch.md).
 - **The header sits on the sky itself.** A separate small canvas (`#skytop`) fills the top of the screen with `WD.P.c.top` and dissolves down using the page's 8x8 dot pattern (`ENG.B8`), with no bar, labels or boxes. Text is `#000` or `#fff`, whichever has stronger contrast (no hysteresis), "Start a project" is outlined in that colour with no fill, and the clock's sun dot has a `1.25` stroke. Over the QR wall (`4.514`–`4.530` out, `4.648`–`4.664` back in), the sky layer dissolves in place dot by dot using position only, with dark text on the wall's paper and outer wall dots kept clear of the header text.
+- **The Workshop uses design B1.** It pairs a 2U rack-blade "Browse the workshop" link (no small bar icon) with four LED stage chips under "Highlight a stage on the pier" and a full-width dark note strip (`aria-live="polite"`) explaining the active stage without shifting layout, kept clear of the crane post and homelab (`9.7`) CSS.

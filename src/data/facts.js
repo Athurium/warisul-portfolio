@@ -115,25 +115,15 @@ globalThis.W = {
   shop: {
     n: "projects.warisul.com",
     url: "https://projects.warisul.com/",
-    t: "The workshop: every project I've started, shipped to unfinished.",
+    t: "Every project I've started, from shipped to unfinished.",
   },
 
   gh: "https://github.com/wari-sul",
   lab: {
     p: "Self-hosted at home on Proxmox, LXC and Docker Compose.",
     url: "https://homelab.athurium.com",
-    tools: [
-      "Proxmox",
-      "Docker",
-      "Pangolin",
-      "Zoraxy",
-      "Coolify",
-      "Forgejo",
-      "Vaultwarden",
-      "Beszel",
-      "Ollama",
-      "Jellyfin",
-    ],
+    liveUrl: "https://live.warisul.com",
+    live: "See what's running",
   },
 
   links: [
@@ -142,6 +132,6 @@ globalThis.W = {
     ["Blog", "https://blog.warisul.com"],
   ],
   mail: "contact@warisul.com",
-  status: "https://status.warisul.com",
+  status: "https://status.athurium.com",
   foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };

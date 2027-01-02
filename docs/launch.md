@@ -60,3 +60,4 @@ Check these settings when connecting `warisul-portfolio` to Cloudflare Workers B
 - [ ] Scan the QR code from the live page. It points to warisul.com.
 - [ ] Send a test message.
 - [ ] Watch that both links, projects.warisul.com and homelab.athurium.com, answer. This page depends on them.
+- [ ] Both `live.warisul.com` and `status.athurium.com` must answer before the next deploy.
