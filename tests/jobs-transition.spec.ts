@@ -322,7 +322,7 @@ test.describe("jobs transition (#162)", () => {
     }
   });
 
-  test("job handoffs have zero dead gap, labels stay clear forward and backward across 7 sizes, and section 7 skips forced layout", async ({
+  test("job handovers lift out then rise in without overlap, quiet box glides at full strength, labels stay clear forward and backward across 7 sizes, and section 7 skips forced layout", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
@@ -342,7 +342,8 @@ test.describe("jobs transition (#162)", () => {
         await page.goto("/");
         await waitForReady(page, tracker);
 
-        // Verify cross-fades, quietA pairing, label/header/job clearances forward & backward.
+        // Verify sequential handovers, gliding full-strength quiet box,
+        // and label/header/job clearances forward & backward.
         const sweep = await page.evaluate(() => {
           const w0 = window as unknown as {
             HZ: {
@@ -416,8 +417,8 @@ test.describe("jobs transition (#162)", () => {
               if (dir < 0) ps.reverse();
               const overlaps: string[] = [];
               const oob: string[] = [];
-              const gaps: string[] = [];
               const badQuiet: string[] = [];
+              const bothLit: string[] = [];
               for (const p of ps) {
                 scrollTo({ top: w0.HZ.y(p), behavior: "instant" });
                 w0.HZ.draw(9000);
@@ -427,9 +428,11 @@ test.describe("jobs transition (#162)", () => {
                     o: Number(getComputedStyle(el).opacity),
                     ...box(el),
                   }));
-                const sumO = jobs.reduce((a, j) => a + j.o, 0);
-                if (p >= 7.44 && p <= 7.94 && sumO < 0.99) {
-                  gaps.push(`${p}:${sumO.toFixed(2)}`);
+                const lit = jobs.filter((j) => j.o > 0.1);
+                if (lit.length > 1) {
+                  bothLit.push(
+                    `${p}:${lit.map((j) => j.o.toFixed(2)).join(",")}`,
+                  );
                 }
                 const qa = w0.HZ.G.quietA ?? [];
                 if (w0.HZ.G.quiet.length !== qa.length) {
@@ -467,45 +470,118 @@ test.describe("jobs transition (#162)", () => {
                   }
                 }
               }
-              return { overlaps, oob, gaps, badQuiet };
+              return { overlaps, oob, bothLit, badQuiet };
             };
 
-            // Verify raw trail anchors for Freelance & 2027 clear #dial bottom on desktop.
-            let rawClear = true;
-            if (innerWidth >= 1366) {
-              const dialB = Math.max(0, ...hdr.map((r) => r.b));
+            // Verify rendered Freelance & 2027 tags stay visible and clear #dial bottom on desktop.
+            const dialB = Math.max(0, ...hdr.map((r) => r.b));
+            const topTagIssues: string[] = [];
+            if (innerWidth >= 1280) {
               for (const p of [7.44, 7.88, 7.9]) {
                 scrollTo({ top: w0.HZ.y(p), behavior: "instant" });
                 w0.HZ.draw(9000);
-                const tags = (
-                  w0.HZ as unknown as {
-                    WD: { tags: Record<string, number[] | null> };
-                  }
-                ).WD.tags;
                 for (const k of ["j0", "y3"]) {
-                  const pt = tags[k];
-                  if (pt && pt[1] * w0.HZ.Z < dialB) rawClear = false;
+                  const el = document.querySelector<HTMLElement>(
+                    `#about .tg[data-t="${k}"]`,
+                  );
+                  if (!el || (k === "y3" && p === 7.44)) continue;
+                  if (!shown(el)) {
+                    topTagIssues.push(`${p}:${k}:hidden`);
+                  } else if (box(el).t < dialB) {
+                    topTagIssues.push(
+                      `${p}:${k}:t=${box(el).t.toFixed(1)}<${dialB}`,
+                    );
+                  }
                 }
               }
             }
 
-            // Confirm cross-fade midpoints carry both jobs with quietA summing to 1.
-            const midpoints = [7.6, 7.675, 7.815].map((p) => {
-              scrollTo({ top: w0.HZ.y(p), behavior: "instant" });
-              w0.HZ.draw(9000);
-              const qa = w0.HZ.G.quietA ?? [];
-              return {
-                p,
-                qLen: w0.HZ.G.quiet.length,
-                sumA: qa.reduce((a, b) => a + b, 0),
-              };
-            });
+            // Frame-by-frame handover checks forward and backward.
+            const checkHandovers = (dir: 1 | -1) => {
+              const jobEls = [
+                ...document.querySelectorAll<HTMLElement>(".job"),
+              ];
+              const issues: string[] = [];
+              const spans: number[] = [];
+              for (const [idx, c] of [
+                [0, 7.6],
+                [1, 7.675],
+                [2, 7.815],
+              ] as const) {
+                const ySpan = w0.HZ.y(c + 0.012) - w0.HZ.y(c - 0.012);
+                spans.push(+ySpan.toFixed(1));
+                const ps: number[] = [];
+                for (let p = c - 0.015; p <= c + 0.01505; p += 0.001) {
+                  ps.push(+p.toFixed(4));
+                }
+                if (dir < 0) ps.reverse();
+                let gapSteps = 0;
+                let prevBox: number[] | null = null;
+                let maxStep = 0;
+                let sawLift = false;
+                let sawRise = false;
+                let headroom = 0;
+                for (let si = 0; si < ps.length; si++) {
+                  const p = ps[si];
+                  scrollTo({ top: w0.HZ.y(p), behavior: "instant" });
+                  w0.HZ.draw(9000);
+                  if (si === 0 && dir > 0) {
+                    headroom =
+                      jobEls[idx].getBoundingClientRect().top - dialB - 12;
+                  } else if (si === 0 && dir < 0) {
+                    headroom =
+                      jobEls[idx + 1].getBoundingClientRect().top - dialB - 12;
+                  }
+                  const os = jobEls.map((e) =>
+                    Number(getComputedStyle(e).opacity),
+                  );
+                  const litN = os.filter((o) => o > 0.1).length;
+                  if (litN > 1) issues.push(`${c}@${p}:both>0.1`);
+                  if (Math.max(...os) < 0.1) gapSteps++;
+                  const dyOut = new DOMMatrix(
+                    getComputedStyle(jobEls[idx]).transform,
+                  ).m42;
+                  const dyIn = new DOMMatrix(
+                    getComputedStyle(jobEls[idx + 1]).transform,
+                  ).m42;
+                  if (os[idx] > 0.05 && os[idx] < 0.95 && dyOut < -0.5) {
+                    sawLift = true;
+                  }
+                  if (os[idx + 1] > 0.05 && os[idx + 1] < 0.95 && dyIn > 0.5) {
+                    sawRise = true;
+                  }
+                  if (p >= c - 0.0115 && p <= c + 0.0115) {
+                    const q = w0.HZ.G.quiet;
+                    const qa = w0.HZ.G.quietA ?? [];
+                    if (q.length !== 1 || (qa[0] ?? 0) < 0.999) {
+                      issues.push(`${c}@${p}:q=${q.length},a=${qa[0]}`);
+                    } else {
+                      const px = q[0].map((v) => v * w0.HZ.Z);
+                      if (prevBox) {
+                        for (let k = 0; k < 4; k++) {
+                          const d = Math.abs(px[k] - prevBox[k]);
+                          if (d > maxStep) maxStep = d;
+                        }
+                      }
+                      prevBox = px;
+                    }
+                  }
+                }
+                if (gapSteps > 3) issues.push(`${c}:gapSteps=${gapSteps}`);
+                if (headroom > 2 && !sawLift) issues.push(`${c}:noLift`);
+                if (!sawRise) issues.push(`${c}:noRise`);
+                if (maxStep > 40)
+                  issues.push(`${c}:quietJump=${maxStep.toFixed(1)}`);
+              }
+              return { issues, spans };
+            };
 
             return {
               jobGbcr,
               maxNb,
-              rawClear,
-              midpoints,
+              topTagIssues,
+              hoFwd: checkHandovers(1),
+              hoBwd: checkHandovers(-1),
               fwd: checkDir(1),
               bwd: checkDir(-1),
             };
@@ -519,18 +595,29 @@ test.describe("jobs transition (#162)", () => {
         );
         expect(sweep.maxNb, `${label}: idle flock emits zero boxes`).toBe(0);
         expect(
-          sweep.rawClear,
-          `${label}: raw Freelance/2027 anchors clear header bottom`,
-        ).toBe(true);
-        for (const m of sweep.midpoints) {
-          expect(m.qLen, `${label} @${m.p}: both fading jobs in quiet`).toBe(2);
-          expect(m.sumA, `${label} @${m.p}: quietA sums to 1`).toBeCloseTo(
-            1,
-            2,
-          );
+          sweep.topTagIssues,
+          `${label}: rendered Freelance/2027 visible and clear header bottom`,
+        ).toEqual([]);
+        expect(sweep.hoFwd.issues, `${label} fwd handover`).toEqual([]);
+        expect(sweep.hoBwd.issues, `${label} bwd handover`).toEqual([]);
+        if (w === 2560 && h === 1371) {
+          for (const sp of sweep.hoFwd.spans) {
+            expect(
+              sp,
+              "2560x1371 handover >= 1.5 wheel steps",
+            ).toBeGreaterThanOrEqual(150);
+            expect(
+              sp,
+              "2560x1371 handover <= 2 wheel steps",
+            ).toBeLessThanOrEqual(200);
+          }
         }
-        expect(sweep.fwd.gaps, `${label} fwd: no half-dark gap`).toEqual([]);
-        expect(sweep.bwd.gaps, `${label} bwd: no half-dark gap`).toEqual([]);
+        expect(sweep.fwd.bothLit, `${label} fwd: never two jobs > 0.1`).toEqual(
+          [],
+        );
+        expect(sweep.bwd.bothLit, `${label} bwd: never two jobs > 0.1`).toEqual(
+          [],
+        );
         expect(sweep.fwd.overlaps, `${label} fwd: no overlaps`).toEqual([]);
         expect(sweep.bwd.overlaps, `${label} bwd: no overlaps`).toEqual([]);
         expect(sweep.fwd.oob, `${label} fwd: no OOB`).toEqual([]);
