@@ -954,9 +954,13 @@ test.describe("shorter phone sections (#82)", () => {
       }
       return out;
     });
-    for (const t of clockTexts) {
-      expect(t).toMatch(/\d+:\d{2} [AP]M/);
-    }
+    expect(clockTexts).toEqual([
+      "9:20 PM",
+      "9:35 PM",
+      "9:55 PM",
+      "11:35 PM",
+      "11:55 PM",
+    ]);
 
     // "See all" stops land on their exact story positions.
     for (const [m, expected] of [
@@ -1019,6 +1023,102 @@ test.describe("shorter phone sections (#82)", () => {
         page.evaluate(() => document.activeElement?.getAttribute("href") ?? ""),
       )
       .toBe("https://live.warisul.com");
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  test("Tab and Shift+Tab glide focus without reduced motion and cancel on scroll (#136)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "desktop glide test");
+    const ctx = await browser.newContext({
+      viewport: { width: 1366, height: 768 },
+      reducedMotion: "no-preference",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    // Jump to Workshop stop (9.24) and confirm Workshop -> homelab is a glide (<= 4 * vh).
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { y: (p: number) => number; draw: (t: number) => void };
+      };
+      window.scrollTo({ top: w.HZ.y(9.24), behavior: "instant" });
+      w.HZ.draw(9000);
+    });
+    const glideScreens = await page.evaluate(() => {
+      const w = window as unknown as { HZ: { y: (p: number) => number } };
+      return Math.abs(w.HZ.y(9.7) - w.HZ.y(9.24)) / window.innerHeight;
+    });
+    expect(glideScreens, "Workshop to homelab glides").toBeLessThanOrEqual(4);
+
+    // Forward Tab from Workshop last picker glides to homelab first link.
+    await page.locator('.door[data-d="0"] .pk').last().focus();
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () => document.activeElement?.getAttribute("href") ?? "",
+          ),
+        { timeout: 6_000 },
+      )
+      .toBe("https://homelab.athurium.com");
+
+    // Shift+Tab back from homelab first link glides back to Workshop last picker.
+    await page.keyboard.press("Shift+Tab");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.activeElement?.getAttribute("data-w") ??
+              document.activeElement?.className ??
+              "",
+          ),
+        { timeout: 6_000 },
+      )
+      .toBe("3");
+
+    // Same ktFocus glide path on #howb -> #hv.
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { y: (p: number) => number; draw: (t: number) => void };
+      };
+      window.scrollTo({ top: w.HZ.y(6.5), behavior: "instant" });
+      w.HZ.draw(9000);
+    });
+    await page.locator("#howb").focus();
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => Boolean(document.activeElement?.closest("#hv"))),
+        { timeout: 6_000 },
+      )
+      .toBe(true);
+
+    // Scrolling with the wheel cancels a pending glide focus.
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { y: (p: number) => number; draw: (t: number) => void };
+      };
+      window.scrollTo({ top: w.HZ.y(9.24), behavior: "instant" });
+      w.HZ.draw(9000);
+    });
+    await page.locator('.door[data-d="0"] .pk').last().focus();
+    await page.keyboard.press("Tab");
+    await page.mouse.wheel(0, -120);
+    await page.waitForTimeout(1000);
+    const stolen = await page.evaluate(
+      () =>
+        document.activeElement?.getAttribute("href") ===
+        "https://homelab.athurium.com",
+    );
+    expect(stolen, "wheel scroll cancels pending glide focus").toBe(false);
 
     tracker.assertClean();
     await ctx.close();

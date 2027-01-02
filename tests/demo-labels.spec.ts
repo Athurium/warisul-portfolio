@@ -230,9 +230,13 @@ test.describe("demo phone status labels (#77)", () => {
       return (l1 + 0.05) / (l2 + 0.05);
     };
     for (const [width, height] of [
+      [320, 568],
       [360, 640],
       [412, 783],
+      [568, 320],
       [667, 375],
+      [1280, 501],
+      [1366, 501],
       [1366, 768],
       [1366, 500],
     ] as const) {
@@ -349,7 +353,17 @@ test.describe("demo phone status labels (#77)", () => {
       expect(wAndH3.wOp, `${width}x${height}: W stays visible`).toBe(1);
       expect(wAndH3.h3Op, `${width}x${height}: Today stays visible`).toBe(1);
 
-      const isNarrow = width === 667 && height === 375;
+      const isNarrow = width < 761 && height <= 500;
+      const smallFont = await page.evaluate(() => {
+        const sm = document.querySelector<HTMLElement>(".day li small");
+        return sm ? Number.parseFloat(getComputedStyle(sm).fontSize) : 0;
+      });
+      if (!isNarrow) {
+        expect(
+          smallFont,
+          `${width}x${height}: non-narrow task text >= 12px`,
+        ).toBeGreaterThanOrEqual(12);
+      }
       // Check longest text ("Offline, 4 waiting") stays on one line, full width, flush on tab bar, ink colours.
       const visCount = await page.evaluate(
         () =>
@@ -365,22 +379,11 @@ test.describe("demo phone status labels (#77)", () => {
         `Offline, ${visCount} waiting`,
       );
       const layoutWaiting = await snapshotLayout();
-      expect(
-        {
-          h3: layoutWaiting.h3,
-          hzc: layoutWaiting.hzc,
-          ulTop: layoutWaiting.ul.t,
-          tb: layoutWaiting.tb,
-          shown: layoutWaiting.rows.map((r) => r.shown),
-        },
-        `${width}x${height}: nothing shifts when tasks are ticked offline`,
-      ).toEqual({
-        h3: layoutHidden.h3,
-        hzc: layoutHidden.hzc,
-        ulTop: layoutHidden.ul.t,
-        tb: layoutHidden.tb,
-        shown: layoutHidden.rows.map((r) => r.shown),
-      });
+      expectSameLayout(
+        layoutWaiting,
+        layoutHidden,
+        `${width}x${height}: nothing shifts or grows when tasks are ticked offline`,
+      );
       const geom = await page.evaluate((narrow) => {
         const ofl = document.querySelector(".ofl") as HTMLElement;
         const prev = ofl.textContent;
