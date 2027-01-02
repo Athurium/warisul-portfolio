@@ -881,6 +881,48 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     await ctx.close();
   });
 
+  test("empty .nt labels stay hidden in the many scene (#131)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "explicit viewport");
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 783 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    for (const m of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      const visibleEmpty = await page.evaluate((many) => {
+        const w = window as unknown as {
+          HZ: {
+            y: (p: number, m: number) => number;
+            draw: (t: number) => void;
+          };
+        };
+        window.scrollTo({ top: w.HZ.y(1.999999, many), behavior: "instant" });
+        w.HZ.draw(9000);
+        return [...document.querySelectorAll("#many .nt")].filter((el) => {
+          if (el.textContent !== "") return false;
+          const cs = getComputedStyle(el);
+          return (
+            cs.display !== "none" &&
+            cs.visibility !== "hidden" &&
+            parseFloat(cs.opacity) > 0
+          );
+        }).length;
+      }, m);
+      expect(visibleEmpty, `many=${m}: no visible empty .nt`).toBe(0);
+    }
+    tracker.assertClean();
+    await ctx.close();
+  });
+
   test("QR code decodes from screenshots at 4.53, 4.56, 4.60 and 4.64 (#84)", async ({
     browser,
   }, testInfo) => {
