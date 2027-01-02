@@ -54,7 +54,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`about`, about me.** Four steps from sysadmin to AI architect, the three-ink portrait, then the jobs as star trails. Each arc is as long as the months the job lasted.
 
-**`nda`, client work.** Two redacted lines. Pressing a black strip lifts it to show a joke, such as "nice try". Under them are the three confidentiality lines. See [decisions.md](decisions.md).
+**`nda`, client work.** Two redacted lines on a sheet of paper that unrolls downward from its top edge, the black strips landing one after another before it rolls back up. Pressing a black strip lifts it to show a joke, such as "nice try". Under them are the three confidentiality lines. See [decisions.md](decisions.md).
 
 **`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack whose lights blink and glow (brightening on hover). Two rack-blade links sit under the text and above the house, leading to homelab.athurium.com and live.warisul.com ("See what's running"), both opening in a new tab with diagonal arrows. On portrait phones the moon shifts down smoothly to stay clear of the links and roof.
 

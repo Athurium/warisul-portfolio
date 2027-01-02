@@ -11,7 +11,7 @@ const DESKTOP_SVH: Record<string, number> = {
   game: 190,
   how: 1300,
   about: 560,
-  nda: 140,
+  nda: 260,
   shelf: 840,
 };
 
@@ -651,8 +651,9 @@ test.describe("shorter phone sections (#82)", () => {
         ],
         8: [
           [0, 0],
-          [0.24, 0.16],
-          [0.8, 0.86],
+          [0.225, 0.16],
+          [0.425, 0.34],
+          [0.85, 0.86],
           [1, 1],
         ],
         9: [
@@ -701,39 +702,59 @@ test.describe("shorter phone sections (#82)", () => {
     await page.goto("/");
     await waitForReady(page, tracker);
 
-    // Exact section and phase distances at 1366x768.
+    // Exact section and phase distances at 1366x768 (updated for #163 unroll + staggered strips).
     const dist = await page.evaluate(() => {
       const w = window as unknown as {
         HZ: { tops: () => number[]; y: (p: number) => number };
       };
       const tops = w.HZ.tops();
       const total = tops[9] - tops[8];
-      const arriving = w.HZ.y(8.16) - tops[8];
-      const still = w.HZ.y(8.86) - w.HZ.y(8.16);
+      const unroll = w.HZ.y(8.16) - tops[8];
+      const strips = w.HZ.y(8.34) - w.HZ.y(8.16);
+      const still = w.HZ.y(8.86) - w.HZ.y(8.34);
       const leaving = tops[9] - w.HZ.y(8.86);
-      return { total, arriving, still, leaving, start: tops[8], end: tops[9] };
+      return {
+        total,
+        unroll,
+        strips,
+        still,
+        leaving,
+        start: tops[8],
+        end: tops[9],
+      };
     });
-    expect(Math.abs(dist.total - 1075), "nda total px").toBeLessThanOrEqual(2);
-    expect(
-      Math.abs(dist.arriving - 258),
-      "nda arriving px",
-    ).toBeLessThanOrEqual(2);
-    expect(Math.abs(dist.still - 602), "nda still px").toBeLessThanOrEqual(2);
-    expect(Math.abs(dist.leaving - 215), "nda leaving px").toBeLessThanOrEqual(
+    expect(Math.abs(dist.total - 1997), "nda total px").toBeLessThanOrEqual(2);
+    expect(Math.abs(dist.unroll - 449), "nda unroll px").toBeLessThanOrEqual(2);
+    expect(Math.abs(dist.strips - 399), "nda strips px").toBeLessThanOrEqual(2);
+    expect(Math.abs(dist.still - 849), "nda still px").toBeLessThanOrEqual(2);
+    expect(Math.abs(dist.leaving - 300), "nda leaving px").toBeLessThanOrEqual(
       2,
     );
 
-    // Real 100 px wheel steps across 11:00–11:20 PM (pos 8..9): 8–9 steps?
-    // Wait for scroll spring each step; track card opacity.
+    // Real 100 px wheel steps across pos 8..9 (~20 steps, never over 23).
+    // Wait for scroll spring each step; track card opacity and unroll clip.
     const readNda = () =>
       page.evaluate(() => {
-        const w = window as unknown as { HZ: { s: { pos: number } } };
+        const w = window as unknown as {
+          HZ: { s: { pos: number; paper: number[] | null } };
+        };
         const el = document.getElementById("ndx");
         if (!el) throw new Error("missing #ndx");
         const cs = getComputedStyle(el);
         const op = cs.visibility === "hidden" ? 0 : parseFloat(cs.opacity);
+        const cp = el.style.clipPath;
+        const full = op >= 0.995 && (!cp || cp === "none");
+        const paperH = w.HZ.s.paper ? w.HZ.s.paper[3] - w.HZ.s.paper[1] : 0;
         const time = document.querySelector("#dial text")?.textContent ?? "";
-        return { pos: w.HZ.s.pos, op, time, y: window.scrollY };
+        return {
+          pos: w.HZ.s.pos,
+          op,
+          cp,
+          full,
+          paperH,
+          time,
+          y: window.scrollY,
+        };
       });
     const settle = async (targetY: number) => {
       await page.waitForFunction(
@@ -750,12 +771,19 @@ test.describe("shorter phone sections (#82)", () => {
     await page.waitForTimeout(200);
     await page.mouse.move(683, 384);
 
-    const steps: Array<{ pos: number; op: number; time: string; y: number }> =
-      [];
+    const steps: Array<{
+      pos: number;
+      op: number;
+      cp: string;
+      full: boolean;
+      paperH: number;
+      time: string;
+      y: number;
+    }> = [];
     let cur = await readNda();
     steps.push(cur);
     let clockSteps = 0;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 25; i++) {
       const target = cur.y + 100;
       await page.mouse.wheel(0, 100);
       await settle(target);
@@ -765,35 +793,42 @@ test.describe("shorter phone sections (#82)", () => {
         const min = Number(cur.time.slice(3, 5));
         if (min <= 20) clockSteps++;
       }
-      if (cur.pos >= 9.05) break;
+      if (cur.pos >= 9.0) break;
     }
 
-    const fullSteps = steps.filter((s) => s.op >= 0.995).length;
+    const fullSteps = steps.filter((s) => s.full).length;
     console.log(
       "NDA wheel steps:",
       JSON.stringify({
+        totalSteps: steps.length - 1,
         clockSteps,
         fullSteps,
         steps: steps.map((s) => ({
           p: +s.pos.toFixed(2),
           op: +s.op.toFixed(2),
+          ph: s.paperH,
+          full: s.full,
           t: s.time,
         })),
       }),
     );
-    expect(fullSteps, `nda fully visible wheel steps`).toBeGreaterThanOrEqual(
-      6,
+    expect(fullSteps, `nda fully unrolled wheel steps`).toBeGreaterThanOrEqual(
+      11,
     );
-    expect(clockSteps, `11:00–11:20 PM wheel steps`).toBeGreaterThanOrEqual(7);
-    expect(clockSteps, `11:00–11:20 PM wheel steps`).toBeLessThanOrEqual(11);
+    expect(steps.length - 1, `nda total wheel steps`).toBeGreaterThanOrEqual(
+      18,
+    );
+    expect(steps.length - 1, `nda total wheel steps`).toBeLessThanOrEqual(23);
+    expect(clockSteps, `11:00–11:20 PM wheel steps`).toBeGreaterThanOrEqual(14);
+    expect(clockSteps, `11:00–11:20 PM wheel steps`).toBeLessThanOrEqual(23);
     for (let i = 1; i < steps.length; i++) {
       expect(
-        steps[i - 1].op === 0 && steps[i].op >= 0.995,
-        `never jumps 0 -> 1 in one wheel step (${steps[i - 1].pos}->${steps[i].pos})`,
+        steps[i - 1].paperH === 0 && steps[i].full,
+        `never jumps empty -> full in one wheel step (${steps[i - 1].pos}->${steps[i].pos})`,
       ).toBe(false);
     }
 
-    // Three quick wheel steps from start cannot skip the card.
+    // Three quick wheel steps from start unroll smoothly without skipping nda.
     await page.evaluate((y) => {
       window.scrollTo({ top: y, behavior: "instant" });
     }, dist.start);
@@ -804,7 +839,10 @@ test.describe("shorter phone sections (#82)", () => {
     await settle(dist.start + 300);
     const afterThree = await readNda();
     expect(afterThree.pos, "3 quick steps stay inside nda").toBeLessThan(9);
-    expect(afterThree.op, "3 quick steps show the card").toBeGreaterThan(0.9);
+    expect(afterThree.op, "3 quick steps show the unrolling card").toBe(1);
+    expect(afterThree.full, "3 quick steps are still unrolling downward").toBe(
+      false,
+    );
 
     // Scrolling back up returns smoothly to the top of nda.
     await page.mouse.wheel(0, -100);
