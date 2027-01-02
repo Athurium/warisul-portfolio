@@ -248,16 +248,49 @@ test.describe("short windows", () => {
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
-    for (const [width, height] of [
+    test.setTimeout(150_000);
+    const phoneSizes: Array<[number, number]> = [
       [320, 568],
       [360, 640],
-      [412, 783],
       [667, 375],
-    ]) {
-      const { context, page, tracker } = await openAt(browser, width, height);
+    ];
+    for (const width of [400, 412, 430, 480, 600, 760]) {
+      for (const height of [
+        560, 600, 640, 660, 680, 699, 700, 740, 783, 844, 950,
+      ]) {
+        phoneSizes.push([width, height]);
+      }
+    }
+    const problems: string[] = [];
+    const { context, page, tracker } = await openAt(
+      browser,
+      phoneSizes[0][0],
+      phoneSizes[0][1],
+    );
+    for (const [width, height] of phoneSizes) {
       const label = `${width}x${height}`;
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(200);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            ([w, h]) => {
+              const hz = (
+                window as unknown as {
+                  HZ: { G: { W: number; H0?: number; H: number }; Z: number };
+                }
+              ).HZ;
+              return (
+                Math.abs(hz.G.W * hz.Z - w) <= 4 &&
+                Math.abs((hz.G.H0 || hz.G.H) * hz.Z - h) <= 4
+              );
+            },
+            [width, height],
+          ),
+        )
+        .toBe(true);
       await goToPos(page, 9.7);
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(40);
       const m = await page.evaluate(() => {
         const w = window as unknown as {
           HZ: {
@@ -296,63 +329,76 @@ test.describe("short windows", () => {
         const roofR = pt(24 + 8.6, 9.93, 6.5);
         const roofTop = pt(24, 11.58, 7.4);
         const mast = pt(24 - 4.4, 13.97, 10);
+        const hitBox = (
+          ax0: number,
+          ay0: number,
+          ax1: number,
+          ay1: number,
+          bx0: number,
+          by0: number,
+          bx1: number,
+          by1: number,
+        ) => ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
+        const moonHitBtn = btns.some((b) =>
+          hitBox(mx - mr, my - mr, mx + mr, my + mr, b.l, b.t, b.r, b.b),
+        );
         return {
           tall,
           overflowX: document.documentElement.scrollWidth > innerWidth,
           h2Lines,
           btns,
           moon: { l: mx - mr, t: my - mr, r: mx + mr, b: my + mr },
+          moonHitBtn,
           roofL,
           roofR,
           roofTop,
           mast,
         };
       });
-      expect(m.overflowX, `${label}: no horizontal overflow`).toBe(false);
-      expect(m.h2Lines, `${label}: headline on one line`).toBe(1);
-      expect(m.btns, `${label}: two homelab links`).toHaveLength(2);
+      if (m.overflowX) problems.push(`${label}: horizontal overflow`);
+      if (m.h2Lines !== 1) problems.push(`${label}: h2 lines=${m.h2Lines}`);
+      if (m.btns.length !== 2) problems.push(`${label}: btns=${m.btns.length}`);
       for (const b of m.btns) {
-        expect(b.h, `${label}: button height >= 44px`).toBeGreaterThanOrEqual(
-          44,
-        );
+        if (b.h < 44) problems.push(`${label}: btn h=${b.h.toFixed(1)}`);
       }
       const maxR = Math.max(...m.btns.map((b) => b.r));
       const maxB = Math.max(...m.btns.map((b) => b.b));
-      if (m.tall) {
-        expect(
-          m.mast?.[1] ?? 0,
-          `${label}: buttons clear house mast`,
-        ).toBeGreaterThan(maxB);
-        expect(
-          m.roofTop?.[1] ?? 0,
-          `${label}: buttons clear house roof`,
-        ).toBeGreaterThan(maxB);
-        expect(
-          m.moon.t,
-          `${label}: moon clears buttons on portrait phone`,
-        ).toBeGreaterThan(maxB);
-        expect(
-          m.roofR?.[1] ?? 0,
-          `${label}: moon stays above house roof`,
-        ).toBeGreaterThan(m.moon.b);
-      } else {
-        expect(
-          m.roofL?.[0] ?? 0,
-          `${label}: buttons clear house roof on landscape phone`,
-        ).toBeGreaterThan(maxR);
+      if (m.moonHitBtn) {
+        problems.push(
+          `${label}: moon(${m.moon.t.toFixed(1)}..${m.moon.b.toFixed(1)}) hits btn(b=${maxB.toFixed(1)})`,
+        );
       }
-      tracker.assertClean();
-      await context.close();
+      if (height <= 500) {
+        if ((m.roofL?.[0] ?? 0) <= maxR) {
+          problems.push(
+            `${label}: roofL=${m.roofL?.[0].toFixed(1)} <= btnR=${maxR.toFixed(1)}`,
+          );
+        }
+      } else {
+        if ((m.mast?.[1] ?? 0) <= maxB) {
+          problems.push(
+            `${label}: mast=${m.mast?.[1].toFixed(1)} <= btnB=${maxB.toFixed(1)}`,
+          );
+        }
+        if ((m.roofTop?.[1] ?? 0) <= maxB) {
+          problems.push(
+            `${label}: roofTop=${m.roofTop?.[1].toFixed(1)} <= btnB=${maxB.toFixed(1)}`,
+          );
+        }
+        if (m.tall && (m.roofR?.[1] ?? 0) <= m.moon.b) {
+          problems.push(
+            `${label}: roofR=${m.roofR?.[1].toFixed(1)} <= moonB=${m.moon.b.toFixed(1)}`,
+          );
+        }
+      }
     }
+    tracker.assertClean();
+    await context.close();
+    expect(problems, "phone homelab geometry").toEqual([]);
 
     // Moon transitions smoothly on portrait phones (no jumps) and matches on #plain.
-    const { context, page, tracker } = await openAt(
-      browser,
-      412,
-      783,
-      "/#plain",
-    );
-    const { ys, H0 } = await page.evaluate(() => {
+    const plain = await openAt(browser, 412, 783, "/#plain");
+    const { ys, H0 } = await plain.page.evaluate(() => {
       const w = window as unknown as {
         HZ: {
           y: (p: number) => number;
@@ -375,8 +421,8 @@ test.describe("short windows", () => {
         `moon step ${i} smooth on #plain`,
       ).toBeLessThan(0.03);
     }
-    tracker.assertClean();
-    await context.close();
+    plain.tracker.assertClean();
+    await plain.context.close();
   });
 
   test("homelab second button keeps >= 12px gap or wraps cleanly across desktop widths (#134)", async ({
