@@ -41,6 +41,7 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 | Ten homelab tool buttons (Proxmox to Jellyfin) | named admin tools in public and didn't show what is running | one "See what's running" button linking to live.warisul.com |
 | Flat homelab link buttons | owner chose rack blades from mock-ups | notched rack-blade links (amber 2U bay and teal 1U blade, both opening in a new tab with diagonal arrows), above the house with the moon shifted clear on portrait phones |
 | Offline pill in the demo phone title row | crowded the title row and hid W and Today | full-width strip directly above the tabs (ink while offline, check-mark teal for "N sent"), height permanently reserved |
+| Redesigned, smaller flower | owner asked for the same flower, only framed so none of it is cut off on desktop | the same flower framed with `aiFit` on desktop (`small` unchanged) |
 
 ## Confidentiality wording
 
