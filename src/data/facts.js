@@ -122,18 +122,8 @@ globalThis.W = {
   lab: {
     p: "Self-hosted at home on Proxmox, LXC and Docker Compose.",
     url: "https://homelab.athurium.com",
-    tools: [
-      "Proxmox",
-      "Docker",
-      "Pangolin",
-      "Zoraxy",
-      "Coolify",
-      "Forgejo",
-      "Vaultwarden",
-      "Beszel",
-      "Ollama",
-      "Jellyfin",
-    ],
+    liveUrl: "https://live.warisul.com",
+    live: "See what's running",
   },
 
   links: [
@@ -142,6 +132,6 @@ globalThis.W = {
     ["Blog", "https://blog.warisul.com"],
   ],
   mail: "contact@warisul.com",
-  status: "https://status.warisul.com",
+  status: "https://status.athurium.com",
   foot: `© ${Math.max(2026, NOW.getFullYear())} SM Warisul A. Rafin`,
 };
