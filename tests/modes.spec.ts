@@ -32,16 +32,16 @@ const STOPS: Array<{
   { name: "Your idea", section: "hello", pos: 0.86 },
   { name: "Software that fits", section: "soft", pos: 1.42 },
   { name: "A thousand applications", section: "many", pos: 1, many: 0.6 },
-  { name: "Systems that learn", section: "ai", pos: 2.38 },
-  { name: "What AI can do", section: "ai", pos: 2.85 },
+  { name: "Systems that learn", section: "ai", pos: 2.42 },
+  { name: "What AI can do", section: "ai", pos: 2.83 },
   { name: "Websites", section: "web", pos: 3.6 },
-  { name: "Apps", section: "apps", pos: 4.36 },
+  { name: "Apps", section: "apps", pos: 4.35 },
   { name: "The code you can scan", section: "apps", pos: 4.55 },
   { name: "Draw for the AI", section: "game", pos: 5.4 },
   { name: "A conversation", section: "how", pos: 6.14 },
   { name: "The bridge", section: "how", pos: 6.5 },
-  { name: "Handed back to you", section: "how", pos: 6.9 },
-  { name: "About me", section: "about", pos: 7.2 },
+  { name: "Handed back to you", section: "how", pos: 6.832 },
+  { name: "About me", section: "about", pos: 7.22 },
   { name: "Jobs, as star trails", section: "about", pos: 7.9 },
   { name: "Client work", section: "nda", pos: 8.45 },
   { name: "The Workshop", section: "shelf", pos: 9.24 },
@@ -92,7 +92,7 @@ test.describe("sections, stops, and modes", () => {
     );
     expect(isCpu).toBe(true);
 
-    for (const pos of [0, 1.42, 2.85, 3.6, 4.55, 6.5, 8.45, 9.7, 10.9]) {
+    for (const pos of [0, 1.42, 2.83, 3.6, 4.55, 6.5, 8.45, 9.7, 10.9]) {
       await goToPos(page, pos);
       await assertNoHorizontalOverflow(page);
     }

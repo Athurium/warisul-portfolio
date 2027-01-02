@@ -89,7 +89,7 @@ const day=cl((hr-5.4)/13.2),ang=day*PI;G.sun=(v=>{const l=Math.hypot(...v);retur
 /* what the scenes need to know */
 s.look??=-1;s.open=back((p-1.24)/.1)*(1-S(p,1.69,1.77));s.face=S(p,1.84,1.875)+S(p,1.89,1.925);s.layer=cl((p-2.65)/.105)*12.6|0;
 {const g=cl((p-2.815)/.157,0,.9999)*5,k=g|0,u=g-k;s.gk=k;s.gu=u}s.plain=Y0?ENG.plain.at(Y0):null;s.wall=S(p,4.448,4.49)*(1-S(p,4.7,4.735));{const a=cl((p-4.478)/.044),b=cl((p-4.656)/.05);s.tilt=a*a*a*(a*(a*6-15)+10)*(1-b*b*b*(b*(b*6-15)+10))}s.glint=cl((p-4.518)/.03);s.puls=cl((p-4.622)/.03)*(p<4.655?1:0);s.fo=S(p,6.235,6.3);s.br=cl((p-6.275)/.19);s.dt=cl((p-6.42)/.09);s.give=S(p,6.6,6.74);s.ts=cl((p-6.535)/.07);s.keyA=S(p,6.525,6.545);s.gone=S(p,6.955,7.01);s.hvA=[0,1,2].map(k=>S(p,6.835+k*.026,6.885+k*.026));s.isA=S(p,8.93,9.1)*(1-S(p,9.7,9.82));s.isB=S(p,9.36,9.55)*(1-S(p,9.85,9.95));
-s.near0=p>4.25&&p<4.4?S(p,4.26,4.35):1;s.fold=S(p,3.52,3.6);s.pn=s.win?s.win[4]:G.night;s.miura=p<4.09?1-S(p,3.99,4.1):S(p,4.1,4.23)*.97;s.mapt=mx(.35,1.15,S(p,3.98,4.1));s.mapk=mx(1.05,small?.4:.36,S(p,4.18,4.245));s.mapy=mx(4,7,S(p,3.98,4.1));s.mapz=6;s.month=mx(10,END_M+.3,cl((p-7.42)/.48));s.step=p<7.13?-1:Math.min(3,(p-7.13)/.04|0);
+s.near0=p>4.25&&p<4.4?S(p,4.26,4.35):1;s.fold=S(p,3.52,3.6);s.pn=s.win?s.win[4]:G.night;s.miura=p<4.09?1-S(p,3.99,4.1):S(p,4.1,4.23)*.97;s.mapt=mx(.35,1.15,S(p,3.98,4.1));s.mapk=mx(1.05,small?.4:.36,S(p,4.18,4.245));s.mapy=mx(4,7,S(p,3.98,4.1));s.mapz=6;s.month=mx(10,END_M+.3,cl((p-7.42)/.48));s.step=p<7.1?-1:Math.min(3,(p-7.1)/.032|0);
 /* a thing sent through the floors */
 const auto=p>1.36&&p<1.72?{k:0,u:cl((p-1.4)/.29)}:null,F=s.sent||auto;s.fire=null;if(F&&p>1.24&&p<1.72&&F.u>0&&F.u<1){const j=RULE[F.k];s.fire={q:.13+F.u*.84,j:()=>j,u:F.u,k:F.k}}
 /* the two scenes we are between */

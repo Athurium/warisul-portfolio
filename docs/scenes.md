@@ -8,16 +8,16 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 | 2 | Your idea | `hello` | 0.86 | 7:10 AM |
 | 3 | Software that fits | `soft` | 1.42 | 8:25 AM |
 | 4 | A thousand applications | `many` | `s.many` 0.6 | 9:35 AM |
-| 5 | Systems that learn | `ai` | 2.38 | 10:50 AM |
-| 6 | What AI can do | `ai` | 2.85 | 12:55 PM |
+| 5 | Systems that learn | `ai` | 2.42 | 10:55 AM |
+| 6 | What AI can do | `ai` | 2.83 | 12:45 PM |
 | 7 | Websites | `web` | 3.6 | 3:25 PM |
-| 8 | Apps | `apps` | 4.36 | 6:15 PM |
+| 8 | Apps | `apps` | 4.35 | 6:10 PM |
 | 9 | The code you can scan | `apps` | 4.55 | 6:35 PM |
 | 10 | Draw for the AI | `game` | 5.4 | 8:35 PM |
 | 11 | A conversation | `how` | 6.14 | 9:20 PM |
 | 12 | The bridge | `how` | 6.5 | 9:35 PM |
-| 13 | Handed back to you | `how` | 6.9 | 9:55 PM |
-| 14 | About me | `about` | 7.2 | 10:10 PM |
+| 13 | Handed back to you | `how` | 6.832 | 9:50 PM |
+| 14 | About me | `about` | 7.22 | 10:10 PM |
 | 15 | Jobs, as star trails | `about` | 7.9 | 10:50 PM |
 | 16 | Client work | `nda` | 8.45 | 11:10 PM |
 | 17 | The Workshop | `shelf` | 9.24 | 11:35 PM |
@@ -28,9 +28,9 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 - **Name, top left:** back to the start.
 - **Sun dial:** drag the sun, or use the arrow keys, to move through the day. Top middle on wide screens; on phones, between the name and the Menu button.
-- **Start a project:** jump to the message. A filled button on wide screens; a shortcut in the overview's header on phones.
-- **See all** (wide screens) and **Menu** (phones): open the overview, 19 live thumbnails that show the visitor's own hills. Far jumps fade, near ones scroll. On phones the overview's header adds **Start a project** and **In short** shortcuts.
-- **In short:** pick what you need (software, AI, website, app) and where you are now. It writes the first message and can take you there. In the top bar on wide screens, in the overview's header on phones.
+- **Start a project:** jump to the message. A dark rack blade with an orange edge from 761 px wide (and on short wide windows); a shortcut in the overview's header on phones.
+- **See all** (wide screens) and **Menu** (phones, and 761–960 px tall): open the overview, 19 live thumbnails that show the visitor's own hills. Far jumps fade, near ones scroll. On phones the overview's header adds **Start a project** and **In short** shortcuts; at 761–960 px tall it adds **In short**.
+- **In short:** pick what you need (software, AI, website, app) and where you are now. It writes the first message and can take you there. In the top bar on wide screens (over 960 px, or short wide windows), in the overview's header on phones and at 761–960 px tall.
 - **Press P,** or add `#pace` to the address and reload: a panel with the speed of each part.
 - **Add `#plain`** to the address and reload: draws without the graphics card.
 

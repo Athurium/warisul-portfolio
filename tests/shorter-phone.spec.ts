@@ -855,7 +855,7 @@ test.describe("shorter phone sections (#82)", () => {
     });
     await expect
       .poll(async () => (await readNda()).pos, { timeout: 10_000 })
-      .toBeCloseTo(7.2, 1);
+      .toBeCloseTo(7.22, 1);
     await page.evaluate(() => {
       window.location.hash = "#nda";
     });
@@ -865,7 +865,7 @@ test.describe("shorter phone sections (#82)", () => {
     await page.goBack();
     await expect
       .poll(async () => (await readNda()).pos, { timeout: 10_000 })
-      .toBeCloseTo(7.2, 1);
+      .toBeCloseTo(7.22, 1);
     await page.locator("#all").click();
     await expect(page.locator("#map")).toHaveAttribute("open", "");
     await page.locator('#map [data-m="15"]').click();
@@ -987,7 +987,7 @@ test.describe("shorter phone sections (#82)", () => {
         HZ: { y: (p: number) => number; draw: (t: number) => void };
       };
       const out: string[] = [];
-      for (const p of [6.14, 6.5, 6.9, 9.24, 9.7]) {
+      for (const p of [6.14, 6.5, 6.832, 9.24, 9.7]) {
         window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
         w.HZ.draw(9000);
         out.push(document.querySelector("#dial text")?.textContent ?? "");
@@ -997,7 +997,7 @@ test.describe("shorter phone sections (#82)", () => {
     expect(clockTexts).toEqual([
       "9:20 PM",
       "9:35 PM",
-      "9:55 PM",
+      "9:50 PM",
       "11:35 PM",
       "11:55 PM",
     ]);
@@ -1006,7 +1006,7 @@ test.describe("shorter phone sections (#82)", () => {
     for (const [m, expected] of [
       [10, 6.14],
       [11, 6.5],
-      [12, 6.9],
+      [12, 6.832],
       [16, 9.24],
       [17, 9.7],
     ] as const) {
