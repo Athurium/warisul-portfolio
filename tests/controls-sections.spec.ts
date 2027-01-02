@@ -589,6 +589,13 @@ test.describe("section controls", () => {
 
           const pksWrap = door.querySelector<HTMLElement>(".pks");
           if (!pksWrap) throw new Error("missing .pks");
+          const bare = () => {
+            const c = getComputedStyle(note);
+            return [c.backgroundColor, c.borderLeftColor].every(
+              (v) => v === "rgba(0, 0, 0, 0)",
+            );
+          };
+          const bareAtStart = bare();
           const hs: number[] = [note.getBoundingClientRect().height];
           const tops: number[] = [pksWrap.getBoundingClientRect().top];
           const shown: string[] = [];
@@ -603,10 +610,16 @@ test.describe("section controls", () => {
           }
           pks[3].click();
           const offText = note.textContent ?? "";
+          const bareWhenOff = bare();
           const offPressed = pks.every(
             (b) => b.getAttribute("aria-pressed") === "false",
           );
           pks[1].click();
+
+          // Some computers draw these letters a little wider than Chromium here.
+          for (const k of pks) k.style.letterSpacing = "0.4px";
+          const rowsWide = new Set(pks.map((k) => k.offsetTop)).size;
+          for (const k of pks) k.style.letterSpacing = "";
 
           const priR = pri.getBoundingClientRect();
           const stackR = stack.getBoundingClientRect();
@@ -657,6 +670,9 @@ test.describe("section controls", () => {
             shown,
             offText,
             offPressed,
+            bareAtStart,
+            bareWhenOff,
+            rowsWide,
             priH: priR.height,
             pkMinH: Math.min(...pkRs.map((r) => r.height)),
             pkOverlap,
@@ -702,6 +718,11 @@ test.describe("section controls", () => {
         expect(res.offPressed, `${label}: toggle off unpresses chips`).toBe(
           true,
         );
+        expect(res.bareAtStart, `${label}: no empty note at first`).toBe(true);
+        expect(res.bareWhenOff, `${label}: no empty note when off`).toBe(true);
+        if (h >= 506 && w >= 400) {
+          expect(res.rowsWide, `${label}: four states on one line`).toBe(1);
+        }
         expect(res.priH, `${label}: primary >= 44px`).toBeGreaterThanOrEqual(
           44,
         );
