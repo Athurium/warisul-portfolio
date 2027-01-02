@@ -418,6 +418,177 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
     }
   });
 
+  test("software labels stay clear and ordered while scrolling frame by frame over 1.48..1.56", async ({
+    browser,
+  }, testInfo) => {
+    const sizes: Array<[number, number, boolean]> =
+      testInfo.project.name === "phone"
+        ? [
+            [320, 568, true],
+            [667, 375, true],
+            [390, 844, true],
+          ]
+        : [
+            [768, 1024, false],
+            [1366, 768, false],
+          ];
+    for (const [w, h, touch] of sizes) {
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        hasTouch: touch,
+        isMobile: touch,
+        reducedMotion: "no-preference",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+      const res = await page.evaluate(() => {
+        const win = window as unknown as {
+          HZ: {
+            y: (p: number) => number;
+            draw: (t: number) => void;
+            s: { pos: number };
+          };
+        };
+        const shown = (el: Element) => {
+          const cs = getComputedStyle(el);
+          return (
+            cs.display !== "none" &&
+            cs.visibility !== "hidden" &&
+            +cs.opacity >= 0.05 &&
+            el.getBoundingClientRect().width > 0
+          );
+        };
+        const hit = (a: DOMRect, b: DOMRect) => {
+          const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          return ox > 0.5 && oy > 0.5
+            ? `${ox.toFixed(1)}x${oy.toFixed(1)}`
+            : "";
+        };
+        const sweep = (positions: number[], t0: number, dir: string) => {
+          let t = t0;
+          scrollTo({ top: win.HZ.y(positions[0]), behavior: "instant" });
+          for (let k = 0; k < 60; k++) {
+            t += 16.7;
+            win.HZ.draw(t);
+          }
+          const overlaps: string[] = [];
+          const blinks: string[] = [];
+          const swaps: string[] = [];
+          const jumps: string[] = [];
+          const prev = new Map<string, { vis: boolean; top: number }>();
+          const prevOp = new Map<string, number>();
+          for (const p of positions) {
+            t += 16.7;
+            scrollTo({ top: win.HZ.y(p), behavior: "instant" });
+            win.HZ.draw(t);
+            const sp = win.HZ.s.pos;
+            const tags = [
+              ...document.querySelectorAll<HTMLElement>("#soft .tg"),
+            ].map((el) => {
+              const cs = getComputedStyle(el);
+              const op = cs.visibility === "hidden" ? 0 : +cs.opacity;
+              const r = el.getBoundingClientRect();
+              return {
+                k: el.dataset.t ?? "",
+                txt: el.textContent?.trim() ?? "",
+                op,
+                vis: op >= 0.05 && r.width > 0,
+                r,
+              };
+            });
+            const visTags = tags.filter((x) => x.vis);
+            const obs = [
+              ...document.querySelectorAll(
+                "header .brand, header #dial, header #dial text, header .go, #soft .ti, #soft .note",
+              ),
+            ]
+              .filter(shown)
+              .map((el) => ({
+                k: el.id || el.className || el.tagName,
+                r: el.getBoundingClientRect(),
+              }));
+            for (let i = 0; i < visTags.length; i++) {
+              for (let j = i + 1; j < visTags.length; j++) {
+                const ov = hit(visTags[i].r, visTags[j].r);
+                if (ov) {
+                  overlaps.push(
+                    `${dir}@${sp.toFixed(4)} ${visTags[i].txt} x ${visTags[j].txt} (${ov})`,
+                  );
+                }
+              }
+              for (const o of obs) {
+                const ov = hit(visTags[i].r, o.r);
+                if (ov) {
+                  overlaps.push(
+                    `${dir}@${sp.toFixed(4)} ${visTags[i].txt} x ${o.k} (${ov})`,
+                  );
+                }
+              }
+            }
+            const byK = Object.fromEntries(visTags.map((x) => [x.k, x.r]));
+            if (
+              byK.l0 &&
+              byK.l1 &&
+              byK.l2 &&
+              byK.l3 &&
+              !(
+                byK.l0.top < byK.l1.top &&
+                byK.l1.top < byK.l2.top &&
+                byK.l2.top < byK.l3.top
+              )
+            ) {
+              swaps.push(`${dir}@${sp.toFixed(4)}`);
+            }
+            for (const tg of tags) {
+              const pr = prev.get(tg.k);
+              const po = prevOp.get(tg.k);
+              if (tg.vis && pr?.vis && tg.op >= 0.2) {
+                const dy = Math.abs(tg.r.top - pr.top);
+                if (dy > 15) {
+                  jumps.push(
+                    `${dir}@${sp.toFixed(4)} ${tg.txt} dy=${dy.toFixed(1)}`,
+                  );
+                }
+              }
+              if (
+                po !== undefined &&
+                tg.op === 0 &&
+                po > 0.3 &&
+                sp > 1.485 &&
+                sp < 1.545
+              ) {
+                blinks.push(`${dir}@${sp.toFixed(4)} ${tg.txt}`);
+              }
+              prev.set(tg.k, { vis: tg.vis, top: tg.r.top });
+              prevOp.set(tg.k, tg.op);
+            }
+          }
+          return { overlaps, blinks, swaps, jumps };
+        };
+        const fwd: number[] = [];
+        for (let p = 1.48; p <= 1.5601; p += 0.002) fwd.push(p);
+        const f = sweep(fwd, 9000, "fwd");
+        const b = sweep([...fwd].reverse(), 19000, "bwd");
+        return {
+          overlaps: [...f.overlaps, ...b.overlaps],
+          blinks: [...f.blinks, ...b.blinks],
+          swaps: [...f.swaps, ...b.swaps],
+          jumps: [...f.jumps, ...b.jumps],
+        };
+      });
+      expect(res.overlaps, `${w}x${h} frame-by-frame overlaps`).toEqual([]);
+      expect(res.blinks, `${w}x${h} frame-by-frame blinks`).toEqual([]);
+      expect(res.swaps, `${w}x${h} frame-by-frame layer swaps`).toEqual([]);
+      expect(res.jumps, `${w}x${h} frame-by-frame jumps`).toEqual([]);
+      tracker.assertClean();
+      await ctx.close();
+    }
+  });
+
   test("software framing matches between WebGL and CPU fallback (phone)", async ({
     browser,
   }, testInfo) => {
