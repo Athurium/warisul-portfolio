@@ -153,7 +153,7 @@ test.describe("demo phone status labels (#77)", () => {
       await expect(page.locator(".ofl")).toBeVisible();
       await expect(page.locator(".ofl")).toHaveText("Works offline");
       await page.locator(".day li button").nth(1).click();
-      await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+      await expect(page.locator(".ofl")).toHaveText("Offline, 1 waiting");
       await page.locator('.cb[data-j="1"]').click();
       await expect(page.locator(".ofl")).toHaveText("1 sent");
     };
@@ -195,6 +195,7 @@ test.describe("demo phone status labels (#77)", () => {
     for (const [width, height] of [
       [360, 640],
       [412, 783],
+      [667, 375],
       [1366, 768],
       [1366, 500],
     ] as const) {
@@ -221,42 +222,79 @@ test.describe("demo phone status labels (#77)", () => {
         `${width}x${height}: W faded out while .ofl shows`,
       ).toBe(0);
 
-      // Check longest text ("Works offline, 4 waiting") clears Today and .hzc.
+      const isNarrow = width === 667 && height === 375;
+      // Check longest text ("Offline, 4 waiting") stays on one line and clears Today, status bar and .hzc.
       const visCount = await page.evaluate(
         () =>
           [...document.querySelectorAll<HTMLElement>(".day li")].filter(
             (el) => getComputedStyle(el).display !== "none",
           ).length,
       );
-      expect(visCount).toBeGreaterThanOrEqual(3);
+      expect(visCount).toBeGreaterThanOrEqual(isNarrow ? 1 : 3);
       for (let i = 0; i < visCount; i++) {
         await page.locator(".day li button").nth(i).click();
       }
       await expect(page.locator(".ofl")).toHaveText(
-        `Works offline, ${visCount} waiting`,
+        `Offline, ${visCount} waiting`,
       );
-      const geom = await page.evaluate(() => {
-        const ofl = document.querySelector(".ofl") as HTMLElement;
+      const geom = await page.evaluate((narrow) => {
+        const ofl = document.querySelector(".ofl") as HTMLElement & {
+          _mw?: number;
+        };
         const prev = ofl.textContent;
-        ofl.textContent = "Works offline, 4 waiting";
+        const prevTf = ofl.style.transform;
+        ofl.textContent = "Offline, 4 waiting";
+        const sc = Math.min(1, (ofl._mw ?? 1e9) / Math.max(1, ofl.offsetWidth));
+        ofl.style.transform = sc < 1 ? `scale(${sc.toFixed(3)})` : "";
         const h3 = document.querySelector(".day h3") as HTMLElement;
         const r = document.createRange();
         if (h3.firstChild) r.selectNodeContents(h3.firstChild);
         const tr = r.getBoundingClientRect();
         const ofr = ofl.getBoundingClientRect();
+        const sbr = (
+          document.querySelector(".sbr") as HTMLElement
+        ).getBoundingClientRect();
         const hzr = (
           document.querySelector(".hzc") as HTMLElement
         ).getBoundingClientRect();
+        const scr = (
+          document.querySelector("#scr") as HTMLElement
+        ).getBoundingClientRect();
+        const h3Op = Number(getComputedStyle(h3).opacity);
         ofl.textContent = prev;
+        ofl.style.transform = prevTf;
         return {
+          narrow,
+          h3Op,
+          oflH: ofr.height,
+          insideX: ofr.left >= scr.left - 0.5 && ofr.right <= scr.right + 0.5,
           gapToToday: ofr.left - tr.right,
+          gapToSbr: ofr.top - sbr.bottom,
           gapToHzc: hzr.top - ofr.bottom,
         };
-      });
+      }, isNarrow);
       expect(
-        geom.gapToToday,
-        `${width}x${height}: 4 waiting clears Today`,
-      ).toBeGreaterThanOrEqual(2);
+        geom.oflH,
+        `${width}x${height}: Offline, 4 waiting stays on one line`,
+      ).toBeLessThanOrEqual(22);
+      expect(
+        geom.insideX,
+        `${width}x${height}: Offline, 4 waiting stays inside screen`,
+      ).toBe(true);
+      if (isNarrow) {
+        expect(geom.h3Op, `${width}x${height}: Today fades out on narrow`).toBe(
+          0,
+        );
+      } else {
+        expect(
+          geom.gapToToday,
+          `${width}x${height}: 4 waiting clears Today`,
+        ).toBeGreaterThanOrEqual(2);
+      }
+      expect(
+        geom.gapToSbr,
+        `${width}x${height}: 4 waiting clears status bar`,
+      ).toBeGreaterThanOrEqual(-0.5);
       expect(
         geom.gapToHzc,
         `${width}x${height}: 4 waiting clears picture`,
@@ -264,9 +302,13 @@ test.describe("demo phone status labels (#77)", () => {
 
       // Unticking an offline task reverts waiting count and small text cleanly.
       await page.locator(".day li button").nth(0).click();
-      await expect(page.locator(".ofl")).toHaveText(
-        `Works offline, ${visCount - 1} waiting`,
-      );
+      if (visCount > 1) {
+        await expect(page.locator(".ofl")).toHaveText(
+          `Offline, ${visCount - 1} waiting`,
+        );
+      } else {
+        await expect(page.locator(".ofl")).toHaveText("Works offline");
+      }
       await expect(page.locator(".day li button small").nth(0)).toHaveText(
         "Just came in",
       );
@@ -274,7 +316,7 @@ test.describe("demo phone status labels (#77)", () => {
       // Re-tick all visible tasks, then scroll forward past offline -> "N sent" & tasks say "Sent".
       await page.locator(".day li button").nth(0).click();
       await expect(page.locator(".ofl")).toHaveText(
-        `Works offline, ${visCount} waiting`,
+        `Offline, ${visCount} waiting`,
       );
       await goToPos(page, 4.44);
       await expect(page.locator(".ofl")).toHaveText(`${visCount} sent`);
@@ -331,7 +373,7 @@ test.describe("demo phone status labels (#77)", () => {
       await expect(page.locator(".day li button small").nth(0)).toHaveText(
         "Saved on the phone",
       );
-      await expect(page.locator(".ofl")).toHaveText("Works offline, 1 waiting");
+      await expect(page.locator(".ofl")).toHaveText("Offline, 1 waiting");
       await page.locator('.cb[data-j="1"]').click();
       await expect(page.locator(".ofl")).toHaveText("1 sent");
       await expect(page.locator(".day li button small").nth(0)).toHaveText(

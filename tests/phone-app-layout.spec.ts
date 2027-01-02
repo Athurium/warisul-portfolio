@@ -1021,6 +1021,11 @@ test.describe("demo phone app fits its frame (#78)", () => {
             hzcH: hzcRect.height,
             oflAbovePicture: hzcRect.top - oflRect.bottom,
             oflClearToday: oflRect.left - todayRight,
+            h3Hidden:
+              Number.parseFloat(getComputedStyle(h3).opacity) === 0 &&
+              Boolean(
+                document.getElementById("pw")?.classList.contains("narrow"),
+              ),
             lblInside,
             shownBorders,
           };
@@ -1056,10 +1061,12 @@ test.describe("demo phone app fits its frame (#78)", () => {
           m.oflAbovePicture,
           `${label}: offline label stays clear above the picture (#133)`,
         ).toBeGreaterThanOrEqual(-0.5);
-        expect(
-          m.oflClearToday,
-          `${label}: offline label stays clear of Today (#133)`,
-        ).toBeGreaterThanOrEqual(1);
+        if (!m.h3Hidden) {
+          expect(
+            m.oflClearToday,
+            `${label}: offline label stays clear of Today (#133)`,
+          ).toBeGreaterThanOrEqual(1);
+        }
         if (m.shown < 4) {
           expect(
             m.gap,
