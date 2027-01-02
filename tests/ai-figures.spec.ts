@@ -422,4 +422,88 @@ test.describe("AI answer figures", () => {
       await ctx.close();
     }
   });
+
+  for (const hash of ["/", "/#plain"]) {
+    test(`pieces go straight from flower to gears without ball (${hash})`, async ({
+      browser,
+    }) => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto(hash);
+        await waitForReady(page, tracker);
+
+        const sample = async (seq: number[]) =>
+          page.evaluate((seq) => {
+            const hz = (
+              window as unknown as {
+                HZ: {
+                  y: (p: number) => number;
+                  draw: (t: number) => void;
+                  G: { nb: number; B: Float32Array };
+                };
+              }
+            ).HZ;
+            return seq.map((pos) => {
+              scrollTo({ top: hz.y(pos), behavior: "instant" });
+              hz.draw(9000);
+              let minZ = Infinity;
+              let maxZ = -Infinity;
+              for (let i = 0; i < hz.G.nb; i++) {
+                const z = hz.G.B[i * 12 + 2];
+                if (z < minZ) minZ = z;
+                if (z > maxZ) maxZ = z;
+              }
+              return { pos, nb: hz.G.nb, zSpan: maxZ - minZ };
+            });
+          }, seq);
+
+        const seq = [2.79, 2.812, 2.818, 2.831, 2.84];
+        const fwd = await sample(seq);
+        const bwd = await sample([...seq].reverse());
+        for (const rows of [fwd, bwd]) {
+          const at279 = rows.find((r) => r.pos === 2.79);
+          const at2812 = rows.find((r) => r.pos === 2.812);
+          const at2818 = rows.find((r) => r.pos === 2.818);
+          const at2831 = rows.find((r) => r.pos === 2.831);
+          expect(at279?.nb, "pieces rise from flower at 2.79").toBeGreaterThan(
+            100,
+          );
+          // The removed spherical air ball had zSpan ~11.07 at 2.812; flat gears are 1.50.
+          expect(at2812?.zSpan, "no ball at 2.812").toBeLessThan(5);
+          expect(at2818?.zSpan, "gears formed at 2.818").toBeCloseTo(1.5, 1);
+          expect(at2831?.zSpan, "gears settled at 2.831").toBeCloseTo(1.5, 1);
+        }
+
+        // The other four answers keep their timing.
+        for (const [pos, label] of [
+          [2.86, "Self-learning systems"],
+          [2.895, "Forecasts"],
+          [2.925, "AI assistants"],
+          [2.958, "Custom models"],
+        ] as const) {
+          await goToPos(page, pos, 0, 0.004);
+          const text = await page.evaluate(() =>
+            [...document.querySelectorAll("#ans li")]
+              .filter(
+                (el) =>
+                  getComputedStyle(el).visibility !== "hidden" &&
+                  parseFloat(getComputedStyle(el).opacity) > 0.2,
+              )
+              .map((el) => el.textContent ?? "")
+              .join(" "),
+          );
+          expect(text, `answer visible at ${pos}`).toContain(label);
+        }
+
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
 });

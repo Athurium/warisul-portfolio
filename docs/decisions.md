@@ -42,6 +42,7 @@ The owner asked for complex shapes, sophisticated motion and out-of-this-world i
 | Flat homelab link buttons | owner chose rack blades from mock-ups | notched rack-blade links (amber 2U bay and teal 1U blade, both opening in a new tab with diagonal arrows), above the house with the moon shifted clear on portrait phones |
 | Offline pill in the demo phone title row | crowded the title row and hid W and Today | full-width strip directly above the tabs (ink while offline, check-mark teal for "N sent"), height permanently reserved |
 | Redesigned, smaller flower | owner asked for the same flower, only framed so none of it is cut off on desktop | the same flower framed with `aiFit` on desktop (`small` unchanged) |
+| Striped ball between the flower and the gears | stood alone without words before turning into gears | pieces rise straight from the flower into the gears |
 
 ## Confidentiality wording
 
