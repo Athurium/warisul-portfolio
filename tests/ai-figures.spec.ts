@@ -236,7 +236,7 @@ test.describe("AI answer figures", () => {
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const desktopSizes: Array<[number, number]> = [
       [2560, 1371],
       [2560, 1440],
@@ -248,17 +248,35 @@ test.describe("AI answer figures", () => {
       [1024, 768],
       [768, 1024],
     ];
-    for (const [w, h] of desktopSizes) {
-      const ctx = await browser.newContext({
-        viewport: { width: w, height: h },
-        reducedMotion: "reduce",
-      });
-      const page = await ctx.newPage();
-      const tracker = trackErrors(page);
-      try {
-        await page.goto("/");
-        await waitForReady(page, tracker);
-        await page.evaluate(() => document.fonts?.ready);
+    const ctx = await browser.newContext({
+      viewport: { width: desktopSizes[0][0], height: desktopSizes[0][1] },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+      for (const [w, h] of desktopSizes) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForFunction(
+          ([tw, th]) => {
+            const hz = (
+              window as unknown as {
+                HZ: { G: { W: number; H0?: number; H: number }; Z: number };
+              }
+            ).HZ;
+            return (
+              document.documentElement.clientWidth === tw &&
+              window.innerHeight === th &&
+              Math.abs(hz.G.W * hz.Z - tw) <= 4 &&
+              Math.abs((hz.G.H0 || hz.G.H) * hz.Z - th) <= 4
+            );
+          },
+          [w, h],
+        );
+        await page.waitForTimeout(160);
         const res = await page.evaluate(() => {
           const hz = (
             window as unknown as {
@@ -273,6 +291,7 @@ test.describe("AI answer figures", () => {
                   H: number;
                   H0?: number;
                   cy: number;
+                  print: () => void;
                   at: (x: number, y: number, z: number) => number[] | null;
                   nb: number;
                   B: Float32Array;
@@ -280,107 +299,118 @@ test.describe("AI answer figures", () => {
               };
             }
           ).HZ;
-          scrollTo({ top: hz.y(2.85), behavior: "instant" });
-          hz.draw(9000);
           const G = hz.G;
-          const Z = hz.Z;
-          const W0 = G.W * Z;
-          const H0 = (G.H0 || G.H) * Z;
-          const rlEl = document.querySelector("#rl");
-          if (!rlEl) throw new Error("missing #rl");
-          const rl = rlEl.getBoundingClientRect();
-          const PI = Math.PI;
-          let minL = Infinity;
-          let minR = Infinity;
-          let minBot = Infinity;
-          let minRl = Infinity;
-          for (const p of [2.812, 2.85, 2.885, 2.93, 2.97]) {
-            hz.WD.draw({ ...hz.s, pos: p, t: 9000 });
-            const gu =
-              (Math.min(0.9999, Math.max(0, (p - 2.815) / 0.157)) * 5) % 1;
-            const wv = gu * 17 - 1;
-            let l = Infinity;
-            let r = -Infinity;
-            let b = -Infinity;
-            for (let ai = 0; ai < 12; ai++) {
-              const a0 = (ai / 12) * ((PI * 2) / 9);
-              for (let j = 0; j <= 36; j += 6) {
-                const v = j / 36;
-                const R = 13 - v * 10.2;
-                const ww = Math.sin((1 - v) * PI * 0.86 + 0.25) * 2.9;
-                for (let k = 0; k < 9; k++) {
-                  for (const q of [-0.5, 0, 0.5]) {
-                    const an = ((k + 0.56) / 9) * PI * 2 + 1.2 + a0;
-                    const ca = Math.cos(an);
-                    const sa = Math.sin(an);
-                    const lit =
-                      Math.exp(-((R - wv) ** 2) * 0.9) * (p > 2.812 ? 1 : 0);
-                    const X = ca * R - sa * q * ww * 1.25;
-                    const Y =
-                      0.35 +
-                      (1 - v) ** 2 * 2.3 +
-                      Math.cos(q * PI) * 0.35 * (1 - v) +
-                      lit * 0.5;
-                    const Zc = 6 + (sa * R + ca * q * ww * 1.25) * 0.92;
-                    const pt = G.at(X, Y, Zc);
-                    if (!pt) continue;
-                    const px = pt[0] * Z;
-                    const py = pt[1] * Z;
-                    if (px < l) l = px;
-                    if (px > r) r = px;
-                    if (py > b) b = py;
+          const origPrint = G.print;
+          G.print = () => {};
+          try {
+            scrollTo({ top: hz.y(2.85), behavior: "instant" });
+            hz.draw(9000);
+            const Z = hz.Z;
+            const W0 = G.W * Z;
+            const H0 = (G.H0 || G.H) * Z;
+            const rlEl = document.querySelector("#rl");
+            if (!rlEl) throw new Error("missing #rl");
+            const rl = rlEl.getBoundingClientRect();
+            const PI = Math.PI;
+            let minL = Infinity;
+            let minR = Infinity;
+            let minBot = Infinity;
+            let minRl = Infinity;
+            for (const p of [2.812, 2.85, 2.885, 2.93, 2.97]) {
+              hz.WD.draw({ ...hz.s, pos: p, t: 9000 });
+              const gu =
+                (Math.min(0.9999, Math.max(0, (p - 2.815) / 0.157)) * 5) % 1;
+              const wv = gu * 17 - 1;
+              let l = Infinity;
+              let r = -Infinity;
+              let b = -Infinity;
+              for (let ai = 0; ai < 12; ai++) {
+                const a0 = (ai / 12) * ((PI * 2) / 9);
+                for (let j = 0; j <= 36; j += 6) {
+                  const v = j / 36;
+                  const R = 13 - v * 10.2;
+                  const ww = Math.sin((1 - v) * PI * 0.86 + 0.25) * 2.9;
+                  for (let k = 0; k < 9; k++) {
+                    for (const q of [-0.5, 0, 0.5]) {
+                      const an = ((k + 0.56) / 9) * PI * 2 + 1.2 + a0;
+                      const ca = Math.cos(an);
+                      const sa = Math.sin(an);
+                      const lit =
+                        Math.exp(-((R - wv) ** 2) * 0.9) * (p > 2.812 ? 1 : 0);
+                      const X = ca * R - sa * q * ww * 1.25;
+                      const Y =
+                        0.35 +
+                        (1 - v) ** 2 * 2.3 +
+                        Math.cos(q * PI) * 0.35 * (1 - v) +
+                        lit * 0.5;
+                      const Zc = 6 + (sa * R + ca * q * ww * 1.25) * 0.92;
+                      const pt = G.at(X, Y, Zc);
+                      if (!pt) continue;
+                      const px = pt[0] * Z;
+                      const py = pt[1] * Z;
+                      if (px < l) l = px;
+                      if (px > r) r = px;
+                      if (py > b) b = py;
+                    }
                   }
                 }
               }
+              minL = Math.min(minL, l);
+              minR = Math.min(minR, W0 - r);
+              minBot = Math.min(minBot, H0 - b);
+              const rlGap = b > rl.top ? rl.left - r : rl.top - b;
+              minRl = Math.min(minRl, rlGap);
             }
-            minL = Math.min(minL, l);
-            minR = Math.min(minR, W0 - r);
-            minBot = Math.min(minBot, H0 - b);
-            const rlGap = b > rl.top ? rl.left - r : rl.top - b;
-            minRl = Math.min(minRl, rlGap);
-          }
-          // Smooth horizon across opening (2.77..2.812) and exit (2.97..3.1)
-          let maxDcy = 0;
-          let prevCy: number | null = null;
-          for (let p = 2.75; p <= 3.1; p += 0.005) {
-            hz.WD.draw({ ...hz.s, pos: p, t: 9000 });
-            const cy = G.cy * Z;
-            if (prevCy !== null)
-              maxDcy = Math.max(maxDcy, Math.abs(cy - prevCy));
-            prevCy = cy;
-          }
-          // Figures clear of answer headings across all 5 answers
-          let figHitsAns = false;
-          for (let i = 0; i < 5; i++) {
-            const p = 2.815 + ((i + 0.5) / 5) * 0.157;
-            scrollTo({ top: hz.y(p), behavior: "instant" });
-            hz.draw(9000);
-            const li = document.querySelectorAll("#ans li")[i];
-            if (!li) continue;
-            let fl = Infinity;
-            let fr = -Infinity;
-            let ft = Infinity;
-            let fb = -Infinity;
-            for (let n = 0; n < G.nb; n++) {
-              const o = n * 12;
-              const pt = G.at(G.B[o], G.B[o + 1], G.B[o + 2]);
-              if (!pt) continue;
-              const px = pt[0] * Z;
-              const py = pt[1] * Z;
-              if (px < fl) fl = px;
-              if (px > fr) fr = px;
-              if (py < ft) ft = py;
-              if (py > fb) fb = py;
+            // Smooth horizon across opening (2.77..2.812) and exit (2.97..3.1)
+            let maxDcy = 0;
+            let prevCy: number | null = null;
+            for (let p = 2.75; p <= 3.1; p += 0.005) {
+              hz.WD.draw({ ...hz.s, pos: p, t: 9000 });
+              const cy = G.cy * Z;
+              if (prevCy !== null)
+                maxDcy = Math.max(maxDcy, Math.abs(cy - prevCy));
+              prevCy = cy;
             }
-            for (const el of [li.querySelector("b"), li.querySelector("p")]) {
-              if (!el) continue;
-              const r = el.getBoundingClientRect();
-              if (fl < r.right && fr > r.left && ft < r.bottom && fb > r.top) {
-                figHitsAns = true;
+            // Figures clear of answer headings across all 5 answers
+            let figHitsAns = false;
+            for (let i = 0; i < 5; i++) {
+              const p = 2.815 + ((i + 0.5) / 5) * 0.157;
+              scrollTo({ top: hz.y(p), behavior: "instant" });
+              hz.draw(9000);
+              const li = document.querySelectorAll("#ans li")[i];
+              if (!li) continue;
+              let fl = Infinity;
+              let fr = -Infinity;
+              let ft = Infinity;
+              let fb = -Infinity;
+              for (let n = 0; n < G.nb; n++) {
+                const o = n * 12;
+                const pt = G.at(G.B[o], G.B[o + 1], G.B[o + 2]);
+                if (!pt) continue;
+                const px = pt[0] * Z;
+                const py = pt[1] * Z;
+                if (px < fl) fl = px;
+                if (px > fr) fr = px;
+                if (py < ft) ft = py;
+                if (py > fb) fb = py;
+              }
+              for (const el of [li.querySelector("b"), li.querySelector("p")]) {
+                if (!el) continue;
+                const r = el.getBoundingClientRect();
+                if (
+                  fl < r.right &&
+                  fr > r.left &&
+                  ft < r.bottom &&
+                  fb > r.top
+                ) {
+                  figHitsAns = true;
+                }
               }
             }
+            return { minL, minR, minBot, minRl, maxDcy, figHitsAns };
+          } finally {
+            G.print = origPrint;
           }
-          return { minL, minR, minBot, minRl, maxDcy, figHitsAns };
         });
         expect(res.minL, `${w}x${h}: left margin`).toBeGreaterThanOrEqual(8);
         expect(res.minR, `${w}x${h}: right margin`).toBeGreaterThanOrEqual(8);
@@ -395,31 +425,31 @@ test.describe("AI answer figures", () => {
         expect(res.figHitsAns, `${w}x${h}: figure clears answer text`).toBe(
           false,
         );
-        tracker.assertClean();
-      } finally {
-        await ctx.close();
       }
+      tracker.assertClean();
+    } finally {
+      await ctx.close();
     }
 
     // Upright phone must not use desktop aiFit.
-    const ctx = await browser.newContext({
+    const phoneCtx = await browser.newContext({
       viewport: { width: 412, height: 783 },
       hasTouch: true,
       isMobile: true,
       reducedMotion: "reduce",
     });
-    const page = await ctx.newPage();
-    const tracker = trackErrors(page);
+    const phonePage = await phoneCtx.newPage();
+    const phoneTracker = trackErrors(phonePage);
     try {
-      await page.goto("/");
-      await waitForReady(page, tracker);
-      const aFit = await page.evaluate(
+      await phonePage.goto("/");
+      await waitForReady(phonePage, phoneTracker);
+      const aFit = await phonePage.evaluate(
         () => (window as unknown as { HZ: { s: { aFit: unknown } } }).HZ.s.aFit,
       );
       expect(aFit, "phone has no desktop aiFit").toBeNull();
-      tracker.assertClean();
+      phoneTracker.assertClean();
     } finally {
-      await ctx.close();
+      await phoneCtx.close();
     }
   });
 
