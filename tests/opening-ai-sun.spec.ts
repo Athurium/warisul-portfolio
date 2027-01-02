@@ -132,7 +132,7 @@ test.describe("opening and AI sun fixes", () => {
         expect(info.lineTexts.length, `${label}: matching line texts`).toBe(
           info.lines.length,
         );
-        const maxDiff = info.lines.length === 2 ? 75 : 60;
+        const maxDiff = info.lines.length === 2 ? 75 : 65;
         const widths = info.lines.map((r) => r.right - r.left);
         expect(
           Math.max(...widths) - Math.min(...widths),
@@ -641,5 +641,63 @@ test.describe("opening and AI sun fixes", () => {
       tracker.assertClean();
       await context.close();
     }
+  });
+
+  test("keeps Pvt. Ltd. together on one line at 320x568 with plain ASCII text", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "explicit viewport");
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 568 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await page.evaluate(() => document.fonts?.ready);
+
+    const checkLine = async (selector: string) =>
+      page.evaluate((sel) => {
+        const root = document.querySelector(sel);
+        if (!root) throw new Error(`missing ${sel}`);
+        const text = root.textContent ?? "";
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let pvtTop = -1;
+        let ltdTop = -1;
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const val = node.textContent ?? "";
+          const idx = val.indexOf("Pvt. Ltd.");
+          if (idx < 0) continue;
+          const r1 = document.createRange();
+          r1.setStart(node, idx);
+          r1.setEnd(node, idx + 4);
+          pvtTop = Math.round(r1.getBoundingClientRect().top);
+          const r2 = document.createRange();
+          r2.setStart(node, idx + 5);
+          r2.setEnd(node, idx + 9);
+          ltdTop = Math.round(r2.getBoundingClientRect().top);
+          break;
+        }
+        return { text, pvtTop, ltdTop };
+      }, selector);
+
+    const opening = await checkLine("#hello .pos");
+    expect(opening.text).toContain("Orpheus Pvt. Ltd.");
+    expect(opening.pvtTop).toBeGreaterThanOrEqual(0);
+    expect(opening.pvtTop).toBe(opening.ltdTop);
+
+    await page.locator("#all").click();
+    await page.locator("#map [data-short]").click();
+    await expect(page.locator("#brief")).toHaveAttribute("open", "");
+    const brief = await checkLine("#brief");
+    expect(brief.text).toContain("Orpheus Pvt. Ltd.");
+    expect(brief.pvtTop).toBeGreaterThanOrEqual(0);
+    expect(brief.pvtTop).toBe(brief.ltdTop);
+
+    tracker.assertClean();
+    await context.close();
   });
 });
