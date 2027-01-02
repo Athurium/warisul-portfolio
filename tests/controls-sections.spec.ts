@@ -114,6 +114,12 @@ test.describe("section controls", () => {
 
     await page.locator('.cb[data-j="1"]').click();
     await expect(page.locator(".ofl")).toHaveText("2 sent");
+    await expect(page.locator(".day li button small").nth(2)).toHaveText(
+      "Sent",
+    );
+    await expect(page.locator(".day li button small").nth(3)).toHaveText(
+      "Sent",
+    );
 
     await goToPos(page, 2.55);
     await expect(page.locator('.ch[data-c="2"]')).toBeVisible();
