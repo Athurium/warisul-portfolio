@@ -434,18 +434,24 @@ test.describe("demo website, tablets and sideways phone screen", () => {
             const innerTopY = Math.floor((br.top + bdTop) / Z);
             const stTopAlpha =
               win && g ? g.getImageData(midX, innerTopY, 1, 1).data[3] : 0;
-            // Check corner pixel strictly outside the rounded bezel stays opaque in #skytop.
+            // Compare corner pixel strictly outside the rounded bezel against
+            // same Bayer-phase pixel left of the phone (cornerX - 8, cornerY).
             const cornerX = Math.floor(br.left / Z);
-            const cornerY = Math.floor(br.top / Z);
+            const cornerY = Math.floor((br.top + bdTop) / Z);
             const cornerAlpha =
               win && g && cornerY < st.height
                 ? g.getImageData(cornerX, cornerY, 1, 1).data[3]
+                : 255;
+            const refAlpha =
+              win && g && cornerY < st.height && cornerX >= 8
+                ? g.getImageData(cornerX - 8, cornerY, 1, 1).data[3]
                 : 255;
             return {
               hasWin: Boolean(win),
               topRgb: ww.HZ.WD.P.c.top,
               stTopAlpha,
               cornerAlpha,
+              refAlpha,
               sampleX0: Math.round(sr.left + sr.width * 0.35),
               sampleX1: Math.round(sr.left + sr.width * 0.65),
               sampleY: Math.ceil(br.top + bdTop),
@@ -459,8 +465,8 @@ test.describe("demo website, tablets and sideways phone screen", () => {
           ).toBe(0);
           expect(
             info.cornerAlpha,
-            `${label}: #skytop stays opaque outside rounded bezel corner`,
-          ).toBe(255);
+            `${label}: #skytop corner matches sky outside rounded bezel`,
+          ).toBe(info.refAlpha);
 
           // Sample actual rendered row right below the inner top bezel edge.
           const png = await page.screenshot({ animations: "disabled" });
