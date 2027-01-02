@@ -848,4 +848,115 @@ test.describe("stars, toolbar colour, hover styles, and tap targets", () => {
       }
     }
   });
+
+  test("feature buttons stay visible, clear of the phone, and >= 44px on short sideways phones", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+
+    for (const [w, h] of [
+      [568, 320],
+      [640, 360],
+      [667, 375],
+      [740, 360],
+      [844, 390],
+    ] as const) {
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
+      const page = await ctx.newPage();
+      const tracker = trackErrors(page);
+      try {
+        await page.goto("/");
+        await waitForReady(page, tracker);
+        await goToPos(page, 4.81);
+        const rs = await measureTaps(page, [{ sel: ".cb", name: "cb" }]);
+        expect(rs, `${w}x${h}: all 4 .cb visible`).toHaveLength(4);
+        const geom = await page.evaluate(() => {
+          const pw = document.getElementById("pw")?.getBoundingClientRect();
+          return {
+            pw: pw ? [pw.left, pw.top, pw.right, pw.bottom] : null,
+            btns: [...document.querySelectorAll<HTMLElement>(".cb")].map(
+              (el) => {
+                const r = el.getBoundingClientRect();
+                return [r.left, r.top, r.right, r.bottom];
+              },
+            ),
+          };
+        });
+        for (let i = 0; i < rs.length; i++) {
+          const r = rs[i];
+          const b = geom.btns[i];
+          expect(r.tapW, `${w}x${h} ${r.label} tapW`).toBeGreaterThanOrEqual(
+            44,
+          );
+          expect(r.tapH, `${w}x${h} ${r.label} tapH`).toBeGreaterThanOrEqual(
+            44,
+          );
+          expect(
+            b[0],
+            `${w}x${h} ${r.label} left in view`,
+          ).toBeGreaterThanOrEqual(0);
+          expect(
+            b[1],
+            `${w}x${h} ${r.label} top in view`,
+          ).toBeGreaterThanOrEqual(0);
+          expect(
+            b[2],
+            `${w}x${h} ${r.label} right in view`,
+          ).toBeLessThanOrEqual(w);
+          expect(
+            b[3],
+            `${w}x${h} ${r.label} bottom in view`,
+          ).toBeLessThanOrEqual(h);
+          if (r.box) {
+            expect(
+              r.box[0],
+              `${w}x${h} ${r.label} tap left`,
+            ).toBeGreaterThanOrEqual(0);
+            expect(
+              r.box[1],
+              `${w}x${h} ${r.label} tap top`,
+            ).toBeGreaterThanOrEqual(0);
+            expect(
+              r.box[2],
+              `${w}x${h} ${r.label} tap right`,
+            ).toBeLessThanOrEqual(w);
+            expect(
+              r.box[3],
+              `${w}x${h} ${r.label} tap bottom`,
+            ).toBeLessThanOrEqual(h);
+          }
+          if (geom.pw) {
+            const p = geom.pw;
+            expect(
+              b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1],
+              `${w}x${h} ${r.label} clear of demo phone`,
+            ).toBe(false);
+          }
+          for (let j = i + 1; j < rs.length; j++) {
+            const a = r.box;
+            const c = rs[j].box;
+            if (a && c) {
+              expect(
+                a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1],
+                `${w}x${h}: ${r.label} tap overlaps ${rs[j].label}`,
+              ).toBe(false);
+            }
+            const d = geom.btns[j];
+            expect(
+              b[0] < d[2] && b[2] > d[0] && b[1] < d[3] && b[3] > d[1],
+              `${w}x${h}: ${r.label} overlaps ${rs[j].label}`,
+            ).toBe(false);
+          }
+        }
+        tracker.assertClean();
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });
