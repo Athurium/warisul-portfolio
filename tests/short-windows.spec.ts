@@ -285,9 +285,13 @@ test.describe("short windows", () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
 
-    // In short at 320x568: the button row takes at most a quarter of the dialog.
-    {
-      const { context, page, tracker } = await openAt(browser, 320, 568);
+    // In short at 320x568 and 375x667: the button row keeps top breathing room,
+    // stays at most a quarter of the dialog, and reports real hit areas via elementFromPoint.
+    for (const [vw, vh] of [
+      [320, 568],
+      [375, 667],
+    ] as const) {
+      const { context, page, tracker } = await openAt(browser, vw, vh);
       await page.locator("#all").click();
       await expect(page.locator("#map")).toHaveAttribute("open", "");
       await page.locator("#map [data-short]").click();
@@ -297,33 +301,48 @@ test.describe("short windows", () => {
           const dialog = document.querySelector<HTMLElement>("#brief");
           const row = document.querySelector<HTMLElement>("#brief .bs");
           if (!dialog || !row) throw new Error("In short parts missing");
+          const rowRect = row.getBoundingClientRect();
           const taps = [...row.querySelectorAll<HTMLElement>(".bt")]
             .filter((el) => !el.hidden)
             .map((el) => {
               const r = el.getBoundingClientRect();
-              const after = getComputedStyle(el, "::after");
-              const has = after.content !== "none" && after.display !== "none";
-              const top = parseFloat(after.top) || 0;
-              const right = parseFloat(after.right) || 0;
-              const bottom = parseFloat(after.bottom) || 0;
-              const left = parseFloat(after.left) || 0;
+              const cx = r.left + r.width / 2;
+              const cy = r.top + r.height / 2;
+              const owns = (n: Element | null) =>
+                Boolean(n && (n === el || el.contains(n)));
+              const centerHit = owns(document.elementFromPoint(cx, cy));
+              let t = Math.floor(cy);
+              let b = Math.ceil(cy);
+              let l = Math.floor(cx);
+              let ri = Math.ceil(cx);
+              if (centerHit) {
+                for (let y = Math.floor(cy); y >= 0; y--) {
+                  if (owns(document.elementFromPoint(cx, y))) t = y;
+                  else break;
+                }
+                for (let y = Math.ceil(cy); y < innerHeight; y++) {
+                  if (owns(document.elementFromPoint(cx, y))) b = y + 1;
+                  else break;
+                }
+                for (let x = Math.floor(cx); x >= 0; x--) {
+                  if (owns(document.elementFromPoint(x, cy))) l = x;
+                  else break;
+                }
+                for (let x = Math.ceil(cx); x < innerWidth; x++) {
+                  if (owns(document.elementFromPoint(x, cy))) ri = x + 1;
+                  else break;
+                }
+              }
               return {
                 text: el.textContent ?? "",
-                visual: { l: r.left, t: r.top, r: r.right, b: r.bottom },
-                tap: has
-                  ? {
-                      l: r.left + left,
-                      t: r.top + top,
-                      r: r.right - right,
-                      b: r.bottom - bottom,
-                    }
-                  : null,
-                pointerEvents: after.pointerEvents,
+                visualTopGap: r.top - rowRect.top,
+                tap: centerHit ? { l, t, r: ri, b } : null,
               };
             });
           return {
             dialog: dialog.getBoundingClientRect().height,
-            row: row.getBoundingClientRect().height,
+            row: rowRect.height,
+            paddingTop: parseFloat(getComputedStyle(row).paddingTop) || 0,
             taps,
           };
         });
@@ -331,20 +350,27 @@ test.describe("short windows", () => {
         m: Awaited<ReturnType<typeof measure>>,
         state: string,
       ) => {
+        expect(
+          m.paddingTop,
+          `${vw}x${vh} ${state}: top padding restored`,
+        ).toBeGreaterThanOrEqual(4);
         for (const b of m.taps) {
-          expect(b.tap, `${state}: "${b.text}" has a tap area`).not.toBeNull();
+          expect(
+            b.tap,
+            `${vw}x${vh} ${state}: "${b.text}" has a hittable tap area`,
+          ).not.toBeNull();
           if (!b.tap) continue;
           // 44px is the target; three wrapped rows cannot fit inside 25% of
-          // the dialog at 320x568 without overlapping, so 42px is the largest
-          // non-overlapping tap area that fits.
+          // the dialog at 320x568 without overlapping. With border-box padding
+          // accounted for, inset:-6px 0 yields 41px CSS (41-42px via elementFromPoint).
           expect(
             b.tap.b - b.tap.t,
-            `${state}: "${b.text}" tap height`,
-          ).toBeGreaterThanOrEqual(42);
+            `${vw}x${vh} ${state}: "${b.text}" tap height`,
+          ).toBeGreaterThanOrEqual(41);
           expect(
-            b.pointerEvents,
-            `${state}: "${b.text}" tap area receives pointer events`,
-          ).not.toBe("none");
+            b.tap.r - b.tap.l,
+            `${vw}x${vh} ${state}: "${b.text}" tap width`,
+          ).toBeGreaterThanOrEqual(44);
         }
         for (let i = 0; i < m.taps.length; i++) {
           for (let j = i + 1; j < m.taps.length; j++) {
@@ -353,7 +379,7 @@ test.describe("short windows", () => {
             if (!a || !b) continue;
             expect(
               a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t,
-              `${state}: "${m.taps[i].text}" and "${m.taps[j].text}" tap areas overlap`,
+              `${vw}x${vh} ${state}: "${m.taps[i].text}" and "${m.taps[j].text}" tap areas overlap`,
             ).toBe(false);
           }
         }
@@ -361,7 +387,7 @@ test.describe("short windows", () => {
       let m = await measure();
       expect(
         m.row / m.dialog,
-        "In short buttons on open take at most 25% of the dialog",
+        `${vw}x${vh}: In short buttons on open take at most 25% of the dialog`,
       ).toBeLessThanOrEqual(0.25);
       checkTaps(m, "on open");
       await page.locator('#nd button[data-n="0"]').click();
@@ -369,7 +395,7 @@ test.describe("short windows", () => {
       m = await measure();
       expect(
         m.row / m.dialog,
-        "In short buttons after a choice take at most 25% of the dialog",
+        `${vw}x${vh}: In short buttons after a choice take at most 25% of the dialog`,
       ).toBeLessThanOrEqual(0.25);
       checkTaps(m, "after a choice");
       tracker.assertClean();
