@@ -342,8 +342,8 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     ).toHaveText("See what's running");
 
     await expect(
-      page.locator('#talk a[href="mailto:contact@warisul.com"]'),
-    ).toHaveText("contact@warisul.com");
+      page.locator('#talk a[href="mailto:hello@warisul.com"]'),
+    ).toHaveText("hello@warisul.com");
     await expect(
       page.locator('#talk a[href="https://github.com/wari-sul"]'),
     ).toHaveText("GitHub");
@@ -378,7 +378,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
 
     await page.locator("#talk").scrollIntoViewIfNeeded();
     await expect(
-      page.locator('#talk a[href="mailto:contact@warisul.com"]'),
+      page.locator('#talk a[href="mailto:hello@warisul.com"]'),
     ).toBeVisible();
     const talkBox = await page.locator("#talk").boundingBox();
     expect(talkBox).not.toBeNull();
@@ -755,7 +755,7 @@ test.describe("search, sharing, readable HTML and fonts", () => {
     expect(llmsText).not.toContain("Ltd..");
     expect(llmsText).toContain("https://warisul.com/#about");
     expect(llmsText).toContain("https://warisul.com/#soft");
-    expect(llmsText).toContain("contact@warisul.com");
+    expect(llmsText).toContain("hello@warisul.com");
     expect(llmsText).toContain("https://projects.warisul.com/");
     expect(llmsText).not.toContain("covered by NDAs");
     expect(llmsText).not.toContain("stays under NDA");

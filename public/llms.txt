@@ -29,7 +29,7 @@ warisul.com is a single scrolling page. Its sections are listed below as anchors
 ## Contact
 
 - [Start a project](https://warisul.com/#talk): write a message on the page, copy it and send it by email.
-- Email: contact@warisul.com
+- Email: hello@warisul.com
 - [LinkedIn](https://www.linkedin.com/in/warisul-rafin)
 - [Blog](https://blog.warisul.com)
 

@@ -31,7 +31,7 @@ There are no libraries, trackers or stock pictures. The page makes no outside re
 | <https://athurium.com> | Jobs |
 | <https://github.com/wari-sul>, <https://www.linkedin.com/in/warisul-rafin>, <https://blog.warisul.com> | About, In short |
 | <https://status.athurium.com> | Footer |
-| contact@warisul.com | Message, footer, In short |
+| hello@warisul.com | Message, footer, In short |
 
 ## Placeholders and made-up things
 
