@@ -8,16 +8,16 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 | 2 | Your idea | `hello` | 0.86 | 7:10 AM |
 | 3 | Software that fits | `soft` | 1.42 | 8:25 AM |
 | 4 | A thousand applications | `many` | `s.many` 0.6 | 9:35 AM |
-| 5 | Systems that learn | `ai` | 2.38 | 10:50 AM |
-| 6 | What AI can do | `ai` | 2.85 | 12:55 PM |
+| 5 | Systems that learn | `ai` | 2.42 | 10:55 AM |
+| 6 | What AI can do | `ai` | 2.83 | 12:45 PM |
 | 7 | Websites | `web` | 3.6 | 3:25 PM |
-| 8 | Apps | `apps` | 4.36 | 6:15 PM |
+| 8 | Apps | `apps` | 4.35 | 6:10 PM |
 | 9 | The code you can scan | `apps` | 4.55 | 6:35 PM |
 | 10 | Draw for the AI | `game` | 5.4 | 8:35 PM |
 | 11 | A conversation | `how` | 6.14 | 9:20 PM |
 | 12 | The bridge | `how` | 6.5 | 9:35 PM |
-| 13 | Handed back to you | `how` | 6.9 | 9:55 PM |
-| 14 | About me | `about` | 7.2 | 10:10 PM |
+| 13 | Handed back to you | `how` | 6.832 | 9:50 PM |
+| 14 | About me | `about` | 7.22 | 10:10 PM |
 | 15 | Jobs, as star trails | `about` | 7.9 | 10:50 PM |
 | 16 | Client work | `nda` | 8.45 | 11:10 PM |
 | 17 | The Workshop | `shelf` | 9.24 | 11:35 PM |
@@ -28,9 +28,9 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 - **Name, top left:** back to the start.
 - **Sun dial:** drag the sun, or use the arrow keys, to move through the day. Top middle on wide screens; on phones, between the name and the Menu button.
-- **Start a project:** jump to the message. A filled button on wide screens; a shortcut in the overview's header on phones.
-- **See all** (wide screens) and **Menu** (phones): open the overview, 19 live thumbnails that show the visitor's own hills. Far jumps fade, near ones scroll. On phones the overview's header adds **Start a project** and **In short** shortcuts.
-- **In short:** pick what you need (software, AI, website, app) and where you are now. It writes the first message and can take you there. In the top bar on wide screens, in the overview's header on phones.
+- **Start a project:** jump to the message. A dark rack blade with an orange edge from 761 px wide (and on short wide windows); a shortcut in the overview's header on phones.
+- **See all** (wide screens) and **Menu** (phones, and 761–960 px tall): open the overview, 19 live thumbnails that show the visitor's own hills. Far jumps fade, near ones scroll. On phones the overview's header adds **Start a project** and **In short** shortcuts; at 761–960 px tall it adds **In short**.
+- **In short:** pick what you need (software, AI, website, app) and where you are now. It writes the first message and can take you there. In the top bar on wide screens (over 960 px, or short wide windows), in the overview's header on phones and at 761–960 px tall.
 - **Press P,** or add `#pace` to the address and reload: a panel with the speed of each part.
 - **Add `#plain`** to the address and reload: draws without the graphics card.
 
@@ -46,7 +46,7 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`web`, websites.** A client's message turns, letter by letter, into code, and the code into a website in a browser window. Outside the window it is afternoon, inside it is night until morning comes. A button switches the hour. The window can be dragged. Client, buildings and numbers are made up. The address shown is example.com.
 
-**`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets. Tap the map to move the pin.
+**`apps`, an app.** The land folds like a map into a phone. Push, offline, camera and location each have a demo. Scrolling alone plays the push notification, signal loss ("Works offline"), an auto-ticked task ("Saved on the phone", "Offline, 1 waiting"), and delivery when the signal returns ("1 sent", "Sent"), driven by story position so it also plays backwards and with reduced motion; tapping a task or feature button overrides it. Offline status appears as a full-width strip directly above the tabs (dark ink while offline, check-mark teal when sent), with its height permanently reserved so nothing shifts. The phone's camera looks at a wall, and the wall is a real QR code for warisul.com that fills the window, holds still, and lies down as streets; its card reads "It's a real code. Any phone can scan it." Tap the map to move the pin.
 
 **`game`, the drawing game.** Draw the given word in the sky. On touch screens, swipes scroll the page until you tap "Tap to draw"; tap "Done drawing" (or leave the section) to return to scrolling. A mouse or pen draws at once. A small neural network guesses in the browser. The drawing stays up as stars in clear sky.
 
@@ -54,9 +54,9 @@ Pictures of the drawn part only, without the words: [desktop](scenes-desktop.png
 
 **`about`, about me.** Four steps from sysadmin to AI architect, the three-ink portrait, then the jobs as star trails. Each arc is as long as the months the job lasted.
 
-**`nda`, client work.** Two redacted lines. Pressing a black strip lifts it to show a joke, such as "nice try". Under them are the three confidentiality lines. See [decisions.md](decisions.md).
+**`nda`, client work.** Two redacted lines on a sheet of paper that unrolls downward from its top edge, the black strips landing one after another before it rolls back up. Pressing a black strip lifts it to show a joke, such as "nice try". Under them are the three confidentiality lines. See [decisions.md](decisions.md).
 
-**`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, which visitors can light up. It leads to projects.warisul.com. The homelab is a rack with ten services that light up when picked. It leads to homelab.athurium.com.
+**`shelf`, two piers.** The Workshop shows works in four states, shipped, beta, alpha and unfinished, under "Highlight a stage on the pier"; pressing one lights it up and shows a short note in a dark strip. Its "Browse the workshop" rack-blade button leads to projects.warisul.com in a new tab. The homelab is a rack whose lights blink and glow (brightening on hover). Two rack-blade links sit under the text and above the house, leading to homelab.athurium.com and live.warisul.com ("See what's running"), both opening in a new tab with diagonal arrows. On portrait phones the moon shifts down smoothly to stay clear of the Workshop and homelab links and roof.
 
 **`talk`, write to me.** Each word typed lets more lanterns go. Sending brings the sunrise. The visitor can save a picture of it with their own hills, or start again.
 

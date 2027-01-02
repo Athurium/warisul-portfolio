@@ -41,6 +41,7 @@ async function sampleHeaderRealPixels(
     const items: Array<{
       name: string;
       fg: [number, number, number];
+      bgOverride?: [number, number, number];
       rect: { x: number; y: number; w: number; h: number };
     }> = [];
     const pairs: Array<[string, Element | null, boolean]> = [
@@ -66,6 +67,7 @@ async function sampleHeaderRealPixels(
       items.push({
         name,
         fg: parseRgb(isSvg ? cs.fill : cs.color),
+        bgOverride: name === "cta" ? parseRgb(cs.backgroundColor) : undefined,
         rect: {
           x: Math.max(0, Math.floor(r.left)),
           y: Math.max(0, Math.floor(r.top)),
@@ -113,6 +115,14 @@ async function sampleHeaderRealPixels(
       };
       const bgLumByName: Record<string, number> = {};
       for (const it of items) {
+        if (it.bgOverride) {
+          bgLumByName[it.name] = lum(
+            it.bgOverride[0],
+            it.bgOverride[1],
+            it.bgOverride[2],
+          );
+          continue;
+        }
         const x0 = Math.max(0, it.rect.x);
         const y0 = Math.max(0, it.rect.y);
         const x1 = Math.min(W, it.rect.x + it.rect.w);
@@ -718,11 +728,34 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
           const y0 = Math.max(0, Math.floor(win[1]));
           const x1 = Math.min(st.width, Math.ceil(win[2]));
           const y1 = Math.min(st.height, Math.ceil(win[3]));
+          const wr = win[8] || 0;
+          const cx = (win[0] + win[2]) * 0.5;
+          const cy = (win[1] + win[3]) * 0.5;
+          const hx = (win[2] - win[0]) * 0.5 - wr;
+          const hy = (win[3] - win[1]) * 0.5 - wr;
           if (x1 > x0 && y1 > y0) {
             winOverlap = true;
             const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-            for (let i = 3; i < d.length; i += 4) {
-              if (d[i] > 0) winAlpha++;
+            for (let y = y0; y < y1; y++) {
+              for (let x = x0; x < x1; x++) {
+                const px = x + 0.5;
+                const py = y + 0.5;
+                if (
+                  px < win[0] ||
+                  px >= win[2] ||
+                  py < win[1] ||
+                  py >= win[3]
+                ) {
+                  continue;
+                }
+                if (wr > 0) {
+                  const dx = Math.max(Math.abs(px - cx) - hx, 0);
+                  const dy = Math.max(Math.abs(py - cy) - hy, 0);
+                  if (dx * dx + dy * dy > wr * wr) continue;
+                }
+                const i = ((y - y0) * (x1 - x0) + (x - x0)) * 4 + 3;
+                if (d[i] > 0) winAlpha++;
+              }
             }
           }
         }
@@ -928,7 +961,7 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     }
   });
 
-  test("header never has a box, uses outlined CTA and 1.25 sun dot stroke (#84)", async ({
+  test("header stays off the sky with rack-blade controls and 1.25 sun dot stroke (#84, #178)", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "explicit viewports");
@@ -982,7 +1015,6 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
             "body > header",
             "body > header .brand",
             "body > header #dial",
-            "body > header .go",
           ]) {
             for (const el of document.querySelectorAll(sel)) {
               const cs = getComputedStyle(el);
@@ -992,6 +1024,17 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
               if (cs.boxShadow !== "none") {
                 issues.push(`pos=${p} ${sel}: shadow=${cs.boxShadow}`);
               }
+            }
+          }
+          for (const el of document.querySelectorAll(
+            "body > header #all, body > header #short",
+          )) {
+            const cs = getComputedStyle(el);
+            if (cs.backgroundColor !== "rgba(0, 0, 0, 0)") {
+              issues.push(`pos=${p} #${el.id}: bg=${cs.backgroundColor}`);
+            }
+            if (cs.boxShadow === "none") {
+              issues.push(`pos=${p} #${el.id}: missing stepped outline`);
             }
           }
         }
@@ -1004,21 +1047,24 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
         return {
           issues,
           dotStroke,
-          ctaBorderColor: cta.borderTopColor,
+          ctaBg: cta.backgroundColor,
           ctaColor: cta.color,
-          ctaBorderWidth: cta.borderTopWidth,
+          ctaShadow: cta.boxShadow,
         };
       });
 
       expect(bad.issues, `${label}: header box issues`).toEqual([]);
       expect(bad.dotStroke, `${label}: sun dot stroke-width`).toBe("1.25px");
-      expect(bad.ctaBorderColor, `${label}: CTA outline matches text`).toBe(
-        bad.ctaColor,
+      expect(bad.ctaBg, `${label}: CTA rack blade fill`).toBe(
+        "rgb(16, 20, 37)",
+      );
+      expect(bad.ctaColor, `${label}: CTA text color`).toBe(
+        "rgb(255, 255, 255)",
       );
       expect(
-        parseFloat(bad.ctaBorderWidth),
-        `${label}: CTA border visible`,
-      ).toBeGreaterThanOrEqual(1);
+        bad.ctaShadow,
+        `${label}: CTA stepped outline and shadow`,
+      ).not.toBe("none");
       tracker.assertClean();
       await ctx.close();
     }

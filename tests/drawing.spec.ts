@@ -537,7 +537,7 @@ test.describe("drawing game", () => {
         const note = document.querySelector("#note");
         if (note) {
           note.innerHTML =
-            'Your message is copied. Send it to <a href="mailto:contact@warisul.com">contact@warisul.com</a>.';
+            'Your message is copied. Send it to <a href="mailto:hello@warisul.com">hello@warisul.com</a>.';
         }
       });
       await page.waitForTimeout(80);
