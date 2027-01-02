@@ -14,10 +14,18 @@ async function waterRect(page: Page): Promise<Rect> {
     const vw = innerWidth;
     const vh = innerHeight;
     const horizon = w.HZ.G.cy * w.HZ.Z;
-    const x0 = Math.round(vw * 0.9);
-    const x1 = Math.round(vw * 0.98);
-    const y0 = Math.min(vh - 1, Math.max(0, Math.round(horizon + vh * 0.12)));
-    const y1 = Math.min(vh, Math.max(y0 + 1, Math.round(horizon + vh * 0.22)));
+    // Phones centre the strip across x=0.90; sample open water along the right margin between Logic and Integrations.
+    const phone = vw <= 760;
+    const x0 = Math.round(vw * (phone ? 0.94 : 0.9));
+    const x1 = Math.round(vw * (phone ? 0.99 : 0.98));
+    const y0 = Math.min(
+      vh - 1,
+      Math.max(0, Math.round(horizon + vh * (phone ? 0.26 : 0.12))),
+    );
+    const y1 = Math.min(
+      vh,
+      Math.max(y0 + 1, Math.round(horizon + vh * (phone ? 0.32 : 0.22))),
+    );
     return [x0, y0, x1, y1] as [number, number, number, number];
   });
 }
