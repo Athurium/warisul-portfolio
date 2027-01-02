@@ -14,6 +14,7 @@ async function openAt(
   browser: Browser,
   width: number,
   height: number,
+  url = "/",
 ): Promise<{
   context: Awaited<ReturnType<Browser["newContext"]>>;
   page: Page;
@@ -25,7 +26,7 @@ async function openAt(
   });
   const page = await context.newPage();
   const tracker = trackErrors(page);
-  await page.goto("/");
+  await page.goto(url);
   await waitForReady(page, tracker);
   return { context, page, tracker };
 }
@@ -189,12 +190,13 @@ test.describe("short windows", () => {
     }
   });
 
-  test("homelab: all ten buttons fit short windows", async ({
+  test("homelab: both link buttons fit short windows", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
     for (const [width, height] of [
       [1280, 560],
+      [1366, 480],
       [1366, 501],
       [1366, 520],
       [1366, 560],
@@ -206,7 +208,7 @@ test.describe("short windows", () => {
       await page.waitForTimeout(120);
       const buttons = await page.evaluate(() =>
         [
-          ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] .pk'),
+          ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
         ].map((el) => {
           const r = el.getBoundingClientRect();
           return {
@@ -218,7 +220,11 @@ test.describe("short windows", () => {
           };
         }),
       );
-      expect(buttons, `${label}: homelab buttons`).toHaveLength(10);
+      expect(buttons, `${label}: homelab buttons`).toHaveLength(2);
+      expect(
+        buttons[1].y,
+        `${label}: second button clears first button`,
+      ).toBeGreaterThanOrEqual(buttons[0].bottom + 8);
       for (const b of buttons) {
         expect(b.y, `${label}: "${b.t}" starts in view`).toBeGreaterThanOrEqual(
           0,
@@ -232,6 +238,281 @@ test.describe("short windows", () => {
         expect(b.right, `${label}: "${b.t}" fits in view`).toBeLessThanOrEqual(
           width,
         );
+      }
+      tracker.assertClean();
+      await context.close();
+    }
+  });
+
+  test("homelab rack blades clear the house and moon on phones and stay on one line (#134)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    test.setTimeout(150_000);
+    const phoneSizes: Array<[number, number]> = [
+      [320, 568],
+      [360, 640],
+      [667, 375],
+    ];
+    for (const width of [400, 412, 430, 480, 600, 760]) {
+      for (const height of [
+        560, 600, 640, 660, 680, 699, 700, 740, 783, 844, 950,
+      ]) {
+        phoneSizes.push([width, height]);
+      }
+    }
+    const problems: string[] = [];
+    const { context, page, tracker } = await openAt(
+      browser,
+      phoneSizes[0][0],
+      phoneSizes[0][1],
+    );
+    for (const [width, height] of phoneSizes) {
+      const label = `${width}x${height}`;
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(200);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            ([w, h]) => {
+              const hz = (
+                window as unknown as {
+                  HZ: { G: { W: number; H0?: number; H: number }; Z: number };
+                }
+              ).HZ;
+              return (
+                Math.abs(hz.G.W * hz.Z - w) <= 4 &&
+                Math.abs((hz.G.H0 || hz.G.H) * hz.Z - h) <= 4
+              );
+            },
+            [width, height],
+          ),
+        )
+        .toBe(true);
+      await goToPos(page, 9.7);
+      await page.waitForTimeout(40);
+      const m = await page.evaluate(() => {
+        const w = window as unknown as {
+          HZ: {
+            G: {
+              W: number;
+              H: number;
+              H0?: number;
+              moonY?: number;
+              at: (x: number, y: number, z: number) => number[] | null;
+            };
+            Z: number;
+          };
+        };
+        const G = w.HZ.G;
+        const Z = w.HZ.Z;
+        const H0 = G.H0 || G.H;
+        const tall = H0 > G.W * 1.2;
+        const mx = G.W * (tall ? 0.86 : 0.8) * Z;
+        const my = (G.moonY ?? H0 * (tall ? 0.42 : 0.17)) * Z;
+        const mr = Math.min(H0, G.W * 1.5) * (tall ? 0.034 : 0.045) * Z;
+        const btns = [
+          ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
+        ].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { l: r.left, t: r.top, r: r.right, b: r.bottom, h: r.height };
+        });
+        const h2 = document.querySelector<HTMLElement>('.door[data-d="1"] h2');
+        const rg = document.createRange();
+        if (h2) rg.selectNodeContents(h2);
+        const h2Lines = rg.getClientRects().length;
+        const pt = (x: number, y: number, z: number) => {
+          const a = G.at(x, y, z);
+          return a ? [a[0] * Z, a[1] * Z] : null;
+        };
+        const roofL = pt(24 - 8.6, 9.93, 6.5);
+        const roofR = pt(24 + 8.6, 9.93, 6.5);
+        const roofTop = pt(24, 11.58, 7.4);
+        const mast = pt(24 - 4.4, 13.97, 10);
+        const hitBox = (
+          ax0: number,
+          ay0: number,
+          ax1: number,
+          ay1: number,
+          bx0: number,
+          by0: number,
+          bx1: number,
+          by1: number,
+        ) => ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
+        const moonHitBtn = btns.some((b) =>
+          hitBox(mx - mr, my - mr, mx + mr, my + mr, b.l, b.t, b.r, b.b),
+        );
+        return {
+          tall,
+          overflowX: document.documentElement.scrollWidth > innerWidth,
+          h2Lines,
+          btns,
+          moon: { l: mx - mr, t: my - mr, r: mx + mr, b: my + mr },
+          moonHitBtn,
+          roofL,
+          roofR,
+          roofTop,
+          mast,
+        };
+      });
+      if (m.overflowX) problems.push(`${label}: horizontal overflow`);
+      if (m.h2Lines !== 1) problems.push(`${label}: h2 lines=${m.h2Lines}`);
+      if (m.btns.length !== 2) problems.push(`${label}: btns=${m.btns.length}`);
+      for (const b of m.btns) {
+        if (b.h < 44) problems.push(`${label}: btn h=${b.h.toFixed(1)}`);
+      }
+      const maxR = Math.max(...m.btns.map((b) => b.r));
+      const maxB = Math.max(...m.btns.map((b) => b.b));
+      if (m.moonHitBtn) {
+        problems.push(
+          `${label}: moon(${m.moon.t.toFixed(1)}..${m.moon.b.toFixed(1)}) hits btn(b=${maxB.toFixed(1)})`,
+        );
+      }
+      if (height <= 500) {
+        if ((m.roofL?.[0] ?? 0) <= maxR) {
+          problems.push(
+            `${label}: roofL=${m.roofL?.[0].toFixed(1)} <= btnR=${maxR.toFixed(1)}`,
+          );
+        }
+      } else {
+        if ((m.mast?.[1] ?? 0) <= maxB) {
+          problems.push(
+            `${label}: mast=${m.mast?.[1].toFixed(1)} <= btnB=${maxB.toFixed(1)}`,
+          );
+        }
+        if ((m.roofTop?.[1] ?? 0) <= maxB) {
+          problems.push(
+            `${label}: roofTop=${m.roofTop?.[1].toFixed(1)} <= btnB=${maxB.toFixed(1)}`,
+          );
+        }
+        if (m.tall && (m.roofR?.[1] ?? 0) <= m.moon.b) {
+          problems.push(
+            `${label}: roofR=${m.roofR?.[1].toFixed(1)} <= moonB=${m.moon.b.toFixed(1)}`,
+          );
+        }
+      }
+    }
+    tracker.assertClean();
+    await context.close();
+    expect(problems, "phone homelab geometry").toEqual([]);
+
+    // Moon transitions smoothly on portrait phones (no jumps) and matches on #plain.
+    const plain = await openAt(browser, 412, 783, "/#plain");
+    const { ys, H0 } = await plain.page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: {
+          y: (p: number) => number;
+          draw: (t: number) => void;
+          G: { H: number; H0?: number; moonY?: number };
+        };
+      };
+      const h0 = w.HZ.G.H0 || w.HZ.G.H;
+      const out: number[] = [];
+      for (let p = 9.1; p <= 10.3; p += 0.05) {
+        window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
+        w.HZ.draw(9000);
+        out.push(w.HZ.G.moonY ?? h0 * 0.42);
+      }
+      return { ys: out, H0: h0 };
+    });
+    for (let i = 1; i < ys.length; i++) {
+      expect(
+        Math.abs(ys[i] - ys[i - 1]) / H0,
+        `moon step ${i} smooth on #plain`,
+      ).toBeLessThan(0.03);
+    }
+    plain.tracker.assertClean();
+    await plain.context.close();
+  });
+
+  test("homelab second button keeps >= 12px gap or wraps cleanly across desktop widths (#134)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    for (const [width, height] of [
+      [761, 800],
+      [768, 1024],
+      [800, 600],
+      [844, 390],
+      [900, 800],
+      [1024, 600],
+      [1366, 768],
+      [1920, 1080],
+    ]) {
+      const { context, page, tracker } = await openAt(browser, width, height);
+      const label = `${width}x${height}`;
+      await goToPos(page, 9.7);
+      await page.waitForTimeout(100);
+      const m = await page.evaluate(() => {
+        const p = document.querySelector<HTMLElement>('.door[data-d="1"] p');
+        const pri = document.querySelector<HTMLElement>(
+          '.door[data-d="1"] .en-pri',
+        );
+        const sec = document.querySelector<HTMLElement>(
+          '.door[data-d="1"] .en-sec',
+        );
+        const lbl = sec?.querySelector<HTMLElement>(".rk-label");
+        const sm = sec?.querySelector<HTMLElement>("small");
+        if (!p || !pri || !sec || !lbl || !sm) {
+          throw new Error("missing homelab elements");
+        }
+        const pr = p.getBoundingClientRect();
+        const r0 = pri.getBoundingClientRect();
+        const r1 = sec.getBoundingClientRect();
+        const lr = lbl.getBoundingClientRect();
+        const sr = sm.getBoundingClientRect();
+        const sameLine = Math.abs(lr.top - sr.top) < 8;
+        return {
+          overflowX: document.documentElement.scrollWidth > innerWidth,
+          sameLine,
+          gapX: sr.left - lr.right,
+          gapY: sr.top - lr.bottom,
+          priGap: r0.top - pr.bottom,
+          priBottom: r0.bottom,
+          secBottom: r1.bottom,
+          priH: r0.height,
+          secH: r1.height,
+          secRight: r1.right,
+          lblInside: lr.right <= r1.right - 1,
+          smInside: sr.right <= r1.right - 1,
+          secOverflow: sec.scrollWidth > sec.clientWidth + 1,
+        };
+      });
+      expect(m.overflowX, `${label}: no horizontal overflow`).toBe(false);
+      expect(m.priH, `${label}: primary height >= 44px`).toBeGreaterThanOrEqual(
+        44,
+      );
+      expect(
+        m.secH,
+        `${label}: secondary height >= 44px`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        m.secBottom,
+        `${label}: buttons fit vertically`,
+      ).toBeLessThanOrEqual(height);
+      expect(
+        m.secRight,
+        `${label}: buttons fit horizontally`,
+      ).toBeLessThanOrEqual(width);
+      expect(m.lblInside, `${label}: label fits inside button`).toBe(true);
+      expect(m.smInside, `${label}: address fits inside button`).toBe(true);
+      expect(m.secOverflow, `${label}: no horizontal button overflow`).toBe(
+        false,
+      );
+      expect(
+        m.priGap,
+        `${label}: clear gap between sentence and first button`,
+      ).toBeGreaterThanOrEqual(14);
+      if (m.sameLine) {
+        expect(
+          m.gapX,
+          `${label}: same-line name/address gap >= 12px`,
+        ).toBeGreaterThanOrEqual(12);
+      } else {
+        expect(
+          m.gapY,
+          `${label}: stacked address clears name`,
+        ).toBeGreaterThanOrEqual(0);
       }
       tracker.assertClean();
       await context.close();
