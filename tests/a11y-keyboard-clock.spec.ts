@@ -439,6 +439,65 @@ test.describe("keyboard, redacted strips and header contrast (#84, #85, #86)", (
     await ctx.close();
   });
 
+  test("Tab accepts the code suggestion only with nothing focused and visible at 2.18 (#85)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "desktop keyboard check");
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    // (1) At 2.18 with nothing focused, Tab accepts and moves on to about 2.29.
+    await goToPos(page, 2.18);
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+    expect(
+      await page.evaluate(() => document.activeElement === document.body),
+    ).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
+          ),
+        { timeout: 3000 },
+      )
+      .toBeCloseTo(2.29, 2);
+
+    // (2) At 2.18 with focus already on a control, Tab moves in order and does not accept.
+    await goToPos(page, 2.18);
+    await page.locator("#ed kbd button").focus();
+    await expect(page.locator("#ed kbd button")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.activeElement?.classList.contains("ch") ?? false,
+        ),
+      )
+      .toBe(true);
+    const afterCtrlTab = await page.evaluate(
+      () => (window as unknown as { HZ: { s: { pos: number } } }).HZ.s.pos,
+    );
+    expect(afterCtrlTab).toBeCloseTo(2.5, 2);
+
+    // (3) Outside the suggestion range on a fresh load, first Tab still reaches the skip link.
+    await page.goto("/");
+    await waitForReady(page, tracker);
+    await goToPos(page, 2.1);
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".skip")).toBeFocused();
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
   test("redacted strips update spoken label on mouse, keyboard and touch (#86)", async ({
     browser,
   }, testInfo) => {
