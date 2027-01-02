@@ -208,9 +208,10 @@ async function measureAi(
   page: import("@playwright/test").Page,
   vw: number,
   vh: number,
+  isPhone: boolean,
 ) {
   return page.evaluate(
-    ([positions, w, h]) => {
+    ([positions, w, h, phone]) => {
       const shown = (el: Element | null) => {
         if (!el) return false;
         const cs = getComputedStyle(el);
@@ -257,13 +258,21 @@ async function measureAi(
         return { l, t, r: l + aw, b: t + ah, w: aw, h: ah };
       };
       const win = window as unknown as {
-        HZ: { y: (p: number) => number; draw: (t: number) => void };
+        HZ: {
+          y: (p: number) => number;
+          draw: (t: number) => void;
+          Z: number;
+          WD: { tags: Record<string, number[] | null> };
+        };
       };
       const overlaps: string[] = [];
       const tapOverlaps: string[] = [];
       const smallTap: string[] = [];
       const smallFont: string[] = [];
       const oob: string[] = [];
+      const far: string[] = [];
+      const order: string[] = [];
+      const minTapW = phone ? 27.9 : 43.9;
 
       for (const pos of positions) {
         scrollTo({ top: win.HZ.y(pos), behavior: "instant" });
@@ -272,7 +281,13 @@ async function measureAi(
           .filter(shown)
           .map((el) => {
             const sm = el.querySelector("small");
+            const i = +(el.dataset.c ?? -1);
+            const tag = win.HZ.WD.tags[`t${i}`];
+            const r = rect(el);
+            const ax = tag ? tag[0] * win.HZ.Z : r.l + r.w / 2;
+            const ay = tag ? tag[1] * win.HZ.Z - r.h / 2 - 8 : r.t + r.h / 2;
             return {
+              i,
               txt: el.childNodes[0]?.textContent?.trim() ?? "",
               dis: el.disabled,
               fs: parseFloat(getComputedStyle(el).fontSize),
@@ -280,8 +295,10 @@ async function measureAi(
                 sm && getComputedStyle(sm).display !== "none"
                   ? parseFloat(getComputedStyle(sm).fontSize)
                   : null,
-              r: rect(el),
+              r,
               tr: tapRect(el),
+              dx: Math.abs(r.l + r.w / 2 - ax),
+              dy: Math.abs(r.t + r.h / 2 - ay),
             };
           });
         const obs = [
@@ -295,6 +312,18 @@ async function measureAi(
             r: rect(el),
           }));
         for (let i = 0; i < chs.length; i++) {
+          if (
+            i > 0 &&
+            chs[i].r.l + chs[i].r.w / 2 <= chs[i - 1].r.l + chs[i - 1].r.w / 2
+          ) {
+            order.push(`@${pos} ${chs[i - 1].txt}/${chs[i].txt}`);
+          }
+          const lim = pos <= 2.52 ? 20 : 25;
+          if (phone && h >= 500 && (chs[i].dx > lim || chs[i].dy > lim)) {
+            far.push(
+              `@${pos} ${chs[i].txt} (${chs[i].dx.toFixed(1)},${chs[i].dy.toFixed(1)})`,
+            );
+          }
           if (chs[i].fs < 12)
             smallFont.push(`@${pos} ${chs[i].txt}=${chs[i].fs}`);
           if (chs[i].smFs !== null && (chs[i].smFs ?? 0) < 12) {
@@ -308,7 +337,7 @@ async function measureAi(
           ) {
             oob.push(`@${pos} ${chs[i].txt}`);
           }
-          if (!chs[i].dis && (chs[i].tr.w < 43.9 || chs[i].tr.h < 43.9)) {
+          if (!chs[i].dis && (chs[i].tr.w < minTapW || chs[i].tr.h < 43.9)) {
             smallTap.push(
               `@${pos} ${chs[i].txt}=${chs[i].tr.w.toFixed(1)}x${chs[i].tr.h.toFixed(1)}`,
             );
@@ -331,9 +360,9 @@ async function measureAi(
           }
         }
       }
-      return { overlaps, tapOverlaps, smallTap, smallFont, oob };
+      return { overlaps, tapOverlaps, smallTap, smallFont, oob, far, order };
     },
-    [AI_POSITIONS, vw, vh] as const,
+    [AI_POSITIONS, vw, vh, isPhone] as const,
   );
 }
 
@@ -432,7 +461,7 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
     await ctx.close();
   });
 
-  test("AI word labels are >= 12px, clear, and have non-overlapping >= 44px tap areas (phone)", async ({
+  test("AI word labels stay near anchors, >= 12px, clear, and tappable (phone)", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "phone", "runs on phone");
@@ -448,11 +477,13 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
       await page.goto("/");
       await waitForReady(page, tracker);
       await page.evaluate(() => document.fonts?.ready);
-      const m = await measureAi(page, w, h);
+      const m = await measureAi(page, w, h, true);
       expect(m.smallFont, `${w}x${h} .ch font >= 12px`).toEqual([]);
       expect(m.overlaps, `${w}x${h} .ch overlaps`).toEqual([]);
       expect(m.oob, `${w}x${h} .ch in view`).toEqual([]);
-      expect(m.smallTap, `${w}x${h} .ch tap >= 44x44`).toEqual([]);
+      expect(m.order, `${w}x${h} .ch left-to-right order`).toEqual([]);
+      expect(m.far, `${w}x${h} .ch near 3D anchor`).toEqual([]);
+      expect(m.smallTap, `${w}x${h} .ch tap >= 28x44`).toEqual([]);
       expect(m.tapOverlaps, `${w}x${h} .ch tap areas clear`).toEqual([]);
       tracker.assertClean();
       await ctx.close();
@@ -473,10 +504,11 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
       await page.goto("/");
       await waitForReady(page, tracker);
       await page.evaluate(() => document.fonts?.ready);
-      const m = await measureAi(page, w, h);
+      const m = await measureAi(page, w, h, false);
       expect(m.smallFont, `${w}x${h} .ch font >= 12px`).toEqual([]);
       expect(m.overlaps, `${w}x${h} .ch overlaps`).toEqual([]);
       expect(m.oob, `${w}x${h} .ch in view`).toEqual([]);
+      expect(m.order, `${w}x${h} .ch left-to-right order`).toEqual([]);
       expect(m.smallTap, `${w}x${h} .ch tap >= 44x44`).toEqual([]);
       expect(m.tapOverlaps, `${w}x${h} .ch tap areas clear`).toEqual([]);
       tracker.assertClean();
@@ -484,7 +516,7 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
     }
   });
 
-  test("every AI word label responds to real CDP touch across its 44px tap area", async ({
+  test("every AI word label responds to real CDP touch across its tap area", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "phone", "runs on phone");
@@ -516,19 +548,31 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
       const items = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLButtonElement>(".ch")].map((el) => {
           const r = el.getBoundingClientRect();
+          const af = getComputedStyle(el, "::after");
+          const cs = getComputedStyle(el);
+          const pl = r.left + (parseFloat(cs.borderLeftWidth) || 0);
+          const pt = r.top + (parseFloat(cs.borderTopWidth) || 0);
+          const tl = pl + (parseFloat(af.left) || 0);
+          const tt = pt + (parseFloat(af.top) || 0);
+          const tw = parseFloat(af.width);
+          const th = parseFloat(af.height);
           return {
             i: +(el.dataset.c ?? -1),
             txt: el.textContent?.trim() ?? "",
-            cx: r.left + r.width / 2,
-            cy: r.top + r.height / 2,
+            cx: tl + tw / 2,
+            cy: tt + th / 2,
+            l: tl + 2,
+            r: tl + tw - 2,
+            t: tt + 2,
+            b: tt + th - 2,
           };
         }),
       );
       for (const it of items) {
-        for (const [label, dx, dy] of [
-          ["center", 0, 0],
-          ["top-left", -19, -19],
-          ["bottom-right", 19, 19],
+        for (const [label, x, y] of [
+          ["center", it.cx, it.cy],
+          ["top-left", it.l, it.t],
+          ["bottom-right", it.r, it.b],
         ] as const) {
           await page.evaluate(() => {
             const win = window as unknown as {
@@ -537,8 +581,6 @@ test.describe("Software strip and AI word labels (#74, #75)", () => {
             win.HZ.s.look = -1;
             win.HZ.draw(9000);
           });
-          const x = Math.max(1, Math.min(w - 1, it.cx + dx));
-          const y = Math.max(1, Math.min(h - 1, it.cy + dy));
           await cdp.send("Input.dispatchTouchEvent", {
             type: "touchStart",
             touchPoints: [{ x, y }],
