@@ -284,7 +284,7 @@ test.describe("top bar", () => {
     await context.close();
   });
 
-  test("desktop: Start a project is a filled CTA while See all and In short stay plain weight-500 text", async ({
+  test("desktop: Start a project is a dark rack blade while See all and In short are outlined transparent keys", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
@@ -311,23 +311,27 @@ test.describe("top bar", () => {
       const mnav = cs("#map .mnav");
       if (!cta || !all || !short || !mnav) throw new Error("missing control");
       return {
-        ctaBgAlpha: alpha(cta.backgroundColor),
+        ctaBg: cta.backgroundColor,
+        ctaColor: cta.color,
         ctaFw: cta.fontWeight,
-        ctaBorderStyle: cta.borderTopStyle,
-        ctaBorderWidth: cta.borderTopWidth,
+        ctaShadow: cta.boxShadow,
         allBgAlpha: alpha(all.backgroundColor),
         allFw: all.fontWeight,
+        allShadow: all.boxShadow,
         shortBgAlpha: alpha(short.backgroundColor),
         shortFw: short.fontWeight,
+        shortShadow: short.boxShadow,
         mnavDisplay: mnav.display,
       };
     });
-    expect(d.ctaBgAlpha, "CTA has no fill").toBe(0);
-    expect(d.ctaBorderStyle, "CTA has a border").toBe("solid");
-    expect(d.ctaBorderWidth, "CTA border is non-zero").not.toBe("0px");
-    expect(d.allBgAlpha, "See all is plain text").toBe(0);
-    expect(d.shortBgAlpha, "In short is plain text").toBe(0);
-    expect(d.ctaFw, "CTA weight").toBe("500");
+    expect(d.ctaBg, "CTA is a dark rack blade").toBe("rgb(16, 20, 37)");
+    expect(d.ctaColor, "CTA text is white").toBe("rgb(255, 255, 255)");
+    expect(d.ctaFw, "CTA weight").toBe("400");
+    expect(d.ctaShadow, "CTA has stepped border and shadow").not.toBe("none");
+    expect(d.allBgAlpha, "See all lets the sky through").toBe(0);
+    expect(d.shortBgAlpha, "In short lets the sky through").toBe(0);
+    expect(d.allShadow, "See all has stepped outline").not.toBe("none");
+    expect(d.shortShadow, "In short has stepped outline").not.toBe("none");
     expect(d.allFw, "See all weight").toBe("500");
     expect(d.shortFw, "In short weight").toBe("500");
     expect(d.mnavDisplay, "sheet shortcuts hidden on desktop").toBe("none");
@@ -691,7 +695,9 @@ test.describe("top bar", () => {
       );
       expect(mid.brandShadow, `${label}: brand has no shadow`).toBe("none");
       expect(mid.dialShadow, `${label}: dial has no shadow`).toBe("none");
-      expect(mid.allShadow, `${label}: Menu has no shadow`).toBe("none");
+      expect(mid.allShadow, `${label}: Menu has stepped outline`).not.toBe(
+        "none",
+      );
       expect(mid.plateContent, `${label}: header::before removed`).toBe("none");
       expect(mid.plateBg, `${label}: no plate background`).toBe(
         "rgba(0, 0, 0, 0)",
@@ -734,5 +740,363 @@ test.describe("top bar", () => {
       tracker.assertClean();
       await context.close();
     }
+  });
+
+  test("rack blade targets, clearance, contrast, dk class sync, and overview variants (#178)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewports");
+    test.setTimeout(180_000);
+    const lum = (rgb: [number, number, number]) => {
+      const f = (v: number) => {
+        const n = v / 255;
+        return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+    };
+    const ratio = (
+      a: [number, number, number],
+      b: [number, number, number],
+    ) => {
+      const la = lum(a);
+      const lb = lum(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+    const parseRgb = (s: string): [number, number, number] => {
+      const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      return m ? [+m[1], +m[2], +m[3]] : [0, 0, 0];
+    };
+
+    const views: Array<{
+      width: number;
+      height: number;
+      touch: boolean;
+      variant: "phone" | "tabletTall" | "shortWide" | "wide";
+    }> = [
+      { width: 320, height: 568, touch: true, variant: "phone" },
+      { width: 380, height: 640, touch: true, variant: "phone" },
+      { width: 412, height: 783, touch: true, variant: "phone" },
+      { width: 761, height: 800, touch: true, variant: "tabletTall" },
+      { width: 844, height: 390, touch: true, variant: "shortWide" },
+      { width: 960, height: 800, touch: true, variant: "tabletTall" },
+      { width: 1024, height: 768, touch: false, variant: "wide" },
+      { width: 1366, height: 768, touch: false, variant: "wide" },
+      { width: 2560, height: 1371, touch: false, variant: "wide" },
+    ];
+
+    for (const v of views) {
+      const label = `${v.width}x${v.height}`;
+      const context = await browser.newContext({
+        viewport: { width: v.width, height: v.height },
+        hasTouch: v.touch,
+        isMobile: v.width <= 760,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const tracker = trackErrors(page);
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      await page.evaluate(() => document.fonts?.ready);
+
+      for (const posVal of [0.86, 4.56, 9.24]) {
+        await goToPos(page, posVal);
+        const state = await page.evaluate(() => {
+          const w = window as unknown as {
+            HZ: {
+              s: { pos: number };
+              WD: {
+                P: {
+                  c: {
+                    top: [number, number, number];
+                    paper: [number, number, number];
+                  };
+                };
+              };
+            };
+          };
+          const hdr = document.querySelector(
+            "body > header",
+          ) as HTMLElement | null;
+          if (!hdr) throw new Error("missing header");
+          const hfg = getComputedStyle(document.documentElement)
+            .getPropertyValue("--hfg")
+            .trim();
+          const vis = (el: Element) => {
+            const cs = getComputedStyle(el);
+            if (cs.display === "none" || cs.visibility === "hidden")
+              return false;
+            const r = el.getBoundingClientRect();
+            return r.width >= 1 && r.height >= 1 && Number(cs.opacity) >= 0.05;
+          };
+          const hitBox = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            const af = getComputedStyle(el, "::after");
+            const hasAf = af.content !== "none";
+            const inset = (side: "top" | "right" | "bottom" | "left") =>
+              hasAf ? Number.parseFloat(af[side]) || 0 : 0;
+            return {
+              x: r.left,
+              y: r.top,
+              w: r.width,
+              h: r.height,
+              hitW: r.width - inset("left") - inset("right"),
+              hitH: r.height - inset("top") - inset("bottom"),
+            };
+          };
+          const controls = [...hdr.querySelectorAll<HTMLElement>(".rt .go")]
+            .filter(vis)
+            .map((el) => {
+              const cs = getComputedStyle(el);
+              return {
+                id: el.id || "cta",
+                text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+                bg: cs.backgroundColor,
+                color: cs.color,
+                shadow: cs.boxShadow,
+                ...hitBox(el),
+              };
+            });
+          const staticItems = [
+            ...hdr.querySelectorAll<HTMLElement>(".brand, #dial, #dial text"),
+          ]
+            .filter(vis)
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              return {
+                id: el.tagName === "text" ? "dial-text" : el.id || "brand",
+                x: r.left,
+                y: r.top,
+                w: r.width,
+                h: r.height,
+              };
+            });
+          const qrBg = w.HZ.s.pos > 4.514 && w.HZ.s.pos < 4.664;
+          return {
+            hfg,
+            dk: hdr.classList.contains("dk"),
+            sky: qrBg ? w.HZ.WD.P.c.paper : w.HZ.WD.P.c.top,
+            controls,
+            staticItems,
+          };
+        });
+
+        expect(
+          state.dk,
+          `${label} pos=${posVal}: header.dk matches --hfg`,
+        ).toBe(state.hfg === "#fff");
+        if (posVal === 0.86 || posVal === 4.56) {
+          expect(state.dk, `${label} pos=${posVal}: light header`).toBe(false);
+        } else {
+          expect(state.dk, `${label} pos=${posVal}: dark header`).toBe(true);
+        }
+
+        // Hit targets >= 44 px and rack blade styling.
+        for (const c of state.controls) {
+          expect(
+            c.hitW,
+            `${label} pos=${posVal} ${c.id} tap width`,
+          ).toBeGreaterThanOrEqual(44);
+          expect(
+            c.hitH,
+            `${label} pos=${posVal} ${c.id} tap height`,
+          ).toBeGreaterThanOrEqual(44);
+          expect(
+            c.shadow,
+            `${label} pos=${posVal} ${c.id} stepped shadow`,
+          ).not.toBe("none");
+          if (c.id === "cta") {
+            expect(c.bg, `${label}: CTA blade fill`).toBe("rgb(16, 20, 37)");
+            expect(
+              ratio(parseRgb(c.color), parseRgb(c.bg)),
+              `${label} pos=${posVal}: CTA contrast`,
+            ).toBeGreaterThanOrEqual(4.5);
+          } else {
+            expect(c.bg, `${label} ${c.id}: transparent key`).toBe(
+              "rgba(0, 0, 0, 0)",
+            );
+            expect(
+              ratio(parseRgb(c.color), state.sky),
+              `${label} pos=${posVal} ${c.id}: contrast`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+          for (const st of state.staticItems) {
+            expect(
+              overlaps(
+                { t: c.id, x: c.x, y: c.y, w: c.w, h: c.h },
+                { t: st.id, x: st.x, y: st.y, w: st.w, h: st.h },
+              ),
+              `${label} pos=${posVal}: ${c.id} overlaps ${st.id}`,
+            ).toBe(false);
+          }
+          expect(c.x, `${label} ${c.id} inside left`).toBeGreaterThanOrEqual(0);
+          expect(
+            c.x + c.w,
+            `${label} ${c.id} inside right`,
+          ).toBeLessThanOrEqual(v.width + 0.5);
+        }
+      }
+
+      // Check QR wall edges (4.514..4.664) and focus outline at morning + midnight.
+      for (const qrPos of [4.51, 4.525, 4.65, 4.67]) {
+        await goToPos(page, qrPos);
+        const q = await page.evaluate(() => ({
+          hfg: getComputedStyle(document.documentElement)
+            .getPropertyValue("--hfg")
+            .trim(),
+          dk: document.querySelector("body > header")?.classList.contains("dk"),
+        }));
+        expect(q.dk, `${label} pos=${qrPos}: dk synced over QR`).toBe(
+          q.hfg === "#fff",
+        );
+      }
+
+      await goToPos(page, 0.86);
+      const focusLight = await page.evaluate(() => {
+        const el = document.getElementById("all") as HTMLElement;
+        el.focus();
+        const cs = getComputedStyle(el);
+        return {
+          matches: el.matches(":focus-visible"),
+          style: cs.outlineStyle,
+          width: Number.parseFloat(cs.outlineWidth),
+          color: cs.outlineColor,
+        };
+      });
+      await page.keyboard.press("Tab");
+      const focusCheck = await page.evaluate(() => {
+        const a = document.activeElement as HTMLElement | null;
+        if (!a) return null;
+        const cs = getComputedStyle(a);
+        return {
+          style: cs.outlineStyle,
+          width: Number.parseFloat(cs.outlineWidth),
+          color: cs.outlineColor,
+        };
+      });
+      expect(
+        focusLight.style === "solid" || (focusCheck && focusCheck.width >= 2),
+        `${label}: visible keyboard focus`,
+      ).toBe(true);
+
+      // Overview dialog opens cleanly from every variant and preserves In short access, including at midnight.
+      await goToPos(page, 9.24);
+      await page.locator("#all").click();
+      await expect(page.locator("#map")).toHaveAttribute("open", "");
+      const mapColors = await page.evaluate(() => {
+        const els = [
+          "#map header h2",
+          "#map header [data-x]",
+          "#map .mnav [data-short]",
+        ]
+          .map((sel) => document.querySelector<HTMLElement>(sel))
+          .filter(
+            (el): el is HTMLElement =>
+              !!el && getComputedStyle(el).display !== "none",
+          );
+        return els.map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            t: (el.textContent ?? "").trim(),
+            color: cs.color,
+            bg: cs.backgroundColor,
+          };
+        });
+      });
+      for (const mc of mapColors) {
+        const bgRgb: [number, number, number] =
+          mc.bg === "rgba(0, 0, 0, 0)" ? [253, 244, 226] : parseRgb(mc.bg);
+        expect(
+          ratio(parseRgb(mc.color), bgRgb),
+          `${label}: #map "${mc.t}" contrast at midnight`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      if (v.variant === "phone") {
+        expect(await allLabel(page)).toBe("Menu");
+        await expect(page.locator("#map .mnav a[href='#talk']")).toBeVisible();
+        await expect(page.locator("#map .mnav [data-short]")).toBeVisible();
+      } else if (v.variant === "tabletTall") {
+        expect(await allLabel(page)).toBe("Menu");
+        await expect(page.locator("#map .mnav a[href='#talk']")).toBeHidden();
+        await expect(page.locator("#map .mnav [data-short]")).toBeVisible();
+        const wrap = await page.evaluate(() => {
+          const h2 = document
+            .querySelector("#map header h2")
+            ?.getBoundingClientRect();
+          const btn = document.querySelector(
+            "#map .mnav [data-short]",
+          ) as HTMLElement | null;
+          if (!h2 || !btn) throw new Error("missing #map elements");
+          const br = btn.getBoundingClientRect();
+          const af = getComputedStyle(btn, "::after");
+          const hitH =
+            br.height -
+            (Number.parseFloat(af.top) || 0) -
+            (Number.parseFloat(af.bottom) || 0);
+          return { belowH2: br.top >= h2.bottom - 1, hitH };
+        });
+        expect(wrap.belowH2, `${label}: In short wraps below heading`).toBe(
+          true,
+        );
+        expect(
+          wrap.hitH,
+          `${label}: In short tap height`,
+        ).toBeGreaterThanOrEqual(44);
+        await page.locator("#map .mnav [data-short]").click();
+        await expect(page.locator("#brief")).toHaveAttribute("open", "");
+        await page.locator("#brief [data-x]").click();
+      } else {
+        expect(await allLabel(page)).toBe("See all");
+        await expect(page.locator("#map .mnav")).toBeHidden();
+      }
+      if ((await page.locator("#map").getAttribute("open")) !== null) {
+        await page.locator("#map header > button[data-x]").click();
+      }
+
+      tracker.assertClean();
+      await context.close();
+    }
+
+    // Reload mid-page (#shelf) and resize across breakpoints keep header.dk in sync.
+    const ctx2 = await browser.newContext({
+      viewport: { width: 1366, height: 768 },
+      reducedMotion: "reduce",
+    });
+    const p2 = await ctx2.newPage();
+    const tr2 = trackErrors(p2);
+    await p2.goto("/#shelf");
+    await waitForReady(p2, tr2);
+    expect(
+      await p2.evaluate(() => ({
+        dk: document.querySelector("body > header")?.classList.contains("dk"),
+        hfg: getComputedStyle(document.documentElement)
+          .getPropertyValue("--hfg")
+          .trim(),
+      })),
+      "reload at #shelf starts dark",
+    ).toEqual({ dk: true, hfg: "#fff" });
+    await p2.setViewportSize({ width: 412, height: 783 });
+    await p2.waitForTimeout(250);
+    expect(
+      await p2.evaluate(() => ({
+        dk: document.querySelector("body > header")?.classList.contains("dk"),
+        hfg: getComputedStyle(document.documentElement)
+          .getPropertyValue("--hfg")
+          .trim(),
+      })),
+      "resize to phone keeps dk synced",
+    ).toEqual({ dk: true, hfg: "#fff" });
+    await p2.setViewportSize({ width: 844, height: 390 });
+    await p2.waitForTimeout(250);
+    expect(
+      await p2.evaluate(() => ({
+        dk: document.querySelector("body > header")?.classList.contains("dk"),
+        hfg: getComputedStyle(document.documentElement)
+          .getPropertyValue("--hfg")
+          .trim(),
+      })),
+      "resize to landscape phone keeps dk synced",
+    ).toEqual({ dk: true, hfg: "#fff" });
+    tr2.assertClean();
+    await ctx2.close();
   });
 });
