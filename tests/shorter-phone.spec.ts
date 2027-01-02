@@ -9,10 +9,10 @@ const DESKTOP_SVH: Record<string, number> = {
   web: 860,
   apps: 1120,
   game: 190,
-  how: 1500,
+  how: 1300,
   about: 560,
   nda: 140,
-  shelf: 960,
+  shelf: 840,
 };
 
 const PHONE_SVH: Record<string, number> = {
@@ -639,10 +639,24 @@ test.describe("shorter phone sections (#82)", () => {
           [0.71, 0.71],
           [1, 1],
         ],
+        6: [
+          [0, 0],
+          [0.098, 0.085],
+          [0.182, 0.215],
+          [0.612, 0.585],
+          [0.756, 0.785],
+          [1, 1],
+        ],
         8: [
           [0, 0],
           [0.24, 0.16],
           [0.8, 0.86],
+          [1, 1],
+        ],
+        9: [
+          [0, 0],
+          [0.685, 0.6],
+          [0.84, 0.86],
           [1, 1],
         ],
       };
@@ -854,6 +868,157 @@ test.describe("shorter phone sections (#82)", () => {
       .poll(async () => (await readNda()).op, { timeout: 8000 })
       .toBeGreaterThan(0.95);
     await page.locator("#stop").click();
+
+    tracker.assertClean();
+    await ctx.close();
+  });
+
+  test("desktop how and shelf shorten still stretches and keep links, See all, clock and keyboard stops (#135)", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "uses explicit viewport");
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({
+      viewport: { width: 1366, height: 768 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const tracker = trackErrors(page);
+    await page.goto("/");
+    await waitForReady(page, tracker);
+
+    const d = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { tops: () => number[]; y: (p: number) => number };
+      };
+      const tops = w.HZ.tops();
+      const s = (a: number, b: number) => (w.HZ.y(b) - w.HZ.y(a)) / 100;
+      return {
+        howPx: tops[7] - tops[6],
+        shelfPx: tops[10] - tops[9],
+        convIn: s(6, 6.085),
+        convStill: s(6.085, 6.207),
+        convToBridge: s(6.207, 6.588),
+        bridgeFly: s(6.588, 6.779),
+        handover: s(6.779, 7),
+        workshop: s(9, 9.45),
+        wsToHl: s(9.45, 9.6),
+        hlStill: s(9.621, 9.865),
+        shelfExit: s(9.86, 10),
+      };
+    });
+    expect(Math.abs(d.howPx - 9984), "how total px").toBeLessThanOrEqual(4);
+    expect(Math.abs(d.shelfPx - 6451), "shelf total px").toBeLessThanOrEqual(4);
+    expect(Math.abs(d.convIn - 9.8), "6.000-6.085").toBeLessThanOrEqual(1);
+    expect(Math.abs(d.convStill - 8), "6.085-6.207").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(d.convToBridge - 43.9), "6.207-6.588").toBeLessThanOrEqual(
+      2,
+    );
+    expect(Math.abs(d.bridgeFly - 14), "6.588-6.779").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(d.handover - 25.5), "6.779-7.000").toBeLessThanOrEqual(2);
+    expect(Math.abs(d.workshop - 33.2), "9.000-9.450").toBeLessThanOrEqual(2);
+    expect(Math.abs(d.wsToHl - 11.1), "9.450-9.600").toBeLessThanOrEqual(2);
+    expect(Math.abs(d.hlStill - 10), "9.621-9.865").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(d.shelfExit - 10.3), "9.860-10.000").toBeLessThanOrEqual(2);
+
+    // Hash links and clock text.
+    for (const [hash, expected] of [
+      ["#how", 6.14],
+      ["#shelf", 9.24],
+    ] as const) {
+      await page.evaluate((h) => {
+        window.location.hash = h;
+      }, hash);
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const w = window as unknown as {
+                HZ: { s: { pos: number } };
+              };
+              return w.HZ.s.pos;
+            }),
+          { timeout: 10_000 },
+        )
+        .toBeCloseTo(expected, 1);
+    }
+    const clockTexts = await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { y: (p: number) => number; draw: (t: number) => void };
+      };
+      const out: string[] = [];
+      for (const p of [6.14, 6.5, 6.9, 9.24, 9.7]) {
+        window.scrollTo({ top: w.HZ.y(p), behavior: "instant" });
+        w.HZ.draw(9000);
+        out.push(document.querySelector("#dial text")?.textContent ?? "");
+      }
+      return out;
+    });
+    for (const t of clockTexts) {
+      expect(t).toMatch(/\d+:\d{2} [AP]M/);
+    }
+
+    // "See all" stops land on their exact story positions.
+    for (const [m, expected] of [
+      [10, 6.14],
+      [11, 6.5],
+      [12, 6.9],
+      [16, 9.24],
+      [17, 9.7],
+    ] as const) {
+      await page.locator("#all").click();
+      await expect(page.locator("#map")).toHaveAttribute("open", "");
+      await page.locator(`#map [data-m="${m}"]`).click();
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const w = window as unknown as {
+                HZ: { s: { pos: number } };
+              };
+              return w.HZ.s.pos;
+            }),
+          { timeout: 10_000 },
+        )
+        .toBeCloseTo(expected, 1);
+    }
+
+    // Keyboard order reaches #howb -> #hv button and Workshop -> both homelab links.
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { y: (p: number) => number; draw: (t: number) => void };
+      };
+      window.scrollTo({ top: w.HZ.y(6.5), behavior: "instant" });
+      w.HZ.draw(9000);
+    });
+    await page.locator("#howb").focus();
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() =>
+        page.evaluate(() => Boolean(document.activeElement?.closest("#hv"))),
+      )
+      .toBe(true);
+
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        HZ: { y: (p: number) => number; draw: (t: number) => void };
+      };
+      window.scrollTo({ top: w.HZ.y(9.24), behavior: "instant" });
+      w.HZ.draw(9000);
+    });
+    await page.locator('.door[data-d="0"] .pk').last().focus();
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.activeElement?.getAttribute("href") ?? ""),
+      )
+      .toBe("https://homelab.athurium.com");
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.activeElement?.getAttribute("href") ?? ""),
+      )
+      .toBe("https://live.warisul.com");
 
     tracker.assertClean();
     await ctx.close();
