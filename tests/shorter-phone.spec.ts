@@ -22,7 +22,7 @@ const PHONE_SVH: Record<string, number> = {
   ai: 980,
   web: 740,
   apps: 840,
-  game: 190,
+  game: 113,
   how: 680,
   about: 440,
   nda: 130,
