@@ -394,4 +394,129 @@ test.describe("section controls", () => {
       await context.close();
     }
   });
+
+  test("homelab blades keep >= 12px gap from roof across 761..1250 x 560..1200", async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "Desktop-only viewport check",
+    );
+    const context = await browser.newContext({
+      viewport: { width: 900, height: 800 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const tracker = trackErrors(page);
+    try {
+      await page.goto("/");
+      await waitForReady(page, tracker);
+      for (const [w, h] of [
+        [761, 560],
+        [761, 1200],
+        [820, 1180],
+        [860, 900],
+        [890, 900],
+        [891, 900],
+        [900, 800],
+        [940, 1180],
+        [1000, 760],
+        [1050, 900],
+        [1112, 900],
+        [1250, 1200],
+      ] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(200);
+        const res = await page.evaluate(() => {
+          const win = window as unknown as {
+            HZ: {
+              y: (p: number) => number;
+              draw: (t: number) => void;
+              Z: number;
+              G: { at: (x: number, y: number, z: number) => number[] | null };
+            };
+          };
+          const roofPts: Array<[number, number, number]> = [];
+          for (let i = 0; i < 4; i++) {
+            const cy = 9.65 + i * 0.55;
+            const sx = 8.6 - i * 2.1;
+            const sy = 0.28;
+            const sz = 3.7 - i * 0.3;
+            for (const dx of [-sx, sx]) {
+              for (const dy of [-sy, sy]) {
+                for (const dz of [-sz, sz]) {
+                  roofPts.push([dx, cy + dy, 10.2 + dz]);
+                }
+              }
+            }
+          }
+          const roofLAt = (p: number) => {
+            scrollTo({ top: win.HZ.y(p), behavior: "instant" });
+            win.HZ.draw(9000);
+            let ml = 1e9;
+            for (const [x, y, z] of roofPts) {
+              const q = win.HZ.G.at(24 + x, y, z);
+              if (q && q[0] * win.HZ.Z < ml) ml = q[0] * win.HZ.Z;
+            }
+            return ml;
+          };
+          const gaps: number[] = [];
+          const links = [
+            ...document.querySelectorAll<HTMLElement>('.door[data-d="1"] a.en'),
+          ];
+          const textIssues: string[] = [];
+          for (const p of [9.7, 9.79]) {
+            const roofL = roofLAt(p);
+            const maxVisR = Math.max(
+              ...links.map((el) => el.getBoundingClientRect().right + 4),
+            );
+            gaps.push(roofL - maxVisR);
+          }
+          roofLAt(9.7);
+          for (const [i, el] of links.entries()) {
+            const lbl = el.querySelector(".rk-label");
+            const sm = el.querySelector("small");
+            const vents = el.querySelector(".rk-vents");
+            const stopEl =
+              vents && getComputedStyle(vents).display !== "none"
+                ? vents
+                : el.querySelector(".rk-key, .rk-go-sm");
+            if (!lbl || !sm || !stopEl) continue;
+            const lr = lbl.getBoundingClientRect();
+            const sr = sm.getBoundingClientRect();
+            const sameRow =
+              Math.min(lr.bottom, sr.bottom) - Math.max(lr.top, sr.top) > 1;
+            const gap = sameRow ? sr.left - lr.right : sr.top - lr.bottom;
+            if (gap < 0.5) textIssues.push(`link${i}:gap=${gap.toFixed(1)}`);
+            const rg1 = document.createRange();
+            rg1.selectNodeContents(lbl);
+            const rg2 = document.createRange();
+            rg2.selectNodeContents(sm);
+            const stopL = stopEl.getBoundingClientRect().left;
+            const maxTextR = Math.max(
+              rg1.getBoundingClientRect().right,
+              rg2.getBoundingClientRect().right,
+            );
+            if (maxTextR > stopL - 2) {
+              textIssues.push(
+                `link${i}:right=${(stopL - maxTextR).toFixed(1)}`,
+              );
+            }
+          }
+          return { gap97: gaps[0], gap979: gaps[1], textIssues };
+        });
+        expect(res.gap97, `${w}x${h} @9.7 gap >= 12px`).toBeGreaterThanOrEqual(
+          12,
+        );
+        expect(
+          res.gap979,
+          `${w}x${h} @9.79 gap >= 12px`,
+        ).toBeGreaterThanOrEqual(12);
+        expect(res.textIssues, `${w}x${h} label/address clearance`).toEqual([]);
+      }
+      tracker.assertClean();
+    } finally {
+      await context.close();
+    }
+  });
 });
